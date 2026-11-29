@@ -721,7 +721,7 @@ Arthur Aguiar|Arthur Aguiar|artur aguiar
 <script>
 'use strict';
 /* =====================================================================
-   MOSAIC FOTOS 1.6 (cópia do Mozaic Plus 2.5 + sorteio entre todas as fotos de cor parecida; brancas variam mais) — Fototeca falsa em que as fotos formam o rosto do famoso
+   MOSAIC 1.1 (cópia do Mozaic Plus 2.5 + sorteio entre todas as fotos de cor parecida; brancas variam mais) — Fototeca falsa em que as fotos formam o rosto do famoso
    ===================================================================== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const DPR = Math.min(3, window.devicePixelRatio || 1);
@@ -3129,6 +3129,29 @@ const bboxT = t => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Inf
 const comprT = t => { let L = 0; for (let i = 1; i < t.length; i++) L += Math.hypot(t[i].x - t[i - 1].x, t[i].y - t[i - 1].y); return L; };
 const medianaArr = a => { if (!a.length) return 0; const b = a.slice().sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; };
 /* devolve { todos: traços limpos, linhas: [[traços da linha de cima], [de baixo]…], ref: altura da letra } */
+/* quantas vezes o risco muda de direção de verdade num eixo (sobe↔desce ou vai↔volta); tremidinhas menores que "lim" não contam */
+function viradasT(t, lim, eixo) {
+  let dir = 0, ext = 0, lo = Infinity, hi = -Infinity, n = 0;
+  for (const p of t) {
+    const v = p[eixo];
+    if (dir === 0) { lo = Math.min(lo, v); hi = Math.max(hi, v); if (v - lo > lim) { dir = 1; ext = v; } else if (hi - v > lim) { dir = -1; ext = v; } }
+    else if (dir === 1) { if (v > ext) ext = v; else if (ext - v > lim) { n++; dir = -1; ext = v; } }
+    else { if (v < ext) ext = v; else if (v - ext > lim) { n++; dir = 1; ext = v; } }
+  }
+  return n;
+}
+/* quanto o risco "gira" para cada lado (em graus): arco, círculo e seta giram só para um lado; S, N, M e letras emendadas giram para os dois */
+function giroT(t, d) {
+  const r = [t[0]]; let acc = 0;
+  for (let i = 1; i < t.length; i++) { acc += Math.hypot(t[i].x - t[i - 1].x, t[i].y - t[i - 1].y); if (acc >= d) { r.push(t[i]); acc = 0; } }
+  let pos = 0, neg = 0;
+  for (let i = 2; i < r.length; i++) {
+    const a1 = Math.atan2(r[i - 1].y - r[i - 2].y, r[i - 1].x - r[i - 2].x), a2 = Math.atan2(r[i].y - r[i - 1].y, r[i].x - r[i - 1].x);
+    let da = (a2 - a1) * 180 / Math.PI; while (da > 180) da -= 360; while (da < -180) da += 360;
+    if (da > 4) pos += da; else if (da < -4) neg -= da;
+  }
+  return Math.min(pos, neg);   // o giro do lado "contrário": perto de zero = liso
+}
 function escritaLimpa(lista) {
   const k = +cfg.piProp || 1;
   let tr = (lista || piTracos()).filter(t => t.length).map(t => t.map(p => ({ x: p.x * k, y: p.y })));
@@ -3152,8 +3175,36 @@ function escritaLimpa(lista) {
     const dentro = tr.filter((u, j) => j !== i && bx[j].cx > b.x0 && bx[j].cx < b.x1 && bx[j].cy > b.y0 && bx[j].cy < b.y1).length;
     const reto = L > 0 && corda / L > 0.85;
     const volta = L > 0 && corda < 0.35 * tam && L > 2.2 * tam;   // fecha (ou quase) em volta: círculo, oval, retângulo
-    if ((reto && corda > ref * 2.6) || (volta && dentro >= Math.max(2, (tr.length - 1) * 0.5)) || b.h > ref * 3.2 && dentro >= 2) deco.add(i);
+    if ((reto && corda > ref * 2.6) || (volta && dentro >= Math.max(2, (tr.length - 1) * 0.5)) || b.h > ref * 3.2 && dentro >= 2) { deco.add(i); return; }
+    // risco comprido e "liso" (seta, curva, onda, arco de círculo aberto): muito maior que uma letra e quase não sobe e desce.
+    // Letras emendadas (NNA, MM, ll) sobem e descem várias vezes; S, C, O têm o tamanho de uma letra e nem entram aqui.
+    // liso = poucas viradas (seta ~1, arco ~3; NNA emendado 8+) E gira só para um lado (o S gira para os dois)
+    if (tam >= ref * 2.5) {
+      const chato = Math.min(b.w, b.h) < ref * 0.5;   // onda/sublinhado baixinho
+      if (chato || (viradasT(t, ref * 0.4, 'x') + viradasT(t, ref * 0.4, 'y') <= 3 && giroT(t, ref * 0.3) < 60)) deco.add(i);
+    }
   });
+  // ponta de seta feita separada: risquinho do tamanho de uma letra colado na PONTA de um risco comprido descartado
+  [...deco].forEach(i => {
+    const t = tr[i]; if (Math.max(bx[i].w, bx[i].h) < ref * 2.5) return;
+    const pontas = [t[0], t[t.length - 1]];
+    tr.forEach((u, j) => {
+      if (deco.has(j) || Math.max(bx[j].w, bx[j].h) > ref * 1.2) return;
+      if (pontas.some(q => u.every(p => Math.hypot(p.x - q.x, p.y - q.y) < ref * 0.9))) deco.add(j);
+    });
+  });
+  // pedaços que sobraram do círculo: riscos que ficam EM CIMA da borda de um círculo/arco descartado (letras ficam dentro, não na borda)
+  const aneis = [...deco].map(i => bx[i]).filter(b => b.w > ref * 2 && b.h > ref * 1.5);
+  if (aneis.length) {
+    const A = { x0: Math.min(...aneis.map(b => b.x0)), x1: Math.max(...aneis.map(b => b.x1)), y0: Math.min(...aneis.map(b => b.y0)), y1: Math.max(...aneis.map(b => b.y1)) };
+    const cx = (A.x0 + A.x1) / 2, cy = (A.y0 + A.y1) / 2, rx = Math.max(1, (A.x1 - A.x0) / 2), ry = Math.max(1, (A.y1 - A.y0) / 2);
+    const tol = Math.min(0.14, ref * 0.35 / Math.min(rx, ry));
+    tr.forEach((t, i) => {
+      if (deco.has(i)) return;
+      const naBorda = t.filter(p => Math.abs(Math.hypot((p.x - cx) / rx, (p.y - cy) / ry) - 1) < tol).length;
+      if (t.length >= 3 && naBorda >= t.length * 0.8) deco.add(i);
+    });
+  }
   let todos = tr.filter((_, i) => !deco.has(i));
   if (!todos.length) todos = tr;
   // 4) linhas: nome em cima, sobrenome embaixo
@@ -3172,7 +3223,7 @@ function escritaLimpa(lista) {
   }
   linhas.sort((a, b) => a.y0 - b.y0);
   const boas = linhas.filter(l => l.y1 - l.y0 > ref * 0.4 || l.t.length > 1);
-  return { todos, linhas: (boas.length ? boas : linhas).map(l => l.t), ref, deco: tr.filter((_, i) => deco.has(i)) };
+  return { todos, linhas: (boas.length ? boas : linhas).map(l => l.t), ref, deco: tr.filter((_, i) => deco.has(i)), brutos: tr };
 }
 /* desenha a escrita (branca no preto ou preta no branco), girada, recortada justinha, traço fino como no papel */
 function desenharTracos(g, lista, cw, ch, ang, cor, fundo, mg, refAlt) {
@@ -3267,10 +3318,12 @@ async function lerPostit(mostrar) {
       E.linhas.forEach((l, i) => { imgs.push(imagemTracos(l, a, E.ref)); quem.push({ a, i }); });
       if (nl > 1 || !nl) { imgs.push(imagemTracos(E.todos, a, E.ref)); quem.push({ a, i: -1 }); }
     }
+    // rede de segurança: se algum risco foi descartado, lê também COM ele (se a limpeza tiver comido uma letra, essa leitura salva o nome)
+    if (e === 0 && E.deco.length && E.brutos) { imgs.push(imagemTracos(E.brutos, 0, E.ref)); quem.push({ a: 0, i: -1, bruto: true }); }
     let r = [];
     try { r = await nat.call('lerImagens', { imgs, palavras: palavrasLeitor() }); } catch (_) { r = []; }
     quem.forEach((q, k) => (r[k] || []).forEach((linhasImg, passo) => {
-      const base = passo * 0.5 + (q.a === 0 ? 0 : q.a === 180 ? 0.6 : 0.3 + Math.abs(q.a) / 60);
+      const base = passo * 0.5 + (q.a === 0 ? 0 : q.a === 180 ? 0.6 : 0.3 + Math.abs(q.a) / 60) + (q.bruto ? 0.2 : 0);
       const textos = textosDaLeitura(linhasImg);
       textos.forEach(c => { if (!todos.includes(c.texto)) todos.push(c.texto); });
       if (q.i < 0) juntar(junto, textos, base);
