@@ -8,10 +8,18 @@ PAGINA="https://$DONO.github.io/$REPO"
 NUM="$((100 + ${GITHUB_RUN_NUMBER:-1}))"   # sempre maior que as montagens antigas (bola-app)
 mkdir -p site
 LINKS=""
+# nome de um perfil da Apple instalado (para saber se o perfil próprio de um app já chegou)
+perfil_instalado(){
+  for f in "$HOME/Library/MobileDevice/Provisioning Profiles"/*.mobileprovision; do
+    [ -f "$f" ] || continue
+    [ "$(security cms -D -i "$f" 2>/dev/null | plutil -extract Name raw - 2>/dev/null)" = "$1" ] && return 0
+  done
+  return 1
+}
 
 for conf in apps/*/app.conf; do
   ID="$(basename "$(dirname "$conf")")"
-  NOME=""; BUNDLE=""; VERSAO="1.0"; ESCONDER_INDICADOR=0; MANTER_ACESA=0; SEGUNDO_PLANO=0; DEITAR=0; ADIAR_BAIXO=0; REDE_LOCAL=0
+  NOME=""; BUNDLE=""; VERSAO="1.0"; ESCONDER_INDICADOR=0; MANTER_ACESA=0; SEGUNDO_PLANO=0; DEITAR=0; ADIAR_BAIXO=0; REDE_LOCAL=0; PERFIL=""; HOTSPOT=0
   source "$conf"
   echo "::group::Montando $NOME ($BUNDLE)"
   T="$RAIZ/build/$ID"; rm -rf "$T"; mkdir -p "$T/App/Assets.xcassets/AppIcon.appiconset"
@@ -34,6 +42,17 @@ J
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
           NSAllowsLocalNetworking: true"; else REDE=""; fi
+  # perfil próprio do app (com capacidades extras, ex.: Hotspot); sem ele usa o perfil de todos e fica sem a capacidade
+  USAR_PERFIL="Apps Magica AdHoc"; ENTS=""
+  if [ -n "$PERFIL" ] && perfil_instalado "$PERFIL"; then
+    USAR_PERFIL="$PERFIL"
+    if [ "$HOTSPOT" = "1" ]; then ENTS="    entitlements:
+      path: App/App.entitlements
+      properties:
+        com.apple.developer.networking.HotspotConfiguration: true"; fi
+  elif [ -n "$PERFIL" ]; then
+    echo "::warning::$NOME: perfil \"$PERFIL\" ainda não está em perfis/ — montando com o perfil de todos (sem Hotspot)"
+  fi
   if [ "$SEGUNDO_PLANO" = "1" ]; then FUNDO="        UIBackgroundModes: [audio, bluetooth-central]"; else FUNDO=""; fi
   cat > "$T/project.yml" <<Y
 name: App
@@ -73,6 +92,7 @@ targets:
 $FUNDO
 $REDE
         NSBluetoothAlwaysUsageDescription: "Para conversar com os aparelhos de mágica (relógio, Post-It)."
+$ENTS
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: "$BUNDLE"
@@ -85,7 +105,7 @@ $REDE
         CODE_SIGN_STYLE: Manual
         DEVELOPMENT_TEAM: 5S5LGDW32A
         CODE_SIGN_IDENTITY: "Apple Distribution"
-        PROVISIONING_PROFILE_SPECIFIER: "Apps Magica AdHoc"
+        PROVISIONING_PROFILE_SPECIFIER: "$USAR_PERFIL"
 Y
   cat > "$T/ExportOptions.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
@@ -95,7 +115,7 @@ Y
   <key>teamID</key><string>5S5LGDW32A</string>
   <key>signingStyle</key><string>manual</string>
   <key>signingCertificate</key><string>Apple Distribution</string>
-  <key>provisioningProfiles</key><dict><key>$BUNDLE</key><string>Apps Magica AdHoc</string></dict>
+  <key>provisioningProfiles</key><dict><key>$BUNDLE</key><string>$USAR_PERFIL</string></dict>
   <key>compileBitcode</key><false/>
   <key>stripSwiftSymbols</key><true/>
 </dict></plist>

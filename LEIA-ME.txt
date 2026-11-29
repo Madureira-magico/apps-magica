@@ -14,6 +14,8 @@ apps/         uma pasta para cada app (listas, bola, relogio, lousa, mosaico, lo
   telao/fonte/       o app Telão (python3 build.py monta www/): tela bloqueada com senha, tela preta com swipes,
                     microfone e Post-It; manda a hora ao player do Interestelar (madureira-magico.github.io/interestelar)
   telao/extras/     parte do iPhone só do Telão (vibrações e reconhecimento de fala em português)
+perfis/       perfis da Apple próprios de alguns apps (ex.: invasao.mobileprovision = "Invasao AdHoc", com Hotspot);
+              no app.conf: PERFIL="nome do perfil". Sem o arquivo, o app usa o perfil de todos.
 comum/        a "casca" do iPhone, igual para todos os apps
 comum/telas/  PEÇAS PRONTAS: tela de ícones (Mosaico), tela bloqueada (Timeline) e animação de abrir/fechar — ver GUIA.md
 scripts/      a receita que monta os apps

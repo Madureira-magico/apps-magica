@@ -48,6 +48,14 @@ jobs:
           for d in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
             mkdir -p "$d"; cp "$RUNNER_TEMP/perfil.mobileprovision" "$d/$UUID.mobileprovision"
           done
+          # perfis próprios de alguns apps (ex.: Invasão com Hotspot), guardados na pasta perfis/
+          for f in perfis/*.mobileprovision; do
+            [ -f "$f" ] || continue
+            U=$(security cms -D -i "$f" | plutil -extract UUID raw -)
+            for d in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+              cp "$f" "$d/$U.mobileprovision"
+            done
+          done
 
       - name: Montar todos os apps
         run: bash scripts/montar.sh

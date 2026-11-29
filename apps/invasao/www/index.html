@@ -263,7 +263,7 @@ input[type=file]{display:none}
 
 <!-- ================= MENU ================= -->
 <div id="menu" class="tela">
-  <div class="mtopo"><img src="icone.png" alt=""><div><h1>Invasão</h1><p>Controle do EXPLODE SYSTEM · versão 1.2</p></div></div>
+  <div class="mtopo"><img src="icone.png" alt=""><div><h1>Invasão</h1><p>Controle do EXPLODE SYSTEM · versão 1.3</p></div></div>
   <div id="ok">OK</div>
 
   <div class="painel">
@@ -275,6 +275,9 @@ input[type=file]{display:none}
   <div class="sec"><i style="background:#ff9f0a">⚡︎</i>Aparelho</div>
   <div class="grupo">
     <div class="lin bt" id="verificar">Verificar agora</div>
+    <div class="lin bt" id="conectarRede">Conectar no Wi-Fi do aparelho</div>
+    <div class="lin">Rede do aparelho<input type="text" id="redeNome" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="lin">Senha da rede<input type="text" id="redeSenha" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div>
     <div class="lin bt" id="reenviar">Enviar de novo a carta/palavra atual</div>
     <div class="lin bt vermelho" id="parar">Parar transmissão</div>
     <div class="lin col">Brilho da luz do aparelho
@@ -380,7 +383,7 @@ input[type=file]{display:none}
   <h2>Antes da apresentação</h2>
   <ol>
     <li>Ligue o aparelho EXPLODE.</li>
-    <li>No iPhone, vá em <b>Ajustes › Wi-Fi</b> e conecte na rede do aparelho. Deixe os <b>dados móveis ligados</b> (a internet continua pelo 4G/5G).</li>
+    <li>Conecte o iPhone na rede do aparelho: toque na <b>câmera</b> da tela bloqueada do Invasão (botão escondido) e depois em <b>Conectar</b> na janelinha do iPhone. Ou vá em <b>Ajustes › Wi-Fi</b>. Deixe os <b>dados móveis ligados</b> (a internet continua pelo 4G/5G).</li>
     <li>Abra o <b>Invasão</b>. Na primeira vez, o iPhone pergunta se pode <b>encontrar dispositivos na rede local</b>: toque em <b>Permitir</b>.</li>
     <li>Abra o menu (dois dedos para baixo) e confira lá em cima: bolinha <b>verde</b> = aparelho conectado; ao lado, a bateria do aparelho.</li>
     <li>Em <b>Tela de Wi-Fi</b>, escreva o nome da rede conectada de acordo com o local (ex.: “Casa João”).</li>
@@ -389,6 +392,7 @@ input[type=file]{display:none}
   <h2>Na apresentação</h2>
   <ol>
     <li>O app fica na tela bloqueada. <b>Como saber se está conectado:</b> na barra de cima aparece o <b>ícone do Wi-Fi</b> quando achou o aparelho, e <b>5G</b> quando não achou. No bolso: <b>1 toque</b> de vibração = achou; <b>2 toques</b> = não achou (o app confere sozinho a cada 3 segundos).</li>
+    <li><b>Esqueceu de ligar o aparelho ou o iPhone entrou em outra rede?</b> Ligue o aparelho e toque na <b>câmera</b> da tela bloqueada: o iPhone sai da rede em que estiver e entra na rede do aparelho (aparece a janelinha do iPhone; toque em <b>Conectar</b>). Em poucos segundos o 5G vira o ícone do Wi-Fi e vem 1 toque de vibração. Se já estiver conectado, só vem 1 toque.</li>
     <li>Deslize para cima para abrir a senha. Para voltar para a tela da hora, <b>segure o dedo 1,5 segundo</b> numa parte vazia da tela da senha.</li>
     <li>Digite a carta na senha. Com a ordem <b>Naipe + carta</b>: 1º número = naipe, depois a carta com 2 números (01 a 13), e o 4º número é qualquer um.
       <div class="cx" id="instrEx"></div></li>
@@ -424,7 +428,8 @@ input[type=file]{display:none}
 
   <h2>Se algo não funcionar</h2>
   <ul>
-    <li>Bolinha vermelha no menu: confira se o iPhone está no Wi-Fi do aparelho e se o aparelho está ligado. Toque em <b>Verificar agora</b>.</li>
+    <li>Bolinha vermelha no menu: confira se o aparelho está ligado e toque em <b>Conectar no Wi-Fi do aparelho</b> (ou em <b>Verificar agora</b>).</li>
+    <li>O nome e a senha da rede do aparelho ficam no menu, em <b>Aparelho</b> (padrão: EXPLODE / XPLD12345). Com outro aparelho, troque lá.</li>
     <li>Se você negou a permissão da rede local: Ajustes do iPhone › Privacidade › Rede Local › ligue o <b>Invasão</b>.</li>
     <li>Para atualizar o aparelho ou ver os ajustes dele, conecte no Wi-Fi do aparelho e abra <b>192.168.4.1</b> no Safari.</li>
   </ul>
@@ -684,7 +689,7 @@ const PADRAO = {
   palavras:['Explode', 'Abracadabra', 'Feliz aniversário'],
   conectada:'CasaMadu2,4G', conhecida:'#CLARO-WIFI', redesReais:true, falsas:FALSAS.join('\n'), tema:'claro',
   efeito:'flash', duracao:5, velocidade:'normal', invasao:true, gravidade:false, vibrar:false,
-  avisoFalha:true, avisoConexao:true, ordemTroca:'cima', ledPisca:true, led:50,
+  avisoFalha:true, avisoConexao:true, redeNome:'EXPLODE', redeSenha:'XPLD12345', ordemTroca:'cima', ledPisca:true, led:50,
   letra:'normal', peso:'500', barraCima:true, operadora:'Claro BR', sinal:'3'
 };
 let A = JSON.parse(JSON.stringify(PADRAO));
@@ -711,7 +716,13 @@ function http(caminho, tempo){
 const json = r => { try{ return JSON.parse(r.corpo); }catch(e){ return null; } };
 let aparelho = {ok:null, st:null, t:0};
 let envio = {palavra:'', ok:null, t:0};
-async function status(){
+let statusAndando = null;
+function status(){
+  // se já tem uma conferência andando, espera ela (não amontoa pedidos)
+  if(!statusAndando) statusAndando = statusAgora().finally(() => { statusAndando = null; });
+  return statusAndando;
+}
+async function statusAgora(){
   const r = await http('/api/status', 4), d = json(r);
   const antes = aparelho.ok;
   aparelho = {ok: !!(r.ok && d), st: d, t: Date.now()};
@@ -730,6 +741,30 @@ function avisoBolso(){
   if(aparelho.ok && avisado !== true){ avisado = true; vibra(1); }
   else if(!aparelho.ok && avisado === true){ avisado = false; vibra(2); }
   else if(!aparelho.ok && avisado === null && Date.now() - desdeLock > 8000){ avisado = false; vibra(2); }
+}
+/* botão escondido (câmera da tela bloqueada) ou menu: manda o iPhone entrar na rede do aparelho */
+let conectando = false;
+async function conectarRede(){
+  if(conectando) return;
+  T.conectar = (T.conectar || 0) + 1;
+  if(aparelho.ok){ vibra(1); return; }               // já está conectado: 1 toque e pronto
+  conectando = true;
+  try{
+    const nome = String(A.redeNome || '').trim();
+    let r = null;
+    if(NATIVO && nome) r = await nat('conectarRede', {nome, senha:String(A.redeSenha || '')}).catch(() => null);
+    else if(window.__mockRede) r = await window.__mockRede(nome);
+    T.ultimaRede = r;
+    if(r && r.recusou){ return; }                     // tocou em "Cancelar" na janelinha do iPhone
+    // confere o aparelho várias vezes seguidas (o iPhone leva alguns segundos para trocar de rede)
+    const fim = Date.now() + 15000;
+    while(Date.now() < fim){
+      if(await status()) return;
+      await espera(1000);
+    }
+    if(A.avisoFalha) nat('erro').catch(() => {});
+    if(atual === 'menu') alert(r && r.semPermissao ? 'Esta instalação ainda não tem a permissão da Apple para trocar de rede. Conecte pelo Ajustes › Wi-Fi.' : 'Não consegui conectar no aparelho. Confira se ele está ligado e perto.');
+  } finally { conectando = false; }
 }
 async function enviar(p, silencio){
   p = String(p || '').trim(); if(!p) return false;
@@ -799,6 +834,18 @@ function fimLock(e){
 }
 $('lock').addEventListener('pointerup', fimLock);
 $('lock').addEventListener('pointercancel', () => { sy = null; tbw.style.transform = ''; });
+/* botão invisível: tocar na câmera da tela bloqueada conecta o iPhone na rede do aparelho */
+{
+  const cam = $('tb').querySelector('.tbCam');
+  let cx0 = null, cy0 = null;
+  cam.addEventListener('pointerdown', e => { cx0 = e.clientX; cy0 = e.clientY; });
+  cam.addEventListener('pointerup', e => {
+    if(cx0 == null) return;
+    const longe = Math.abs(e.clientX - cx0) > 12 || Math.abs(e.clientY - cy0) > 12; cx0 = null;
+    if(!longe && atual === 'lock' && !g2) conectarRede();
+  });
+  cam.addEventListener('pointercancel', () => { cx0 = null; });
+}
 function anim(el, fr, d){ try{ return el.animate(fr, {duration:d, easing:'cubic-bezier(.2,.8,.2,1)'}); }catch(e){ return null; } }
 
 /* ================= SENHA ================= */
@@ -1263,7 +1310,7 @@ function exemplo(){
 function pintarMenu(){
   document.querySelectorAll('#menu .sw').forEach(s => s.classList.toggle('on', !!A[s.dataset.k]));
   document.querySelectorAll('#menu .seg').forEach(g => g.querySelectorAll('div').forEach(d => d.classList.toggle('on', d.dataset.v === String(A[g.dataset.k]))));
-  $('conectada').value = A.conectada; $('conhecida').value = A.conhecida; $('falsas').value = A.falsas; $('oper').value = A.operadora;
+  $('conectada').value = A.conectada; $('redeNome').value = A.redeNome || ''; $('redeSenha').value = A.redeSenha || ''; $('conhecida').value = A.conhecida; $('falsas').value = A.falsas; $('oper').value = A.operadora;
   $('duracao').value = A.duracao; $('duracaoTxt').textContent = String(A.duracao).replace('.', ',') + ' s';
   $('led').value = A.led; $('ledTxt').textContent = A.led + '%';
   $('ordemDica').innerHTML = exemplo(); $('instrEx').innerHTML = exemplo();
@@ -1296,6 +1343,9 @@ document.querySelectorAll('#menu .seg').forEach(g => g.querySelectorAll('div').f
   if(g.dataset.k === 'tema') aplicarTema();
 }));
 $('conectada').oninput = e => { A.conectada = e.target.value; salvar(); };
+$('redeNome').oninput = e => { A.redeNome = e.target.value; salvar(); };
+$('redeSenha').oninput = e => { A.redeSenha = e.target.value; salvar(); };
+$('conectarRede').onclick = async () => { $('stTxt').textContent = 'Conectando…'; await conectarRede(); pintarStatus(); };
 $('conhecida').oninput = e => { A.conhecida = e.target.value; salvar(); };
 $('falsas').oninput = e => { A.falsas = e.target.value; salvar(); };
 $('oper').oninput = e => { A.operadora = e.target.value; salvar(); bf.desenhar(); };
