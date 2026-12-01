@@ -9,6 +9,8 @@ html{font-size:calc(100vw / 393)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;margin:0}
 html,body{height:100%;overflow:hidden;background:#000;font-family:-apple-system,system-ui,"Helvetica Neue",sans-serif;color:#fff}
 .naPlaca .soApp{display:none!important}
+.alto,.alto body{height:var(--alt)!important}
+.alto .tela{bottom:auto!important;height:var(--alt)!important}
 input,textarea{-webkit-user-select:text;user-select:text;font-family:inherit}
 :root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
 .tela{position:fixed;inset:0;z-index:0;pointer-events:none;visibility:hidden}
@@ -1453,6 +1455,11 @@ document.addEventListener('visibilitychange', () => {
 if(NA_PLACA){
   document.documentElement.classList.add('naPlaca');
   const p = document.querySelector('.mtopo p'); if(p) p.textContent = 'Página da placa · versão ' + (window.VERSAO_PLACA || '1.0');
+  // na Tela de Início (webapp), o iPhone deixa a página mais baixa que a tela: estica até o pé
+  if(navigator.standalone){
+    const alt = () => document.documentElement.style.setProperty('--alt', Math.max(innerHeight, screen.height) + 'px');
+    alt(); addEventListener('resize', alt); document.documentElement.classList.add('alto');
+  }
 }
 aplicarTema(); carregarFundo(); montarEfeitos(); montarNaipes(); pintarSenha(); pintarMenu(); montarLista(); mostrar('lock');
 // já na abertura: pergunta pela rede local (primeira vez), vê o aparelho e procura as redes do lugar

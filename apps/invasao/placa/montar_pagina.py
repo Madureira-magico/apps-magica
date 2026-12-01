@@ -9,7 +9,6 @@ cabeca = ('<meta name="apple-mobile-web-app-capable" content="yes">\n'
           '<meta name="mobile-web-app-capable" content="yes">\n'
           '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n'
           '<meta name="apple-mobile-web-app-title" content="Wi-Fi">\n'
-          '<meta name="theme-color" content="#000000">\n'
           '<link rel="apple-touch-icon" href="icone.png">\n'
           '<link rel="icon" href="icone.png">\n'
           '<script>window.NA_PLACA=true;window.VERSAO_PLACA=' + repr(VERSAO) + ';</script>\n')

@@ -29,7 +29,9 @@ Preferences prefs;
 
 String palavra = "";        // carta ou palavra que está no ar
 bool transmitindo = false;  // espalhando as redes agora?
-int quantas = 20;           // quantas redes com a carta (cópias)
+int quantas = 25;           // quantas redes com a carta ficam no ar ao mesmo tempo
+int intervalo = 1000;       // de quanto em quanto tempo (ms) surge uma rede nova (0 = não cria novas)
+int limite = 0;             // total de redes novas que podem surgir (0 = sem limite)
 int potencia = 84;          // 84 = máximo (21 dBm, em passos de 0,25 dBm)
 
 // cada rede com a carta: nome (com pequenas diferenças invisíveis) e endereço próprio
@@ -51,35 +53,67 @@ static int cortarUtf8(const String& s, int limite) {
   return n;
 }
 
-void montarRedes() {
-  nRedes = 0;
+// variação número k -> final invisível diferente (numeração "bijetiva" em base 5, nunca repete):
+// k=0 é a palavra pura; depois espaço, espaços invisíveis (zero-width) e combinações deles.
+static const char* INV[5] = {" ", "\xE2\x80\x8B", "\xE2\x80\x8C", "\xE2\x80\x8D", "\xE2\x81\xA0"};
+static const uint8_t INVT[5] = {1, 3, 3, 3, 3};
+
+uint32_t proxVariante = 0;   // próxima variação a criar
+uint32_t criadas = 0;        // quantas redes já surgiram desde que começou a transmitir
+int velho = 0;               // posição da rede mais antiga (quando o círculo está cheio)
+unsigned long ultimaNova = 0;
+
+void novoMac(Rede& r) {
+  // endereço inventado (do tipo "local"), diferente para cada rede
+  uint32_t a = esp_random(), b = esp_random();
+  r.mac[0] = 0x02 | ((a & 0x3F) << 2);
+  r.mac[1] = a >> 8; r.mac[2] = a >> 16; r.mac[3] = a >> 24; r.mac[4] = b; r.mac[5] = b >> 8;
+}
+
+bool montarVariante(uint32_t k, Rede& r) {
   int base = cortarUtf8(palavra, 32);
-  if (base == 0) return;
-  const uint8_t ESP_ = ' ';
-  const uint8_t ZW[3] = {0xE2, 0x80, 0x8B};   // espaço invisível (zero-width space)
-  int sobra = 32 - base;
-  // gera sufixos em ordem: "", " ", ZW, "  ", " ZW", "ZW ", "ZWZW", ...
-  for (int comp = 0; comp <= 10 && nRedes < quantas && nRedes < MAX_REDES; comp++) {
-    uint32_t total = 1UL << comp;
-    for (uint32_t m = 0; m < total && nRedes < quantas && nRedes < MAX_REDES; m++) {
-      int bytes = 0;
-      for (int i = 0; i < comp; i++) bytes += ((m >> i) & 1) ? 3 : 1;
-      if (bytes > sobra) continue;
-      Rede& r = redes[nRedes];
-      memcpy(r.ssid, palavra.c_str(), base);
-      int p = base;
-      for (int i = comp - 1; i >= 0; i--) {
-        if ((m >> i) & 1) { memcpy(r.ssid + p, ZW, 3); p += 3; } else { r.ssid[p++] = ESP_; }
-      }
-      r.tam = p;
-      // endereço inventado (do tipo "local"), novo a cada carta
-      uint32_t a = esp_random(), b = esp_random();
-      r.mac[0] = 0x02 | ((a & 0x3F) << 2);
-      r.mac[1] = a >> 8; r.mac[2] = a >> 16; r.mac[3] = a >> 24; r.mac[4] = b; r.mac[5] = b >> 8;
-      nRedes++;
-    }
-    if (comp > 0 && (uint32_t)sobra < (uint32_t)comp) break;
+  if (base == 0) return false;
+  memcpy(r.ssid, palavra.c_str(), base);
+  int p = base;
+  uint32_t n = k;
+  while (n > 0) {
+    n--;
+    int d = n % 5;
+    n /= 5;
+    if (p + INVT[d] > 32) return false;
+    memcpy(r.ssid + p, INV[d], INVT[d]);
+    p += INVT[d];
   }
+  r.tam = p;
+  novoMac(r);
+  return true;
+}
+
+// acrescenta uma rede nova; com o círculo cheio, a nova entra no lugar da mais antiga
+void adicionarRede() {
+  Rede r;
+  if (!montarVariante(proxVariante, r)) {   // acabaram as variações que cabem no nome: recomeça
+    proxVariante = 0;
+    if (!montarVariante(proxVariante, r)) return;
+  }
+  proxVariante++;
+  int ativas = constrain(quantas, 1, MAX_REDES);
+  if (nRedes < ativas) {
+    redes[nRedes++] = r;
+  } else {
+    redes[velho] = r;
+    velho = (velho + 1) % nRedes;
+  }
+  criadas++;
+  ultimaNova = millis();
+}
+
+// começa do zero com a palavra atual: já liga "quantas" redes de uma vez
+void montarRedes() {
+  nRedes = 0; velho = 0; proxVariante = 0; criadas = 0;
+  if (cortarUtf8(palavra, 32) == 0) return;
+  int ativas = constrain(quantas, 1, MAX_REDES);
+  for (int k = 0; k < ativas; k++) adicionarRede();
 }
 
 // ---------- quadro de anúncio (beacon) de uma rede com senha WPA2 ----------
@@ -111,6 +145,8 @@ void salvar() {
   prefs.putString("palavra", palavra);
   prefs.putInt("quantas", quantas);
   prefs.putInt("potencia", potencia);
+  prefs.putInt("intervalo", intervalo);
+  prefs.putInt("limite", limite);
 }
 
 void aplicarPotencia() {
@@ -147,6 +183,7 @@ String statusJson() {
   j += ",\"transmitting\":" + String(transmitindo ? "true" : "false");
   j += ",\"count\":" + String(quantas);
   j += ",\"networks_on_air\":" + String(transmitindo ? nRedes : 0);
+  j += ",\"interval\":" + String(intervalo) + ",\"limit\":" + String(limite) + ",\"created\":" + String(criadas);
   j += ",\"power\":" + String(potencia);
   j += ",\"clients\":" + String(WiFi.softAPgetStationNum());
   j += ",\"battery_present\":false,\"uptime\":" + String(millis() / 1000) + "}";
@@ -180,17 +217,19 @@ button.v{background:#ff453a}label{display:block;color:#aaa;font-size:14px;margin
 <div class="c" id="st">Carregando…</div>
 <div class="c"><label>Carta ou palavra</label><input id="w" autocomplete="off" autocorrect="off">
 <button onclick="enviar()">Enviar e transmitir</button><button class="v" onclick="ir('/api/stop')">Parar</button></div>
-<div class="c"><label>Quantas redes com a carta (1 a 40)</label><input id="q" type="number" min="1" max="40">
+<div class="c"><label>Quantas redes no ar ao mesmo tempo (1 a 40)</label><input id="q" type="number" min="1" max="40">
+<label>Uma rede nova a cada… (segundos; 0 = não cria novas)</label><input id="iv" type="number" min="0" step="0.1">
+<label>Limite de redes novas (0 = sem limite)</label><input id="li" type="number" min="0">
 <label>Potência (8 a 84; 84 = máximo)</label><input id="p" type="number" min="8" max="84">
-<button onclick="ir('/api/config?count='+q.value+'&power='+p.value)">Salvar</button></div>
+<button onclick="ir('/api/config?count='+q.value+'&power='+p.value+'&interval='+Math.round(parseFloat(iv.value||0)*1000)+'&limit='+(li.value||0))">Salvar</button></div>
 <div class="c"><a href="/">Abrir a página falsa (Wi-Fi do iPhone)</a><br><br><a href="/atualizar">Atualizar o programa da placa</a></div>
 <script>
 const $=i=>document.getElementById(i);
 async function ir(u){try{await fetch(u,{cache:'no-store'})}catch(e){}ver()}
 async function enviar(){if(!w.value.trim())return;await fetch('/api/setword?word='+encodeURIComponent(w.value.trim()));ir('/api/start')}
 async function ver(){try{const d=await(await fetch('/api/status',{cache:'no-store'})).json();
-$('st').innerHTML='No ar: <b></b><br>'+(d.transmitting?'🟢 Transmitindo '+d.networks_on_air+' redes':'⚪️ Parado')+'<br>Celulares conectados: '+d.clients+'<br>Versão '+d.version;
-$('st').querySelector('b').textContent=d.word||'—';if(document.activeElement!==q)q.value=d.count;if(document.activeElement!==p)p.value=d.power}catch(e){$('st').textContent='Sem resposta'}}
+$('st').innerHTML='No ar: <b></b><br>'+(d.transmitting?'🟢 Transmitindo · '+d.networks_on_air+' no ar · já surgiram '+d.created:'⚪️ Parado')+'<br>Celulares conectados: '+d.clients+'<br>Versão '+d.version;
+$('st').querySelector('b').textContent=d.word||'—';if(document.activeElement!==q)q.value=d.count;if(document.activeElement!==p)p.value=d.power;if(document.activeElement!==iv)iv.value=d.interval/1000;if(document.activeElement!==li)li.value=d.limit}catch(e){$('st').textContent='Sem resposta'}}
 ver();setInterval(ver,3000);
 </script></body></html>)HTML";
 
@@ -241,6 +280,8 @@ void rotas() {
 
   servidor.on("/api/config", HTTP_GET, []() {
     if (servidor.hasArg("count")) { quantas = constrain(servidor.arg("count").toInt(), 1, MAX_REDES); if (transmitindo) montarRedes(); }
+    if (servidor.hasArg("interval")) intervalo = constrain(servidor.arg("interval").toInt(), 0, 600000);
+    if (servidor.hasArg("limit")) limite = constrain(servidor.arg("limit").toInt(), 0, 100000);
     if (servidor.hasArg("power")) { potencia = servidor.arg("power").toInt(); aplicarPotencia(); }
     salvar();
     responderJson(statusJson());
@@ -291,7 +332,9 @@ void setup() {
   Serial.begin(115200);
   prefs.begin("invasao", false);
   palavra = prefs.getString("palavra", "");
-  quantas = prefs.getInt("quantas", 20);
+  quantas = prefs.getInt("quantas", 25);
+  intervalo = prefs.getInt("intervalo", 1000);
+  limite = prefs.getInt("limite", 0);
   potencia = prefs.getInt("potencia", 84);
   transmitindo = false;   // ao ligar, nunca começa transmitindo (a carta antiga não aparece antes da hora)
 
@@ -311,6 +354,8 @@ void loop() {
   servidor.handleClient();
   if (transmitindo && nRedes > 0) {
     unsigned long agora = millis();
+    // enquanto estiver transmitindo, vai surgindo rede nova (o celular guarda as que já viu, e a lista cresce)
+    if (intervalo > 0 && (limite == 0 || criadas < (uint32_t)(quantas + limite)) && agora - ultimaNova >= (unsigned long)intervalo) adicionarRede();
     if (agora - ultimoEnvio >= 100) {          // cada rede é anunciada 10 vezes por segundo
       ultimoEnvio = agora;
       for (int k = 0; k < nRedes; k++) { enviarRede(redes[k]); delayMicroseconds(300); }
