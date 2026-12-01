@@ -29,9 +29,10 @@ Preferences prefs;
 
 String palavra = "";        // carta ou palavra que está no ar
 bool transmitindo = false;  // espalhando as redes agora?
-int quantas = 25;           // quantas redes com a carta ficam no ar ao mesmo tempo
+int quantas = 20;           // quantas redes com a carta ficam no ar ao mesmo tempo
 int intervalo = 1000;       // de quanto em quanto tempo (ms) surge uma rede nova (0 = não cria novas)
-int limite = 0;             // total de redes novas que podem surgir (0 = sem limite)
+int limite = 0;             // total de redes que podem surgir (0 = sem limite)
+int inicio = 1;             // quantas redes aparecem de uma vez ao começar (1 = vai crescendo de uma em uma)
 int potencia = 84;          // 84 = máximo (21 dBm, em passos de 0,25 dBm)
 
 // cada rede com a carta: nome (com pequenas diferenças invisíveis) e endereço próprio
@@ -108,12 +109,13 @@ void adicionarRede() {
   ultimaNova = millis();
 }
 
-// começa do zero com a palavra atual: já liga "quantas" redes de uma vez
+// começa do zero com a palavra atual: liga "inicio" redes de uma vez (as outras vão surgindo depois)
 void montarRedes() {
   nRedes = 0; velho = 0; proxVariante = 0; criadas = 0;
   if (cortarUtf8(palavra, 32) == 0) return;
   int ativas = constrain(quantas, 1, MAX_REDES);
-  for (int k = 0; k < ativas; k++) adicionarRede();
+  int primeiras = constrain(inicio, 1, ativas);
+  for (int k = 0; k < primeiras; k++) adicionarRede();
 }
 
 // ---------- quadro de anúncio (beacon) de uma rede com senha WPA2 ----------
@@ -147,6 +149,7 @@ void salvar() {
   prefs.putInt("potencia", potencia);
   prefs.putInt("intervalo", intervalo);
   prefs.putInt("limite", limite);
+  prefs.putInt("inicio", inicio);
 }
 
 void aplicarPotencia() {
@@ -183,7 +186,7 @@ String statusJson() {
   j += ",\"transmitting\":" + String(transmitindo ? "true" : "false");
   j += ",\"count\":" + String(quantas);
   j += ",\"networks_on_air\":" + String(transmitindo ? nRedes : 0);
-  j += ",\"interval\":" + String(intervalo) + ",\"limit\":" + String(limite) + ",\"created\":" + String(criadas);
+  j += ",\"interval\":" + String(intervalo) + ",\"limit\":" + String(limite) + ",\"created\":" + String(criadas) + ",\"start\":" + String(inicio);
   j += ",\"power\":" + String(potencia);
   j += ",\"clients\":" + String(WiFi.softAPgetStationNum());
   j += ",\"battery_present\":false,\"uptime\":" + String(millis() / 1000) + "}";
@@ -217,11 +220,12 @@ button.v{background:#ff453a}label{display:block;color:#aaa;font-size:14px;margin
 <div class="c" id="st">Carregando…</div>
 <div class="c"><label>Carta ou palavra</label><input id="w" autocomplete="off" autocorrect="off">
 <button onclick="enviar()">Enviar e transmitir</button><button class="v" onclick="ir('/api/stop')">Parar</button></div>
-<div class="c"><label>Quantas redes no ar ao mesmo tempo (1 a 40)</label><input id="q" type="number" min="1" max="40">
+<div class="c"><label>Começar com quantas redes de uma vez (1 = vai crescendo de uma em uma)</label><input id="ini" type="number" min="1" max="40">
+<label>Quantas redes no ar ao mesmo tempo (1 a 40)</label><input id="q" type="number" min="1" max="40">
 <label>Uma rede nova a cada… (segundos; 0 = não cria novas)</label><input id="iv" type="number" min="0" step="0.1">
-<label>Limite de redes novas (0 = sem limite)</label><input id="li" type="number" min="0">
+<label>Limite total de redes que surgem (0 = sem limite)</label><input id="li" type="number" min="0">
 <label>Potência (8 a 84; 84 = máximo)</label><input id="p" type="number" min="8" max="84">
-<button onclick="ir('/api/config?count='+q.value+'&power='+p.value+'&interval='+Math.round(parseFloat(iv.value||0)*1000)+'&limit='+(li.value||0))">Salvar</button></div>
+<button onclick="ir('/api/config?count='+q.value+'&power='+p.value+'&interval='+Math.round(parseFloat(iv.value||0)*1000)+'&limit='+(li.value||0)+'&start='+(ini.value||1))">Salvar</button></div>
 <div class="c"><a href="/">Abrir a página falsa (Wi-Fi do iPhone)</a><br><br><a href="/atualizar">Atualizar o programa da placa</a></div>
 <script>
 const $=i=>document.getElementById(i);
@@ -229,7 +233,7 @@ async function ir(u){try{await fetch(u,{cache:'no-store'})}catch(e){}ver()}
 async function enviar(){if(!w.value.trim())return;await fetch('/api/setword?word='+encodeURIComponent(w.value.trim()));ir('/api/start')}
 async function ver(){try{const d=await(await fetch('/api/status',{cache:'no-store'})).json();
 $('st').innerHTML='No ar: <b></b><br>'+(d.transmitting?'🟢 Transmitindo · '+d.networks_on_air+' no ar · já surgiram '+d.created:'⚪️ Parado')+'<br>Celulares conectados: '+d.clients+'<br>Versão '+d.version;
-$('st').querySelector('b').textContent=d.word||'—';if(document.activeElement!==q)q.value=d.count;if(document.activeElement!==p)p.value=d.power;if(document.activeElement!==iv)iv.value=d.interval/1000;if(document.activeElement!==li)li.value=d.limit}catch(e){$('st').textContent='Sem resposta'}}
+$('st').querySelector('b').textContent=d.word||'—';if(document.activeElement!==q)q.value=d.count;if(document.activeElement!==p)p.value=d.power;if(document.activeElement!==iv)iv.value=d.interval/1000;if(document.activeElement!==li)li.value=d.limit;if(document.activeElement!==ini)ini.value=d.start}catch(e){$('st').textContent='Sem resposta'}}
 ver();setInterval(ver,3000);
 </script></body></html>)HTML";
 
@@ -281,6 +285,7 @@ void rotas() {
   servidor.on("/api/config", HTTP_GET, []() {
     if (servidor.hasArg("count")) { quantas = constrain(servidor.arg("count").toInt(), 1, MAX_REDES); if (transmitindo) montarRedes(); }
     if (servidor.hasArg("interval")) intervalo = constrain(servidor.arg("interval").toInt(), 0, 600000);
+    if (servidor.hasArg("start")) inicio = constrain(servidor.arg("start").toInt(), 1, MAX_REDES);
     if (servidor.hasArg("limit")) limite = constrain(servidor.arg("limit").toInt(), 0, 100000);
     if (servidor.hasArg("power")) { potencia = servidor.arg("power").toInt(); aplicarPotencia(); }
     salvar();
@@ -332,9 +337,10 @@ void setup() {
   Serial.begin(115200);
   prefs.begin("invasao", false);
   palavra = prefs.getString("palavra", "");
-  quantas = prefs.getInt("quantas", 25);
+  quantas = prefs.getInt("quantas", 20);
   intervalo = prefs.getInt("intervalo", 1000);
   limite = prefs.getInt("limite", 0);
+  inicio = prefs.getInt("inicio", 1);
   potencia = prefs.getInt("potencia", 84);
   transmitindo = false;   // ao ligar, nunca começa transmitindo (a carta antiga não aparece antes da hora)
 
@@ -355,7 +361,7 @@ void loop() {
   if (transmitindo && nRedes > 0) {
     unsigned long agora = millis();
     // enquanto estiver transmitindo, vai surgindo rede nova (o celular guarda as que já viu, e a lista cresce)
-    if (intervalo > 0 && (limite == 0 || criadas < (uint32_t)(quantas + limite)) && agora - ultimaNova >= (unsigned long)intervalo) adicionarRede();
+    if (intervalo > 0 && (limite == 0 || criadas < (uint32_t)limite) && agora - ultimaNova >= (unsigned long)intervalo) adicionarRede();
     if (agora - ultimoEnvio >= 100) {          // cada rede é anunciada 10 vezes por segundo
       ultimoEnvio = agora;
       for (int k = 0; k < nRedes; k++) { enviarRede(redes[k]); delayMicroseconds(300); }
