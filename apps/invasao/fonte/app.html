@@ -8,6 +8,7 @@
 html{font-size:calc(100vw / 393)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;margin:0}
 html,body{height:100%;overflow:hidden;background:#000;font-family:-apple-system,system-ui,"Helvetica Neue",sans-serif;color:#fff}
+.naPlaca .soApp{display:none!important}
 input,textarea{-webkit-user-select:text;user-select:text;font-family:inherit}
 :root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
 .tela{position:fixed;inset:0;z-index:0;pointer-events:none;visibility:hidden}
@@ -268,9 +269,9 @@ input[type=file]{display:none}
   <div class="sec"><i style="background:#ff9f0a">⚡︎</i>Aparelho</div>
   <div class="grupo">
     <div class="lin bt" id="verificar">Verificar agora</div>
-    <div class="lin bt" id="conectarRede">Conectar no Wi-Fi do aparelho</div>
-    <div class="lin">Rede do aparelho<input type="text" id="redeNome" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div>
-    <div class="lin">Senha da rede<input type="text" id="redeSenha" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="lin bt soApp" id="conectarRede">Conectar no Wi-Fi do aparelho</div>
+    <div class="lin soApp">Rede do aparelho<input type="text" id="redeNome" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="lin soApp">Senha da rede<input type="text" id="redeSenha" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div>
     <div class="lin bt" id="reenviar">Enviar de novo a carta/palavra atual</div>
     <div class="lin bt vermelho" id="parar">Parar transmissão</div>
     <div class="lin col">Brilho da luz do aparelho
@@ -435,8 +436,17 @@ input[type=file]{display:none}
 
 const $ = id => document.getElementById(id);
 const NATIVO = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.invasao);
+// página dentro da placa (aberta no navegador do celular, em 192.168.4.1)
+const NA_PLACA = !NATIVO && !!window.NA_PLACA;
 function nat(cmd, args){
-  if(!NATIVO) return Promise.reject();
+  if(!NATIVO){
+    // no navegador: vibração do Android (o iPhone não deixa páginas vibrarem)
+    try{
+      if(cmd === 'toque' && navigator.vibrate) navigator.vibrate(args && args.forte ? 60 : 20);
+      if(cmd === 'erro' && navigator.vibrate) navigator.vibrate([80, 80, 80]);
+    }catch(e){}
+    return Promise.reject();
+  }
   try{ return window.webkit.messageHandlers.invasao.postMessage(Object.assign({cmd}, args || {})); }catch(e){ return Promise.reject(e); }
 }
 function barraReal(mostrar, estilo){
@@ -511,6 +521,7 @@ let conectando = false;
 async function conectarRede(){
   if(conectando) return;
   T.conectar = (T.conectar || 0) + 1;
+  if(NA_PLACA){ await status(); if(aparelho.ok) vibra(1); return; }   // na página da placa o celular já está na rede dela
   if(aparelho.ok){ vibra(1); return; }               // já está conectado: 1 toque e pronto
   conectando = true;
   try{
@@ -1158,7 +1169,7 @@ let atual = 'lock', antesMenu = 'lock', pollT = null;
 function mostrar(id){
   document.querySelectorAll('.tela').forEach(t => t.classList.toggle('on', t.id === id));
   atual = id;
-  if(id === 'lock'){ tb.mostrar(); bf.mostrar(!!A.barraCima); barraReal(false); }
+  if(id === 'lock'){ tb.mostrar(); bf.mostrar(!!A.barraCima && !NA_PLACA); barraReal(false); }
   else { tb.parar(); bf.mostrar(false); }
   if(id === 'pass') barraReal(true, 'claro');
   if(id === 'wifi') barraReal(true, A.tema === 'escuro' ? 'claro' : 'escuro');
@@ -1203,6 +1214,10 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ================= COMEÇO ================= */
+if(NA_PLACA){
+  document.documentElement.classList.add('naPlaca');
+  const p = document.querySelector('.mtopo p'); if(p) p.textContent = 'Página da placa · versão ' + (window.VERSAO_PLACA || '1.0');
+}
 aplicarTema(); carregarFundo(); montarEfeitos(); montarNaipes(); pintarSenha(); pintarMenu(); montarLista(); mostrar('lock');
 // já na abertura: pergunta pela rede local (primeira vez), vê o aparelho e procura as redes do lugar
 status().then(ok => { if(ok && A.redesReais) procurarRedes('inicio'); pintarSenha(); });

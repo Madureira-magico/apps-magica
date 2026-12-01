@@ -1,0 +1,40 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instalar Invasão Palco</title>
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+<style>
+body{margin:0;font-family:-apple-system,system-ui,"Segoe UI",sans-serif;background:#111;color:#fff;padding:28px 18px;max-width:640px}
+h1{font-size:26px;margin:0 0 6px}p,li{color:#bbb;font-size:16px;line-height:1.5}
+.c{background:#1e1e22;border-radius:16px;padding:18px;margin:18px 0}
+b{color:#fff}code{background:#333;padding:2px 6px;border-radius:6px;color:#fff}
+esp-web-install-button button{font-size:20px;padding:14px 26px;border:0;border-radius:14px;background:#0a84ff;color:#fff;cursor:pointer}
+.aviso{color:#ff9f0a}
+</style></head><body>
+<h1>Invasão Palco</h1>
+<p>Programa da placa ESP32 · versão <b id="ver">…</b></p>
+
+<div class="c">
+  <ol>
+    <li>Use um <b>computador</b> (Windows ou Mac) com o <b>Chrome</b> ou o <b>Edge</b>.</li>
+    <li>Ligue a placa no computador com um <b>cabo USB-C de dados</b>.</li>
+    <li>Clique em <b>Instalar</b>, escolha a porta <b>CP210x (COM…)</b> e clique em <b>Conectar</b>.</li>
+    <li>Na pergunta, confirme <b>Instalar</b>. Espere chegar a 100% (uns 2 minutos).</li>
+  </ol>
+  <esp-web-install-button manifest="manifest.json">
+    <button slot="activate">Instalar</button>
+    <span slot="unsupported" class="aviso">Este navegador não consegue instalar. Abra esta página no Chrome ou no Edge de um computador.</span>
+    <span slot="not-allowed" class="aviso">Abra esta página pelo endereço com https.</span>
+  </esp-web-install-button>
+</div>
+
+<div class="c">
+  <p><b>Depois de instalar:</b> a placa cria a rede <code>CLARO_WIFI</code> (senha <code>INVASAO01</code>).</p>
+  <ul>
+    <li>Página falsa (Wi-Fi do iPhone): <code>192.168.4.1</code></li>
+    <li>Controle de reserva: <code>192.168.4.1/controle</code></li>
+    <li>Atualizar pelo Wi-Fi: <code>192.168.4.1/atualizar</code> com o arquivo
+      <a href="invasao-palco-atualizacao.bin" style="color:#0a84ff">invasao-palco-atualizacao.bin</a></li>
+  </ul>
+</div>
+<script>fetch('manifest.json').then(r=>r.json()).then(m=>document.getElementById('ver').textContent=m.version).catch(()=>{})</script>
+</body></html>
