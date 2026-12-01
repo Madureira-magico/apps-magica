@@ -36,6 +36,7 @@ jobs:
 
       - name: Instalar arduino-cli e o núcleo ESP32
         run: |
+          mkdir -p "$HOME/bin"
           curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR="$HOME/bin" sh
           echo "$HOME/bin" >> "$GITHUB_PATH"
           "$HOME/bin/arduino-cli" core update-index --additional-urls "$URL_ESP32"
