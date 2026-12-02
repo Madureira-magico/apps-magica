@@ -113,7 +113,7 @@ footer .lg svg{width:19px;height:19px}
   Política de privacidade · Sobre a Wikipeido · Termos de uso
 </footer>
 
-<script src="texto-padrao.js"></script>
+<script src="texto-padrao.js?v=1.4"></script>
 <script>
 (function(){
 'use strict';
@@ -345,7 +345,7 @@ async function artigoCompleto(titulo){
   } catch(e) { naoEncontrado(titulo); }
 }
 function ferramentas(){
-  return '<div class="ferr"><span><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>Idiomas</span><span><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Salvar</span><span><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Editar</span></div>';
+  return '<div class="ferr"><span><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>Língua</span><span><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Salvar</span><span><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Editar</span></div>';
 }
 function arrumarArtigo(el){
   el.querySelectorAll('a[href]').forEach(a => {
