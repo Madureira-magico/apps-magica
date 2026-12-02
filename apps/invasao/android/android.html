@@ -69,6 +69,67 @@ svg{display:block}
 #volta{position:absolute;left:calc(var(--w)*78.6);top:calc(var(--h)*95.1);transform:translate(-50%,-50%);padding:calc(var(--w)*2)}
 #volta svg{width:calc(var(--w)*2.6);height:calc(var(--w)*4.4)}
 
+
+/* ---------- tela de Wi-Fi (Configurações do Samsung, One UI) — medidas em pixels do print (738 de largura) ---------- */
+#wifi{--u:calc(var(--w) / 7.38);--az:#3d70db;--tg:#377aff;background:#f6f6f8;color:#000;z-index:5}
+#wifi .ab{position:absolute}
+#wSb{position:absolute;left:0;right:0;top:calc(var(--u)*36.5);height:0;z-index:4}
+#wHora{position:absolute;left:calc(var(--u)*45);top:0;transform:translateY(-50%);font-size:calc(var(--u)*26.6);font-weight:400;color:#2e2e30;letter-spacing:.035em}
+#wEsq{position:absolute;left:0;top:0;height:0}
+#wEsq svg{position:absolute;top:calc(var(--u)*-11);height:calc(var(--u)*22)}
+#wDir{position:absolute;right:calc(var(--u)*45);top:0;transform:translateY(-50%);transform-origin:right center;filter:brightness(0);opacity:.83}
+#wTopo{position:absolute;left:0;right:0;top:0;height:calc(var(--u)*205);background:#f6f6f8;z-index:3}
+#wVoltar{position:absolute;left:calc(var(--u)*30);top:calc(var(--u)*123);width:calc(var(--u)*60);height:calc(var(--u)*60)}
+#wVoltar svg{position:absolute;left:calc(var(--u)*18);top:calc(var(--u)*10);width:calc(var(--u)*24);height:calc(var(--u)*40)}
+#wTit{position:absolute;left:calc(var(--u)*106);top:calc(var(--u)*152.5);transform:translateY(-50%);font-size:calc(var(--u)*40);font-weight:600;letter-spacing:-.03em;margin-top:calc(var(--u)*2.5)}
+#wQr{position:absolute;left:calc(var(--u)*584);top:calc(var(--u)*129);width:calc(var(--u)*45);height:calc(var(--u)*46)}
+#wQr svg{width:100%;height:100%}
+#wMais{position:absolute;left:calc(var(--u)*655);top:calc(var(--u)*127);width:calc(var(--u)*40);height:calc(var(--u)*50)}
+#wMais svg{width:100%;height:100%}
+#wsc{position:absolute;left:0;right:0;top:calc(var(--u)*205);bottom:calc(var(--u)*92);overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;
+  border-radius:0 0 calc(var(--u)*55) calc(var(--u)*55);will-change:transform}
+#wsc::-webkit-scrollbar{display:none}
+.wcard{background:#fcfcfe;border-radius:calc(var(--u)*55);position:relative;overflow:hidden}
+#wAtiv{margin-top:calc(var(--u)*10);height:calc(var(--u)*111);background:#eeeef0}
+#wAtivT{position:absolute;left:calc(var(--u)*45);top:calc(var(--u)*55.5);transform:translateY(-50%);font-size:calc(var(--u)*37.4);font-weight:600;color:var(--az);letter-spacing:-.05em}
+.tg{position:absolute;left:calc(var(--u)*625);top:calc(var(--u)*36.5);width:calc(var(--u)*67);height:calc(var(--u)*38);border-radius:99px;background:#b5b5ba;transition:background .2s}
+.tg::after{content:'';position:absolute;top:calc(var(--u)*4.5);left:calc(var(--u)*4.5);width:calc(var(--u)*29);height:calc(var(--u)*29);border-radius:50%;background:#fff;transition:left .2s}
+.tg.on{background:var(--tg)}.tg.on::after{left:calc(var(--u)*33.5)}
+.wsec{height:calc(var(--u)*109);position:relative}
+.wsec span{position:absolute;left:calc(var(--u)*47);bottom:calc(var(--u)*13.6);font-size:calc(var(--u)*26.6);font-weight:600;color:#7b7b7d;line-height:1;letter-spacing:-.05em}
+#wSec2{height:calc(var(--u)*71)}
+#wConCard{height:calc(var(--u)*134)}
+.wr{position:relative;height:calc(var(--u)*135);transition:background .3s}
+.wr.toque{background:#ebebee;transition:none}
+.wr svg.ic{position:absolute;left:calc(var(--u)*50);top:calc(50% - var(--u)*25);width:calc(var(--u)*60);height:calc(var(--u)*50);color:var(--az)}
+.wr svg.ic.aberta{top:calc(50% - var(--u)*21)}
+.wr .nome{position:absolute;left:calc(var(--u)*153);right:calc(var(--u)*40);top:50%;transform:translateY(-50%);font-size:calc(var(--u)*35.2);font-weight:400;letter-spacing:-.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+.nome.pulso{transform:translateY(-50%) scale(1.06)!important;transform-origin:left center}
+#wCon{height:100%}
+#wCon .nome{top:calc(var(--u)*50);color:var(--az);font-size:calc(var(--u)*36.6);letter-spacing:-.085em;right:calc(var(--u)*150)}
+#wCon small{position:absolute;left:calc(var(--u)*154);top:calc(var(--u)*90);transform:translateY(-50%);font-size:calc(var(--u)*26.4);color:#79797c;line-height:1.25;letter-spacing:-.035em}
+#wSep{position:absolute;left:calc(var(--u)*604.5);top:calc(var(--u)*45);width:calc(var(--u)*2);height:calc(var(--u)*43);background:#cdcdcf}
+#wEngr{position:absolute;left:calc(var(--u)*634);top:calc(var(--u)*36);width:calc(var(--u)*60);height:calc(var(--u)*60)}
+#wEngr svg{position:absolute;left:calc(var(--u)*10);top:calc(var(--u)*10.5);width:calc(var(--u)*40);height:calc(var(--u)*40)}
+#wLista{margin-bottom:calc(var(--u)*30)}
+#wNav{position:absolute;left:0;right:0;bottom:0;height:calc(var(--u)*92);background:#f6f6f8;z-index:3}
+#wNav .nb{position:absolute;top:calc(var(--u)*14);width:calc(var(--u)*90);height:calc(var(--u)*64)}
+#wNav svg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(var(--u)*31.5);height:calc(var(--u)*31.5);margin-top:calc(var(--u)*-1)}
+#wNav .pill{position:absolute;left:50%;top:calc(var(--u)*60);transform:translateX(-50%);width:calc(var(--u)*160);height:calc(var(--u)*8);border-radius:99px;background:#1c1c1e;opacity:.8;display:none}
+#wNav.tracinho .nb{display:none}#wNav.tracinho .pill{display:block}
+#wNav.nada .nb{display:none}
+#wifi.desligado #wSecs{display:none}
+/* efeitos (iguais aos do iPhone) */
+.wr.piscando{transform:scale(1.03) translateX(calc(var(--u)*6));z-index:2;transition:none}
+.wr.brilho{z-index:2;background:#fcfcfe;box-shadow:0 calc(var(--u)*-10) calc(var(--u)*18) calc(var(--u)*-9) rgba(236,196,146,.75),0 calc(var(--u)*10) calc(var(--u)*18) calc(var(--u)*-9) rgba(236,196,146,.75);transition:box-shadow .2s}
+.wr.brilho2{z-index:2}
+#wifi.sombrio2 .tg.on{background:#9a89d0}
+#wifi.escuro2,#wifi.escuro2 #wTopo,#wifi.escuro2 #wNav{background:var(--dim)!important}
+#wifi.escuro2 .wcard:not(#wAtiv){background:var(--dimc)}
+#wifi.escuro2 .wr:not(.piscando){background:transparent}
+#wifi.sombrio2 .cadW{opacity:.4}
+#grav{position:fixed;inset:0;z-index:30;pointer-events:none;overflow:hidden}
+
 /* pontinho verde (conectado na placa) */
 .ponto{position:absolute;width:7px;height:7px;border-radius:50%;background:#34c759;box-shadow:0 0 3px rgba(0,0,0,.3);pointer-events:none;display:none}
 
@@ -86,10 +147,13 @@ svg{display:block}
 .bts{display:flex;gap:10px;margin-top:12px}
 .bt{flex:1;text-align:center;padding:13px;border-radius:14px;background:#2c2c30;font-size:16px;font-weight:500}
 .bt.az{background:#0a63d8}
+/* janela de escrever: fica no alto, para o teclado do celular não cobrir o que está sendo escrito */
+#janNova{align-items:flex-start}
+#janNova .cx{border-radius:0 0 26px 26px;padding-top:calc(18px + env(safe-area-inset-top))}
 .chk{display:flex;align-items:center;gap:10px;padding:12px 4px;font-size:16px}
 
-/* ---------- menu ---------- */
-#menu{background:#000;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:22px 16px 40px;z-index:40}
+/* ---------- menu (aparência) ---------- */
+#menu{background:#000;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:22px 16px calc(40px + var(--tecl, 0px));z-index:40}
 #menu h1{font-size:26px;margin:4px 0 2px;font-weight:600}
 #menu .sub{color:#8e8e93;font-size:13px;margin:0 0 18px}
 .grupo{color:#8e8e93;font-size:13px;text-transform:uppercase;letter-spacing:.05em;margin:20px 6px 8px}
@@ -178,6 +242,51 @@ svg{display:block}
   </div>
 </div>
 
+
+<!-- ============ TELA DE WI-FI (depois da senha) ============ -->
+<div class="tela" id="wifi">
+  <div id="wTopo">
+    <div id="wSb">
+      <div id="wHora">12:29</div>
+      <div id="wEsq">
+        <svg viewBox="0 0 22 22" style="left:calc(var(--u)*123);width:calc(var(--u)*22)"><defs><mask id="w_mGal"><rect width="22" height="22" fill="#fff"/><path d="M3.4 17.6l4.6-5.2 3.3 3.5 2.2-2.2 5.1 3.9z" fill="#000"/><circle cx="15" cy="7" r="1.9" fill="#000"/></mask></defs><rect x=".5" y=".5" width="21" height="21" rx="3.6" fill="#2a2a2c" mask="url(#w_mGal)"/></svg>
+        <svg viewBox="0 0 26 22" style="left:calc(var(--u)*153);width:calc(var(--u)*26)"><text x="13" y="19.6" text-anchor="middle" font-size="23" font-weight="600" font-family="Sam" fill="#2a2a2c" stroke="#2a2a2c" stroke-width="1.3" letter-spacing="-.5">99</text></svg>
+        <svg viewBox="0 0 22 22" fill="none" stroke="#2a2a2c" stroke-width="1.9" style="left:calc(var(--u)*187);width:calc(var(--u)*22)"><rect x="1.4" y="1.4" width="19.2" height="19.2" rx="5.4"/><circle cx="11" cy="11" r="4.4"/><circle cx="16.4" cy="5.6" r="1.1" fill="#2a2a2c" stroke="none"/></svg>
+        <svg viewBox="0 0 22 22" fill="none" stroke="#2a2a2c" stroke-width="1.8" style="left:calc(var(--u)*219);width:calc(var(--u)*22)"><rect x="1.2" y="1.6" width="19.6" height="18.8" rx="2"/><path d="M1.2 6.2h19.6M4.4 9.8h6.4M4.4 13.2h6.4M4.4 16.6h6.4M13.4 9.8h4.4v6.8h-4.4z"/><path d="M4 3.9h1M7 3.9h1M10 3.9h1M13 3.9h1M16 3.9h1" stroke-width="1.2"/></svg>
+        <svg viewBox="0 0 22 22" fill="none" stroke="#2a2a2c" stroke-width="1.9" style="left:calc(var(--u)*252);width:calc(var(--u)*22)"><rect x="1.4" y="1.4" width="19.2" height="19.2" rx="5.4"/><circle cx="11" cy="11" r="4.4"/><circle cx="16.4" cy="5.6" r="1.1" fill="#2a2a2c" stroke="none"/></svg>
+        <svg viewBox="0 0 22 22" style="left:calc(var(--u)*285);width:calc(var(--u)*22)"><circle cx="10.6" cy="11" r="3.5" fill="#2a2a2c"/></svg>
+      </div>
+      <div id="wDir"></div>
+    </div>
+    <div id="wVoltar" data-btn="wVoltar"><svg viewBox="0 0 24 40" fill="none" stroke="#000" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2.5 3 20l18 17.5"/></svg></div>
+    <div id="wTit" data-btn="wTitulo">Wi-Fi</div>
+    <div id="wQr" data-btn="wQr"><svg viewBox="0 0 45 46" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"><path d="M6 15.5v-5a3.6 3.6 0 0 1 3.6-3.6h5M30 6.9h5a3.6 3.6 0 0 1 3.6 3.6v5M38.6 30.5v5a3.6 3.6 0 0 1-3.6 3.6h-5M15 39.1h-5A3.6 3.6 0 0 1 6 35.5v-5"/>
+      <g stroke-width="2"><rect x="13.6" y="13.8" width="6" height="6" rx=".8"/><rect x="25.2" y="13.8" width="6" height="6" rx=".8"/><rect x="13.6" y="25.6" width="6" height="6" rx=".8"/></g>
+      <g fill="#000" stroke="none"><rect x="21.2" y="13.6" width="2.4" height="2.4"/><rect x="21.2" y="18" width="2.4" height="2.4"/><rect x="21.2" y="22.6" width="2.4" height="2.4"/><rect x="25" y="22.6" width="2.4" height="2.4"/><rect x="29" y="25" width="2.4" height="2.4"/><rect x="23" y="26.6" width="2.4" height="2.4"/><rect x="26.6" y="29" width="2.4" height="2.4"/><rect x="21.2" y="30.6" width="2.4" height="2.4"/><rect x="29.4" y="30.6" width="2.4" height="2.4"/><rect x="16.6" y="22.2" width="2.4" height="2.2"/></g></svg></div>
+    <div id="wMais" data-btn="wMais"><svg viewBox="0 0 40 50" fill="#000"><circle cx="20" cy="13" r="3.4"/><circle cx="20" cy="25" r="3.4"/><circle cx="20" cy="37" r="3.4"/></svg></div>
+  </div>
+  <div id="wsc">
+    <div class="wcard" id="wAtiv"><div id="wAtivT">Ativado</div><div class="tg on" id="wTg"></div></div>
+    <div id="wSecs">
+      <div class="wsec"><span>Rede atual</span></div>
+      <div class="wcard" id="wConCard">
+        <div class="wr" id="wCon"><span class="nome"></span><small>Conectada</small></div>
+        <div id="wSep"></div>
+        <div id="wEngr" data-btn="wEngr"><svg viewBox="0 0 40 40" fill="none" stroke="#7b7b7d" stroke-width="2.6" stroke-linejoin="round"><path d="M15.2 6.2 L16.5 1.9 L23.5 1.9 L24.8 6.2 L29.6 9.0 L33.9 7.9 L37.4 14.0 L34.3 17.2 L34.3 22.8 L37.4 26.0 L33.9 32.1 L29.6 31.0 L24.8 33.8 L23.5 38.1 L16.5 38.1 L15.2 33.8 L10.4 31.0 L6.1 32.1 L2.6 26.0 L5.7 22.8 L5.7 17.2 L2.6 14.0 L6.1 7.9 L10.4 9.0Z"/><circle cx="20" cy="20" r="5.6"/></svg></div>
+      </div>
+      <div class="wsec" id="wSec2"><span>Redes disponíveis</span></div>
+      <div class="wcard" id="wLista"></div>
+    </div>
+  </div>
+  <div id="wNav">
+    <div class="nb" style="left:calc(var(--u)*114)" data-btn="wRecentes"><svg viewBox="0 0 34 34" fill="none" stroke="#7c7c7e" stroke-width="2.8" stroke-linecap="round"><path d="M5 2v30M17 2v30M29 2v30"/></svg></div>
+    <div class="nb" style="left:calc(var(--u)*320)" data-btn="wInicio"><svg viewBox="0 0 34 34" fill="none" stroke="#7c7c7e" stroke-width="2.8"><rect x="2" y="2" width="30" height="30" rx="10"/></svg></div>
+    <div class="nb" style="left:calc(var(--u)*527)" data-btn="wNavVoltar"><svg viewBox="0 0 34 34" fill="none" stroke="#7c7c7e" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M25 2 10 17l15 15"/></svg></div>
+    <div class="pill"></div>
+  </div>
+</div>
+<div id="grav"></div>
+
 <div id="apagada"></div>
 <div class="ponto" id="ponto"></div>
 
@@ -209,6 +318,29 @@ svg{display:block}
 
   <div class="grupo">Palavras prontas (uma por linha)</div>
   <div class="painel"><div class="lin"><textarea id="mPal"></textarea></div></div>
+
+  <div class="grupo">Tela de Wi-Fi (depois da senha)</div>
+  <div class="painel">
+    <div class="lin">Ir para o Wi-Fi depois da senha<div class="sw" data-k="telaWifi"></div></div>
+    <div class="lin">Rede conectada<input type="text" data-t="conectada"></div>
+    <div class="lin">Usar as redes de verdade do lugar<div class="sw" data-k="redesReais"></div></div>
+    <div class="lin" style="font-size:13px;color:#aaa" id="mRedesInfo"></div>
+    <div class="lin bt2" id="mProcurar">Procurar as redes agora</div>
+  </div>
+  <div class="grupo">Redes falsas (se não achar as de verdade · uma por linha)</div>
+  <div class="painel"><div class="lin"><textarea id="mFalsas"></textarea></div></div>
+  <div class="grupo">Efeito</div>
+  <div class="painel">
+    <div class="lin">Efeito<div class="seg" data-k="efeito"><div data-v="flash">Flash sombrio 1</div><div data-v="flash2">Flash sombrio 2</div></div></div>
+    <div class="lin">Duração do flash<div class="passo"><b data-p="duracao:-0.5">−</b><span id="vDur"></span><b data-p="duracao:0.5">+</b></div></div>
+    <div class="lin">Velocidade<div class="seg" data-k="velocidade"><div data-v="lenta">Lenta</div><div data-v="normal">Normal</div><div data-v="rapida">Rápida</div></div></div>
+    <div class="lin">Ordem das redes<div class="seg" data-k="ordemTroca"><div data-v="cima">De cima p/ baixo</div><div data-v="sorteada">Sorteada</div></div></div>
+    <div class="lin">Invasão (redes novas surgindo)<div class="sw" data-k="invasao"></div></div>
+    <div class="lin">Gravidade (as redes caem)<div class="sw" data-k="gravidade"></div></div>
+    <div class="lin">Vibrar no efeito<div class="sw" data-k="vibrarFx"></div></div>
+    <div class="lin">Barra de baixo<div class="seg" data-k="barraBaixo"><div data-v="botoes">3 botões</div><div data-v="tracinho">Tracinho</div><div data-v="nada">Nada</div></div></div>
+    <div class="lin bt2" id="mVerWifi">Ver a tela de Wi-Fi</div>
+  </div>
 
   <div class="grupo">Papel de parede</div>
   <div class="painel">
@@ -257,19 +389,26 @@ const SVG_DIG = '<svg viewBox="0 0 690 630" fill="none" stroke="#fff" stroke-wid
 $('digL').innerHTML = SVG_DIG; $('digP').innerHTML = SVG_DIG; $('cadP').innerHTML = $('cadL').innerHTML;
 
 /* ---------- ajustes ---------- */
+const FALSAS = ['VIVO-5G-2B41', 'NET_2G7A3C19', 'Familia Souza', 'TP-Link_8F2A', 'Apto 42', 'Oi Fibra 5A1C', 'CLARO_2G4E6B', 'Bruna e Rafa', 'Galaxy A54 9F1E', 'Escritorio', 'iPhone de Ana', 'D-Link Casa'];
 const PADRAO = {
   ordem:'sv', naipes:['S','H','C','D'], formato:'simbolo', dica:true, vibrar:true,
   palavras:['Explode', 'Abracadabra', 'Feliz aniversário'],
   operadora:'VIVO • Claro BR', dono:'contato@magicorafael.com.br', titulo:'Inserir PIN', subtitulo:'Seu PIN contém pelo menos 4 dígitos.',
   emergencia:'Chamada de emergência', notif:true, nMais:'29', rs:1, ky:0, ks:1, apagada:false,
   acoes:{emerg:'lista', digitalP:'escrever', voltar:'voltar', titulo:'nada', subtitulo:'nada', cadeadoP:'nada',
-         lanterna:'nada', camera:'nada', digitalL:'nada', cadeadoL:'nada', relogio:'nada', dono:'nada', ok:'nada', apagar:'apagar'},
-  ponto:'cadeadoP'
+         lanterna:'nada', camera:'nada', digitalL:'nada', cadeadoL:'nada', relogio:'nada', dono:'nada', ok:'nada', apagar:'apagar',
+         wVoltar:'voltar', wNavVoltar:'voltar', wTitulo:'nada', wQr:'nada', wMais:'nada', wEngr:'nada', wInicio:'nada', wRecentes:'nada'},
+  ponto:'cadeadoP',
+  // tela de Wi-Fi depois da senha (igual à do iPhone)
+  telaWifi:true, conectada:'CasaMadu2,4G', redesReais:true, falsas:FALSAS.join('\n'),
+  efeito:'flash', duracao:5, velocidade:'normal', ordemTroca:'cima', invasao:true, gravidade:false, vibrarFx:false, barraBaixo:'botoes'
 };
 const NOMES = {emerg:'Chamada de emergência', digitalP:'Digital (senha)', voltar:'Setinha ‹', titulo:'Título', subtitulo:'Frase de baixo', cadeadoP:'Cadeado (senha)',
-  lanterna:'Lanterna', camera:'Câmera', digitalL:'Digital (relógio)', cadeadoL:'Cadeado (relógio)', relogio:'Relógio', dono:'Texto embaixo', ok:'OK', apagar:'Apagar ⌫'};
+  lanterna:'Lanterna', camera:'Câmera', digitalL:'Digital (relógio)', cadeadoL:'Cadeado (relógio)', relogio:'Relógio', dono:'Texto embaixo', ok:'OK', apagar:'Apagar ⌫',
+  wVoltar:'Wi-Fi: setinha ‹', wTitulo:'Wi-Fi: título', wQr:'Wi-Fi: QR', wMais:'Wi-Fi: três pontinhos', wEngr:'Wi-Fi: engrenagem',
+  wNavVoltar:'Wi-Fi: voltar (barra de baixo)', wInicio:'Wi-Fi: início (barra de baixo)', wRecentes:'Wi-Fi: recentes (barra de baixo)'};
 const ACOES = [['nada','Nada'], ['lista','Abrir a lista de palavras'], ['escrever','Escrever uma palavra'], ['voltar','Voltar para a tela do relógio'],
-  ['apagar','Apagar um número'], ['parar','Parar a transmissão'], ['apagarTela','Apagar a tela (fica preta)']];
+  ['apagar','Apagar um número'], ['parar','Parar a transmissão'], ['apagarTela','Apagar a tela (fica preta)'], ['wifi','Abrir a tela de Wi-Fi']];
 let A = JSON.parse(JSON.stringify(PADRAO));
 try{ const s = JSON.parse(localStorage.getItem('and-ajustes') || '{}'); Object.assign(A, s); A.acoes = Object.assign({}, PADRAO.acoes, s.acoes || {}); }catch(e){}
 if(!Array.isArray(A.palavras)) A.palavras = PADRAO.palavras.slice();
@@ -326,9 +465,17 @@ function relogio(){
   const d = new Date();
   $('hora').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   $('data').textContent = DIAS[d.getDay()] + ', ' + d.getDate() + ' de ' + MESES[d.getMonth()];
+  $('wHora').textContent = d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
 }
 setInterval(relogio, 1000);
-function pintarBat(n){ $('bat').textContent = n + '%'; const h = 18.8 * n / 100; const r = $('batNivel'); r.setAttribute('y', 22.4 - h); r.setAttribute('height', h); }
+/* a barra de cima da tela de Wi-Fi é a mesma da tela do relógio, só que escura */
+$('wDir').innerHTML = $('sbd').innerHTML.replace(/id="m/g, 'id="w_m').replace(/url\(#m/g, 'url(#w_m').replace('id="bat"', 'id="wBat"').replace('id="batIc"', '').replace('id="batNivel"', 'id="wBatNivel"');
+$('wDir').style.cssText += ';display:flex;align-items:center;gap:calc(var(--w)*.75);font-size:calc(var(--w)*3.75)';
+$('wDir').querySelectorAll('svg').forEach(v => { v.style.height = 'calc(var(--w)*3.3)'; v.style.width = 'auto'; v.style.overflow = 'visible'; });
+function pintarBat(n){
+  $('bat').textContent = n + '%'; $('wBat').textContent = n + '%'; const h = 18.8 * n / 100;
+  ['batNivel', 'wBatNivel'].forEach(id => { const r = $(id); r.setAttribute('y', 22.4 - h); r.setAttribute('height', h); });
+}
 pintarBat(67);
 try{ navigator.getBattery().then(b => { const p = () => pintarBat(Math.round(b.level * 100)); p(); b.addEventListener('levelchange', p); }).catch(() => {}); }catch(e){}
 
@@ -386,7 +533,7 @@ function textoCarta(c){
 /* ---------- telas ---------- */
 let atual = 'lock';
 function mostrar(id){
-  ['lock', 'pin', 'menu'].forEach(t => $(t).classList.toggle('on', t === id));
+  ['lock', 'pin', 'wifi', 'menu'].forEach(t => $(t).classList.toggle('on', t === id));
   atual = id; posicionarPonto(); pintarStatus();
 }
 function anim(el, fr, d){ try{ return el.animate(fr, {duration:d, easing:'cubic-bezier(.2,.8,.2,1)', fill:'none'}); }catch(e){ return null; } }
@@ -434,6 +581,7 @@ function abrirSenha(){
   }, 120);
 }
 function voltarRelogio(){
+  if(atual === 'wifi'){ zerarEfeito(); if(A.redesReais) setTimeout(() => procurarRedes(), 800); }
   mostrar('lock');
   anim($('lockW'), [{opacity:0, transform:'scale(.96)'}, {opacity:1, transform:'scale(1)'}], 300);
 }
@@ -476,9 +624,17 @@ function conferir(){
 }
 /* carta ou palavra escolhida: manda para a placa e volta para a tela do relógio */
 function desbloquear(p){
-  enviar(p);
-  setTimeout(() => { codigo = ''; ocupado = false; pintarSenha(); voltarRelogio(); }, 220);
+  palavra = p; envio.ok = null;
+  enviar(p).then(ok => { envio.ok = ok; });
+  setTimeout(() => { codigo = ''; ocupado = false; pintarSenha(); if(A.telaWifi) abrirWifi(); else voltarRelogio(); }, 220);
 }
+let palavra = '', envio = {ok:null};
+
+/* janela que acabou de abrir embaixo do dedo: ignora o "clique fantasma" do mesmo toque */
+let abertoEm = 0;
+function abriuJanela(){ abertoEm = Date.now(); }
+document.addEventListener('click', e => { if(Date.now() - abertoEm < 500 && e.target.closest('.jan')){ e.preventDefault(); e.stopPropagation(); } }, true);
+['pointerup', 'pointerdown'].forEach(t => document.addEventListener(t, e => { if(Date.now() - abertoEm < 350 && e.target.closest('.jan') && t === 'pointerup'){ e.stopPropagation(); } }, true));
 
 /* ---------- botões: toque faz a ação escolhida; segurar 1,5 s escolhe a ação ---------- */
 function acao(id){
@@ -489,6 +645,7 @@ function acao(id){
   else if(a === 'apagar') apagarNumero();
   else if(a === 'parar') http('/api/stop', 4).then(status);
   else if(a === 'apagarTela') apagarTela();
+  else if(a === 'wifi') abrirWifi();
 }
 let segT = null, segXY = null, segEl = null, segurou = false;
 document.querySelectorAll('[data-btn]').forEach(el => {
@@ -516,6 +673,7 @@ function abrirBotao(id){
     l.appendChild(d);
   });
   $('jbPonto').classList.toggle('on', A.ponto === id);
+  if(!$('janBot').classList.contains('on')) abriuJanela();
   $('janBot').classList.add('on');
 }
 $('jbPonto').onclick = () => { A.ponto = (A.ponto === botaoAtual) ? '' : botaoAtual; salvar(); $('jbPonto').classList.toggle('on', A.ponto === botaoAtual); posicionarPonto(); };
@@ -524,9 +682,11 @@ $('jbMenu').onclick = () => { $('janBot').classList.remove('on'); abrirMenu(); }
 
 /* pontinho verde ao lado do botão escolhido */
 const ALVO = {cadeadoL:'cadL', relogio:'hora', dono:'dono', digitalL:'digL', lanterna:'lant', camera:'cam',
-  cadeadoP:'cadP', titulo:'tit', subtitulo:'sub', emerg:'emerg', digitalP:'digP', voltar:'volta', apagar:'kApaga', ok:'kOk'};
+  cadeadoP:'cadP', titulo:'tit', subtitulo:'sub', emerg:'emerg', digitalP:'digP', voltar:'volta', apagar:'kApaga', ok:'kOk',
+  wVoltar:'wVoltar', wTitulo:'wTit', wQr:'wQr', wMais:'wMais', wEngr:'wEngr', wNavVoltar:'wNav', wInicio:'wNav', wRecentes:'wNav'};
 const NA_SENHA = ['cadeadoP', 'titulo', 'subtitulo', 'emerg', 'digitalP', 'voltar', 'apagar', 'ok'];
-function pontoVisivel(){ const naSenha = NA_SENHA.includes(A.ponto); return (atual === 'pin') === naSenha; }
+function telaDoBotao(b){ return NA_SENHA.includes(b) ? 'pin' : /^w[A-Z]/.test(b) ? 'wifi' : 'lock'; }
+function pontoVisivel(){ return telaDoBotao(A.ponto) === atual; }
 function posicionarPonto(){
   const alvo = $(ALVO[A.ponto] || ''); if(!alvo) return;
   requestAnimationFrame(() => {
@@ -543,21 +703,350 @@ function abrirPalavras(){
   if(!lista.length){ const d = document.createElement('div'); d.className = 'it'; d.style.color = '#888'; d.textContent = 'Nenhuma palavra no menu'; l.appendChild(d); }
   lista.forEach(p => { const d = document.createElement('div'); d.className = 'it'; d.textContent = p;
     d.onclick = () => { $('janPal').classList.remove('on'); desbloquear(p); }; l.appendChild(d); });
-  $('janPal').classList.add('on');
+  abriuJanela(); $('janPal').classList.add('on');
 }
 $('jPalFechar').onclick = () => $('janPal').classList.remove('on');
 const bytes = s => new TextEncoder().encode(s).length;
 function contNova(){ const b = bytes($('jNova').value.trim()); $('jNovaCont').textContent = b > 32 ? 'Muito comprida para o nome da rede (' + b + '/32)' : ''; }
-function abrirNova(){ $('jNova').value = ''; contNova(); $('janNova').classList.add('on'); setTimeout(() => { try{ $('jNova').focus(); }catch(e){} }, 60); }
+function abrirNova(){ $('jNova').value = ''; contNova(); abriuJanela(); $('janNova').classList.add('on'); setTimeout(() => { try{ $('jNova').focus(); }catch(e){} }, 60); }
 function fecharNova(){ $('jNova').blur(); $('janNova').classList.remove('on'); }
 $('jNova').oninput = contNova;
 $('jNovaFechar').onclick = fecharNova;
 $('jNovaOk').onclick = () => { const p = $('jNova').value.trim(); fecharNova(); if(p) desbloquear(p); };
 $('jNova').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); $('jNovaOk').click(); } });
 
+
+/* ================= TELA DE WI-FI (Configurações do Samsung) ================= */
+/* ícone do Wi-Fi do Samsung: 3 arcos + ponto, cadeado vazado e o "6" do Wi-Fi 6 (desenhado em cima do print) */
+function svgWifi(nivel, cadeado, seis){
+  const o = i => i <= nivel ? 1 : .3;
+  const arco = (r, dx, op) => { const y = 39 - Math.sqrt(r * r - dx * dx); return '<path d="M' + (29.5 - dx) + ' ' + y.toFixed(1) + 'A' + r + ' ' + r + ' 0 0 1 ' + (29.5 + dx) + ' ' + y.toFixed(1) + '" opacity="' + op + '"/>'; };
+  const id = 'w6m' + (svgWifi.n = (svgWifi.n || 0) + 1);
+  return '<svg class="ic' + (cadeado ? '' : ' aberta') + '" viewBox="0 0 60 50">' +
+    (seis ? '<defs><mask id="' + id + '"><rect width="60" height="50" fill="#fff"/><text x="47.2" y="19.2" font-size="18.5" font-weight="600" font-family="Sam" fill="#000" stroke="#000" stroke-width="5" stroke-linejoin="round">6</text></mask></defs>' : '') +
+    '<g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"' + (seis ? ' mask="url(#' + id + ')"' : '') + '>' +
+    arco(33, 21.5, o(3)) + arco(23.5, 14.5, o(2)) + arco(13.8, 8, o(1)) + '</g><circle cx="29.3" cy="35.4" r="2.7" fill="currentColor"/>' +
+    (cadeado ? '<g class="cadW" fill="none" stroke="currentColor" stroke-width="2.6"><rect x="40.8" y="33.8" width="13.6" height="9.2" rx="2.6"/><path d="M43.8 33.6v-3.5a3.8 3.8 0 0 1 7.6 0v3.5"/></g>' : '') +
+    (seis ? '<text x="47.2" y="19.2" font-size="18.5" font-weight="600" font-family="Sam" fill="currentColor" stroke="none">6</text>' : '') + '</svg>';
+}
+function hashNome(nome){ let h = 0; for(const c of nome) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
+function nivelDe(nome){ return [3, 3, 3, 2, 3, 3, 2][hashNome(nome) % 7]; }
+function linhaRede(nome, nivel, cadeado){
+  const d = document.createElement('div'); d.className = 'wr';
+  d.innerHTML = svgWifi(nivel, cadeado, hashNome(nome + '6') % 5 < 3) + '<span class="nome"></span>';
+  d.querySelector('.nome').textContent = nome; d.dataset.orig = nome;
+  ligarToque(d);
+  return d;
+}
+/* toque numa rede: cinza enquanto o dedo está em cima; se não arrastou (rolar), começa a transformação */
+function ligarToque(d){
+  let xy = null, t = null;
+  d.addEventListener('pointerdown', e => { xy = [e.clientX, e.clientY]; t = setTimeout(() => d.classList.add('toque'), 60); });
+  d.addEventListener('pointermove', e => { if(xy && Math.hypot(e.clientX - xy[0], e.clientY - xy[1]) > 12){ xy = null; clearTimeout(t); d.classList.remove('toque'); } });
+  const fim = e => { clearTimeout(t); const ok = xy && e.type === 'pointerup'; xy = null; setTimeout(() => d.classList.remove('toque'), 90); if(ok) tocouRede(d); };
+  d.addEventListener('pointerup', fim); d.addEventListener('pointercancel', fim);
+}
+
+/* redes de verdade do lugar: a placa procura (tenta até 3 vezes; se não achar nada, fica a lista falsa) */
+let redesReais = null;
+try{ const c = JSON.parse(localStorage.getItem('and-redes') || 'null'); if(c && Array.isArray(c.l)) redesReais = c; }catch(e){}
+let procurando = false;
+async function procurarRedes(){
+  if(procurando) return redesReais;
+  procurando = true; pintarRedesInfo();
+  const achadas = new Map();
+  const fora = [A.conectada, palavra].map(x => String(x || '').trim().toLowerCase()).filter(Boolean);
+  const nucleo = String(palavra || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const rodada = async () => {
+    const r = await http('/api/wifi_scan', 25); let d = null; try{ d = JSON.parse(r.corpo); }catch(e){}
+    if(!(r.ok && d && Array.isArray(d.networks))) return false;
+    d.networks.forEach(n => {
+      const nome = String(n && n.ssid != null ? n.ssid : '').trim(), k = nome.toLowerCase();
+      if(!nome || fora.includes(k)) return;
+      if(/[\u200b\u200c\u200d\u2060]/.test(String(n.ssid))) return;   // redes que a própria placa transmite
+      if(nucleo.length > 1 && k.replace(/[^a-z0-9]/g, '').includes(nucleo)) return;   // redes do próprio aparelho (com a carta)
+      const rssi = isFinite(+n.rssi) ? +n.rssi : -80, antes = achadas.get(k);
+      if(antes && antes.rssi >= rssi) return;
+      achadas.set(k, {n:nome, rssi, c:+n.enc_type !== 0});
+    });
+    return true;
+  };
+  let certas = 0;
+  try{
+    for(let i = 0; i < 3 && certas < 2; i++){
+      if(await rodada()) certas++;
+      T.rodadas = (T.rodadas || 0) + 1;
+      if(i < 2 && certas < 2) await espera(3200);
+    }
+    if(achadas.size){
+      const l = Array.from(achadas.values()).sort((a, b) => b.rssi - a.rssi).slice(0, 30)
+        .map(x => ({n:x.n, s: x.rssi >= -62 ? 3 : x.rssi >= -74 ? 2 : 1, c:x.c}));
+      redesReais = {t:Date.now(), l}; try{ localStorage.setItem('and-redes', JSON.stringify(redesReais)); }catch(e){}
+    }
+  }finally{ procurando = false; pintarRedesInfo(); }
+  // se a tela de Wi-Fi está com a lista falsa e ninguém tocou ainda, troca pelas redes de verdade
+  if(atual === 'wifi' && !efeitoAtivo && fonteLista === 'falsas' && redesReais && redesReais.l.length && A.redesReais) montarLista();
+  return redesReais;
+}
+function listaParaMostrar(){
+  const falsas = String(A.falsas || '').split('\n').map(x => x.trim()).filter(Boolean).map(n => ({n, s:nivelDe(n), c:true}));
+  let l = (A.redesReais && redesReais && redesReais.l.length) ? redesReais.l.slice() : falsas.slice();
+  if(l.length < 4){ const tem = new Set(l.map(x => x.n.toLowerCase())); for(const f of falsas){ if(l.length >= 8) break; if(!tem.has(f.n.toLowerCase())) l.push(f); } }
+  const fora = String(A.conectada || '').trim().toLowerCase();
+  return l.filter(x => x.n.toLowerCase() !== fora);
+}
+let fonteLista = '';
+function montarLista(){
+  pararInvasao();
+  const con = $('wCon'); const icv = con.querySelector('.ic'); if(icv) icv.remove();
+  con.insertAdjacentHTML('afterbegin', svgWifi(3, true, false));
+  con.querySelector('.nome').textContent = A.conectada || 'Wi-Fi'; con.dataset.orig = A.conectada || 'Wi-Fi'; delete con.dataset.feita;
+  const lo = $('wLista'); lo.innerHTML = '';
+  const l = listaParaMostrar();
+  l.forEach(x => lo.appendChild(linhaRede(x.n, x.s, x.c)));
+  fonteLista = (A.redesReais && redesReais && redesReais.l.length) ? 'reais' : 'falsas';
+  T.lista = l.map(x => x.n);
+}
+ligarToque($('wCon'));
+function pintarRedesInfo(){
+  const el = $('mRedesInfo'); if(!el) return;
+  if(procurando){ el.textContent = 'Procurando as redes pela placa…'; return; }
+  if(redesReais && redesReais.l.length){
+    const min = Math.round((Date.now() - redesReais.t) / 60000);
+    el.textContent = redesReais.l.length + ' redes de verdade (' + (min < 1 ? 'agora há pouco' : 'há ' + min + ' min') + '): ' + redesReais.l.slice(0, 6).map(x => x.n).join(', ') + (redesReais.l.length > 6 ? '…' : '');
+  } else el.textContent = 'Ainda não achei redes de verdade: vai aparecer a lista falsa.';
+}
+function abrirWifi(){
+  zerarEfeito(); montarLista(); aplicarBarra();
+  mostrar('wifi');
+  try{ history.pushState({wifi:1}, ''); }catch(e){}
+  anim($('wifi'), [{transform:'scale(1.04)', opacity:0}, {transform:'scale(1)', opacity:1}], 320);
+  if(A.redesReais && !procurando && (!redesReais || !redesReais.l.length || Date.now() - redesReais.t > 10 * 60000)) setTimeout(procurarRedes, 500);
+}
+addEventListener('popstate', () => { if(atual === 'wifi') voltarRelogio(); });
+function aplicarBarra(){ $('wNav').className = A.barraBaixo === 'tracinho' ? 'tracinho' : A.barraBaixo === 'nada' ? 'nada' : ''; }
+let ultimoToque = 0;
+$('wsc').addEventListener('scroll', () => { ultimoToque = Date.now(); }, {passive:true});
+$('wsc').addEventListener('pointerdown', () => { ultimoToque = Date.now(); });
+/* chave do Wi-Fi: desligar para a transmissão da placa; ligar de novo volta a transmitir a mesma carta */
+$('wTg').addEventListener('click', () => {
+  const liga = !$('wTg').classList.contains('on');
+  $('wTg').classList.toggle('on', liga); $('wifi').classList.toggle('desligado', !liga);
+  if(!liga){ geracao++; efeitoAtivo = false; pararInvasao(); pararFx(); limparGravidade(); http('/api/stop', 4).then(status); }
+  else if(palavra) enviar(palavra).then(ok => { envio.ok = ok; });
+});
+
+/* ---------- a transformação (igual à do iPhone) ---------- */
+let geracao = 0, efeitoAtivo = false;
+const SEG = (window.Intl && Intl.Segmenter) ? new Intl.Segmenter('pt', {granularity:'grapheme'}) : null;
+const letras = x => SEG ? Array.from(SEG.segment(x), y => y.segment) : Array.from(x);
+const fatorVel = () => A.velocidade === 'lenta' ? 1.6 : A.velocidade === 'rapida' ? .55 : 1;
+function vibraFx(ms){ if(A.vibrarFx) try{ navigator.vibrate(ms || 20); }catch(e){} }
+async function transformar(linha, g){
+  if(!linha || linha.dataset.feita) return true;
+  linha.dataset.feita = '1';
+  (T.ordem = T.ordem || []).push(linha.dataset.orig);
+  const nome = linha.querySelector('.nome'), v = fatorVel(), alvo = palavra || 'Explode';
+  vibraFx(20);
+  const f2 = A.efeito === 'flash2';
+  await piscarLinha(linha, g, f2); if(g !== geracao) return false;
+  linha.classList.add(f2 ? 'brilho2' : 'brilho');
+  let brT = null;
+  if(f2){ const cores = ['255,80,200', '90,255,120', '255,220,90', '120,200,255', '255,120,220'];
+    const br = () => { const c = cores[Math.floor(Math.random() * cores.length)], d = cores[Math.floor(Math.random() * cores.length)];
+      linha.style.boxShadow = '0 calc(var(--u)*-9) calc(var(--u)*15) calc(var(--u)*-7) rgba(' + c + ',.8),0 calc(var(--u)*9) calc(var(--u)*15) calc(var(--u)*-7) rgba(' + d + ',.8)'; brT = setTimeout(br, 60 + Math.random() * 60); };
+    br(); }
+  const de = letras(nome.textContent);
+  for(let i = de.length; i >= 0; i--){
+    if(g !== geracao){ clearTimeout(brT); return false; }
+    nome.textContent = de.slice(0, i).join('');
+    if(i > 0 && i % 3 === 0){ nome.style.marginLeft = (Math.random() * 4 - 2) + 'px'; setTimeout(() => nome.style.marginLeft = '', 20); }
+    await espera(40 * v);
+  }
+  await espera(80 * v);
+  const para = letras(alvo);
+  for(let i = 1; i <= para.length; i++){
+    if(g !== geracao){ clearTimeout(brT); return false; }
+    nome.textContent = para.slice(0, i).join('');
+    if(i % 2 === 0){ nome.classList.add('pulso'); setTimeout(() => nome.classList.remove('pulso'), 30); }
+    await espera(28 * v);
+  }
+  clearTimeout(brT); linha.style.boxShadow = ''; linha.classList.remove('brilho', 'brilho2');
+  T.feitas = (T.feitas || 0) + 1;
+  return true;
+}
+/* Flash sombrio 1: a linha cresce um pouco e pisca em cores claras ~0,4 s e o ícone troca de cor junto */
+const FL_FUNDO = ['#fdfedf', '#c5feff', '#c5fec3', '#c4fee7', '#d2fff3', '#d3f9ff'];
+const FL_ICONE = ['#e040e8', '#18d4d4', '#2fc22f', '#2fc29a', '#7fb8ff', '#9be22f'];
+/* Flash sombrio 2: cores mais fortes, trocando a cada quadro */
+const FL2_FUNDO = ['#a0dc84', '#99dd84', '#b5feee', '#b5fdbb', '#80d796', '#61919a', '#7ea4d4', '#75a1bb', '#b8dfdc', '#c3f2fe', '#5cff79', '#9ce8c4'];
+async function piscarLinha(linha, g, forte){
+  linha.classList.add('piscando');
+  const fundos = forte ? FL2_FUNDO : FL_FUNDO, vezes = forte ? 10 : 6, passo = forte ? 33 : 66;
+  let k = Math.floor(Math.random() * fundos.length);
+  for(let i = 0; i < vezes; i++){
+    if(g !== geracao) break;
+    linha.style.background = fundos[k % fundos.length];
+    linha.style.setProperty('--az', FL_ICONE[(k + 2) % FL_ICONE.length]);
+    k += 1 + Math.floor(Math.random() * 2);
+    await espera(passo);
+  }
+  linha.style.background = ''; linha.style.removeProperty('--az');
+  linha.classList.remove('piscando');
+}
+function embaralhar(a){ for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+async function tocouRede(linha){
+  if(!$('wTg').classList.contains('on')) return;
+  if(efeitoAtivo || linha.dataset.feita) return;
+  efeitoAtivo = true;
+  const g = ++geracao;
+  if(palavra && envio.ok !== true) enviar(palavra).then(ok => { envio.ok = ok; });   // garante a placa no ar
+  iniciarFx(A.efeito, A.duracao * 1000);
+  if(!await transformar(linha, g)) return;
+  let outras = Array.from($('wLista').querySelectorAll('.wr')).filter(x => x !== linha);
+  if(A.ordemTroca === 'sorteada') outras = embaralhar(outras);
+  const topo = [$('wCon')].filter(x => x !== linha);
+  for(const x of [...outras, ...topo]){
+    if(!await transformar(x, g)) return;
+    await espera(30);
+  }
+  T.terminou = true;
+  if(A.gravidade){ await espera(500); if(g !== geracao) return; await gravidade(g); }
+  if(g !== geracao) return;
+  if(A.invasao) iniciarInvasao(g);
+}
+function zerarEfeito(){
+  geracao++; efeitoAtivo = false; T.terminou = false; T.feitas = 0; T.ordem = [];
+  pararInvasao(); pararFx(); limparGravidade();
+  $('wTg').classList.add('on'); $('wifi').classList.remove('desligado');
+  $('wsc').scrollTop = 0;
+}
+
+/* ---------- Invasão: redes novas com a carta surgindo embaixo ---------- */
+let invT = null, invN = 0;
+function iniciarInvasao(g){
+  pararInvasao(); invN = 0;
+  const passo = async () => {
+    if(g !== geracao || atual !== 'wifi' || !$('wTg').classList.contains('on')) return;
+    if(invN >= 40) return;
+    invN++;
+    const r = document.createElement('div'); r.className = 'wr';
+    r.innerHTML = svgWifi([3, 2, 3, 1, 2][invN % 5], true, invN % 3 !== 1) + '<span class="nome"></span>';
+    r.dataset.feita = '1';
+    $('wLista').appendChild(r);
+    const nome = r.querySelector('.nome'), para = letras(palavra || 'Explode'), sc = $('wsc');
+    if(Date.now() - ultimoToque > 2500){
+      const rb = r.getBoundingClientRect(), sb = sc.getBoundingClientRect();
+      if(rb.bottom > sb.bottom - 10) sc.scrollTo({top: sc.scrollTop + (rb.bottom - sb.bottom) + rb.height * .6, behavior:'smooth'});
+    }
+    for(let i = 1; i <= para.length; i++){ if(g !== geracao) return; nome.textContent = para.slice(0, i).join(''); await espera(32); }
+    T.invadidas = invN;
+    invT = setTimeout(passo, 1500 + Math.random() * 1300);
+  };
+  invT = setTimeout(passo, 900);
+}
+function pararInvasao(){ clearTimeout(invT); invT = null; }
+
+/* ---------- Gravidade: as redes despencam, quicam e depois voltam ---------- */
+let gravRaf = 0;
+function limparGravidade(){
+  cancelAnimationFrame(gravRaf); $('grav').innerHTML = '';
+  document.querySelectorAll('#wifi .wr').forEach(x => { x.style.visibility = ''; x.style.opacity = ''; x.style.transition = ''; });
+}
+function gravidade(g){
+  return new Promise(fim => {
+    const H = innerHeight, W = innerWidth, u = innerWidth / 738;
+    const linhas = Array.from(document.querySelectorAll('#wifi .wr')).filter(x => { const r = x.getBoundingClientRect(); return r.bottom > 0 && r.top < H; });
+    const corpos = linhas.map(x => {
+      const r = x.getBoundingClientRect(), c = x.cloneNode(true);
+      Object.assign(c.style, {position:'fixed', left:r.left + 'px', top:r.top + 'px', width:r.width + 'px', height:r.height + 'px', margin:0, background:'#fcfcfe', borderRadius:(r.height * .4) + 'px', boxShadow:'0 4px 14px rgba(0,0,0,.18)', color:'#000', transformOrigin:'center', fontFamily:'Sam,system-ui,sans-serif'});
+      c.style.setProperty('--u', u + 'px'); c.style.setProperty('--az', '#3d70db');
+      c.classList.remove('toque');
+      if(x.id === 'wCon'){
+        c.removeAttribute('id');
+        Object.assign(c.querySelector('.nome').style, {color:'#3d70db', top:(50 * u) + 'px', fontSize:(36.6 * u) + 'px', right:'0'});
+        Object.assign(c.querySelector('small').style, {position:'absolute', left:(154 * u) + 'px', top:(90 * u) + 'px', transform:'translateY(-50%)', fontSize:(26.4 * u) + 'px', color:'#79797c'});
+      }
+      $('grav').appendChild(c);
+      x.style.visibility = 'hidden';
+      return {el:c, x:r.left, y:r.top, h:r.height, w:r.width, vx:(Math.random() - .5) * 10, vy:-(1 + Math.random() * 4), rot:0, vr:(Math.random() - .5) * 20, chao:Math.random() * 50};
+    });
+    vibraFx(40);
+    const t0 = Date.now();
+    const quadro = () => {
+      if(g !== geracao){ limparGravidade(); return fim(); }
+      let mexe = false;
+      corpos.forEach(c => {
+        c.vy += .52; c.y += c.vy; c.x += c.vx;
+        const piso = H - 20 - c.chao;
+        if(c.y + c.h > piso){ c.y = piso - c.h; if(c.vy > 2) c.vr += (Math.random() - .5) * 15; c.vy *= -.42; c.vx *= .72; c.vr *= .7;
+          if(Math.abs(c.vy) < .9) c.vy = 0; if(Math.abs(c.vx) < .8) c.vx = 0; if(Math.abs(c.vr) < .6) c.vr = 0; }
+        if(c.x < -c.w * .3){ c.x = -c.w * .3; c.vx = Math.abs(c.vx) * .72; } else if(c.x > W - c.w * .7){ c.x = W - c.w * .7; c.vx = -Math.abs(c.vx) * .72; }
+        c.rot += c.vr;
+        c.el.style.left = c.x + 'px'; c.el.style.top = c.y + 'px'; c.el.style.transform = 'rotate(' + c.rot + 'deg)';
+        if(Math.abs(c.vy) > .4 || Math.abs(c.vx) > .4 || Math.abs(c.vr) > .4) mexe = true;
+      });
+      if(mexe && Date.now() - t0 < 4500){ gravRaf = requestAnimationFrame(quadro); return; }
+      setTimeout(() => {
+        if(g !== geracao){ limparGravidade(); return fim(); }
+        corpos.forEach(c => { c.el.style.transition = 'opacity .5s'; c.el.style.opacity = '0'; });
+        linhas.forEach(x => { x.style.opacity = '0'; x.style.visibility = ''; x.style.transition = 'opacity .6s'; requestAnimationFrame(() => x.style.opacity = '1'); });
+        setTimeout(() => { $('grav').innerHTML = ''; linhas.forEach(x => { x.style.transition = ''; x.style.opacity = ''; }); T.gravidade = true; fim(); }, 650);
+      }, 1100);
+    };
+    gravRaf = requestAnimationFrame(quadro);
+  });
+}
+
+/* ---------- Flash sombrio 2: o fundo pisca escuro e a tela treme (a chave fica lilás) ---------- */
+let fxT = null, fxFim = null;
+const FS2_FUNDO = ['#97969b', '#7f7b86', '#9a999c', '#8e8a93', '#7e7a85', '#6f6f6f', '#9e969f', '#8b8a94', '#7a7b83', '#6c6c6c', '#929198', '#76737f', '#63646e'];
+function pararFx(){
+  clearTimeout(fxT); clearTimeout(fxFim); fxT = fxFim = null;
+  $('wifi').classList.remove('sombrio2', 'escuro2'); $('wsc').style.transform = '';
+  T.fxAtivo = false;
+}
+function iniciarFx(tipo, ms){
+  pararFx();
+  if(tipo !== 'flash2') return;     // o Flash sombrio 1 acontece só na própria linha
+  const w = $('wifi');
+  w.classList.add('sombrio2'); T.fx = tipo; T.fxAtivo = true;
+  const clarear = h => '#' + h.slice(1).match(/../g).map(x => Math.min(255, parseInt(x, 16) + 14).toString(16).padStart(2, '0')).join('');
+  const passo = () => {
+    const escuro = Math.random() > .42, cor = FS2_FUNDO[Math.floor(Math.random() * FS2_FUNDO.length)];
+    w.style.setProperty('--dim', cor); w.style.setProperty('--dimc', clarear(cor));
+    w.classList.toggle('escuro2', escuro);
+    $('wsc').style.transform = Math.random() > .25 ? 'translate(' + ((Math.random() - .5) * 6).toFixed(1) + 'px,' + ((Math.random() - .5) * 4).toFixed(1) + 'px)' : '';
+    if(escuro && Math.random() > .6) vibraFx(20);
+    fxT = setTimeout(passo, escuro ? 30 + Math.random() * 45 : 25 + Math.random() * 50);
+  };
+  passo();
+  fxFim = setTimeout(pararFx, ms);
+}
+
+/* ---------- teclado do celular: o campo em que se escreve nunca fica escondido atrás dele ---------- */
+let teclAlt = 0;
+function medirTeclado(){
+  const vv = window.visualViewport; if(!vv) return;
+  teclAlt = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop));
+  document.documentElement.style.setProperty('--tecl', teclAlt + 'px');
+  mostrarCampo();
+}
+function mostrarCampo(){
+  const el = document.activeElement;
+  if(!el || !/^(INPUT|TEXTAREA)$/.test(el.tagName) || !el.closest('#menu')) return;
+  const m = $('menu'), r = el.getBoundingClientRect(), vis = innerHeight - teclAlt;
+  // o campo precisa caber entre o alto da tela e o teclado
+  if(r.top < 60 || r.bottom > vis - 20) m.scrollTop += (r.top + Math.min(r.height, vis * .6) / 2) - vis * .42;
+  T.campo = {top:Math.round(el.getBoundingClientRect().top), bottom:Math.round(el.getBoundingClientRect().bottom), vis};
+}
+if(window.visualViewport){ visualViewport.addEventListener('resize', medirTeclado); visualViewport.addEventListener('scroll', medirTeclado); }
+document.addEventListener('focusin', () => { setTimeout(mostrarCampo, 50); setTimeout(medirTeclado, 350); setTimeout(medirTeclado, 700); });
+window.__teclado = h => { teclAlt = h; document.documentElement.style.setProperty('--tecl', h + 'px'); mostrarCampo(); };   // só para os testes
+
 /* ---------- menu ---------- */
 function abrirMenu(){
-  try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
+  // o menu abre sem sair da tela cheia (assim o aviso do Chrome não aparece de novo)
   pintarMenu(); mostrar('menu');
 }
 function pintarMenu(){
@@ -565,7 +1054,8 @@ function pintarMenu(){
   document.querySelectorAll('#menu .seg').forEach(s => s.querySelectorAll('div').forEach(d => d.classList.toggle('on', A[s.dataset.k] === d.dataset.v)));
   document.querySelectorAll('#menu .sw[data-k]').forEach(s => s.classList.toggle('on', !!A[s.dataset.k]));
   document.querySelectorAll('#menu [data-t]').forEach(i => { if(document.activeElement !== i) i.value = A[i.dataset.t]; });
-  $('mPal').value = A.palavras.join('\n');
+  $('mPal').value = A.palavras.join('\n'); if(document.activeElement !== $('mFalsas')) $('mFalsas').value = A.falsas;
+  $('vDur').textContent = String(A.duracao).replace('.', ',') + ' s'; pintarRedesInfo();
   $('vRs').textContent = Math.round(A.rs * 100) + '%'; $('vKs').textContent = Math.round(A.ks * 100) + '%'; $('vKy').textContent = (A.ky > 0 ? '+' : '') + A.ky;
   $('mBots').innerHTML = Object.keys(NOMES).filter(k => (A.acoes[k] || 'nada') !== 'nada').map(k => '• ' + NOMES[k] + ': ' + (ACOES.find(a => a[0] === A.acoes[k]) || ['', ''])[1]).join('<br>') +
     (A.ponto ? '<br>• Pontinho verde: ' + NOMES[A.ponto] : '');
@@ -577,9 +1067,13 @@ $('mPal').oninput = () => { A.palavras = $('mPal').value.split('\n'); salvar(); 
 document.querySelectorAll('#menu [data-p]').forEach(b => b.onclick = () => {
   const [k, d] = b.dataset.p.split(':'); A[k] = Math.round((A[k] + parseFloat(d)) * 100) / 100;
   if(k === 'ky') A[k] = Math.max(-40, Math.min(40, A[k]));
+  else if(k === 'duracao') A[k] = Math.max(1, Math.min(8, A[k]));
   else A[k] = Math.max(.8, Math.min(1.2, A[k]));
   salvar(); medir(); pintarMenu();
 });
+$('mFalsas').oninput = () => { A.falsas = $('mFalsas').value; salvar(); };
+$('mProcurar').onclick = () => procurarRedes();
+$('mVerWifi').onclick = () => { if(!palavra) palavra = (A.palavras.find(x => x.trim()) || 'Explode').trim(); abrirWifi(); telaCheia(); };
 $('mParar').onclick = () => http('/api/stop', 4).then(status);
 $('mBotsPadrao').onclick = () => { A.acoes = JSON.parse(JSON.stringify(PADRAO.acoes)); A.ponto = PADRAO.ponto; salvar(); pintarMenu(); };
 $('mRestaurar').onclick = () => {
