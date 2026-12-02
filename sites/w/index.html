@@ -143,7 +143,7 @@ footer .lg svg{width:19px;height:19px}
   Política de privacidade · Sobre · Termos de uso
 </footer>
 
-<script src="texto-padrao.js?v=1.9"></script>
+<script src="texto-padrao.js?v=2.0"></script>
 <script>
 (function(){
 'use strict';
@@ -156,6 +156,7 @@ const CODIGO = (qs.get('c') || localStorage.getItem('wk_c') || 'rm').toLowerCase
 if (qs.get('c')) localStorage.setItem('wk_c', CODIGO);
 const CANAL = 'relogio:wikipeido-' + CODIGO;   // a chave do Ably só aceita canais "relogio:..."
 const MINUTOS_PADRAO = 5;
+const VERSAO = '2.0';
 /* artigo que abre quando o mágico toca em qualquer botão da página inicial (modo ligado) */
 const DEMO = qs.get('a') || localStorage.getItem('wk_a') || 'Orlando';
 if (qs.get('a')) localStorage.setItem('wk_a', qs.get('a'));
@@ -270,6 +271,17 @@ if (navigator.getBattery) navigator.getBattery().then(b => {
   p(); b.addEventListener('levelchange', p);
 }).catch(() => {});
 
+/* segurar o dedo 2 s no logo: mostra a versão por um instante */
+(function(){
+  let t = 0; const m = $('#marca');
+  m.addEventListener('touchstart', () => { clearTimeout(t); t = setTimeout(() => {
+    const d = document.createElement('div'); d.textContent = VERSAO;
+    Object.assign(d.style, {position:'fixed', left:'50%', top:'40%', transform:'translateX(-50%)', background:'rgba(0,0,0,.75)', color:'#fff', padding:'8px 16px', borderRadius:'10px', fontSize:'16px', zIndex:99});
+    document.body.appendChild(d); setTimeout(() => d.remove(), 1200);
+  }, 2000); }, {passive:true});
+  ['touchend','touchmove','touchcancel'].forEach(e => m.addEventListener(e, () => clearTimeout(t), {passive:true}));
+})();
+
 /* sinal discreto para o mágico: o traço do meio do menu fica mais curto */
 function sinal(){ $('#menuMeio').setAttribute('width', magico() ? '12' : '18'); }
 
@@ -360,12 +372,19 @@ function cortar(t, n){ if (t.length <= n) return t; const c = t.slice(0, n); ret
 
 /* =================== busca =================== */
 const busca = $('#busca'), campo = $('#campo'), sug = $('#sug');
-function abrirBusca(){ busca.classList.add('on'); campo.value = ''; sug.innerHTML = ''; setTimeout(() => campo.focus(), 30); campo.focus(); }
+let palavraAberta = false;
+function abrirBusca(){ palavraAberta = false; busca.classList.add('on'); campo.value = ''; sug.innerHTML = ''; setTimeout(() => campo.focus(), 30); campo.focus(); }
 function fecharBusca(){ busca.classList.remove('on'); campo.blur(); }
 $('#bBusca').onclick = abrirBusca;
 $('#bFechar').onclick = fecharBusca;
-/* ☰: em tela cheia, sai da tela cheia (volta a barra verdadeira; o modo mágica continua); fora dela, vai para o início */
-$('#bMenu').onclick = () => { if (document.fullscreenElement) sairTelaCheia(); else irPara(''); };
+let toqueMenu = 0;
+$('#bMenu').onclick = () => {
+  if (document.fullscreenElement) {            // tela cheia: 2 toques no ☰ voltam a barra verdadeira (a mágica continua)
+    const a = Date.now(); if (a - toqueMenu < 450) { toqueMenu = 0; sairTelaCheia(); } else toqueMenu = a;
+    return;
+  }
+  irPara('');
+};
 
 /* é a vez do espectador? (o mágico já fez a 1ª busca) */
 const vezDoEspectador = () => magico() && est.buscas >= 1;
@@ -373,7 +392,11 @@ const vezDoEspectador = () => magico() && est.buscas >= 1;
 let tSug = 0, ultimoEnvio = '', tTecla = 0;
 campo.addEventListener('input', () => {
   const v = campo.value;
-  if (vezDoEspectador()){ clearTimeout(tTecla); tTecla = setTimeout(() => { if (v !== ultimoEnvio){ ultimoEnvio = v; enviar('tecla', { txt: v }); } }, 120); }
+  if (vezDoEspectador()){
+    if (v.trim() && !palavraAberta){ palavraAberta = true; est.tent = (est.tent || 0) + 1; gravarEstado(est); }
+    if (!v.trim()) palavraAberta = false;
+    clearTimeout(tTecla); tTecla = setTimeout(() => { if (v !== ultimoEnvio){ ultimoEnvio = v; enviar('tecla', { txt: v, n: est.tent || 1 }); } }, 120);
+  }
   clearTimeout(tSug);
   if (!v.trim()){ sug.innerHTML = ''; return; }
   tSug = setTimeout(() => sugestoes(v), 180);
@@ -416,7 +439,7 @@ async function buscar(titulo, digitado, exato){
     irPara(t);
   } else {                            // espectador: começo verdadeiro + texto pronto
     est.buscas++; est.inicio = Date.now(); gravarEstado(est);   // os minutos contam a partir da busca dele
-    enviar('busca', { txt: digitado, titulo: t });
+    enviar('busca', { txt: digitado, titulo: t, n: est.tent || 1 });
     irPara(t, 'p');
   }
 }
