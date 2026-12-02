@@ -17,6 +17,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:sans-
 .rot{position:absolute;width:calc(var(--u) * 138);text-align:center;color:#fff;font-size:calc(var(--u) * 22);line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.1px;text-shadow:0 0 calc(var(--u)*2) rgba(0,0,0,.18)}
 #bol{position:absolute;width:calc(var(--u)*33);height:calc(var(--u)*33);border-radius:50%;background:#f46032;color:#fff;font-size:calc(var(--u)*22);font-weight:600;display:none;align-items:center;justify-content:center;line-height:1}
 #bol.on{display:flex}
+#janela{position:absolute;z-index:5;background:#fff;color:#111;border-radius:calc(var(--u)*22);padding:calc(var(--u)*14) calc(var(--u)*20);box-shadow:0 calc(var(--u)*6) calc(var(--u)*24) rgba(0,0,0,.35);font-size:calc(var(--u)*26);line-height:1.45;display:none;min-width:calc(var(--u)*260);max-width:calc(var(--u)*420)}
+#janela.on{display:block}
+#janela b{font-weight:700}
+#janela .vazio{color:#888}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.seg span{padding:8px 12px;border-radius:10px;background:#2b2b31;font-size:14px}.seg span.on{background:#2a62c9}
 .pts{transition:opacity .15s}
 /* ---------- menu ---------- */
 #menu{position:fixed;inset:0;z-index:50;background:#0b0b0d;color:#fff;display:none;overflow:auto;padding:calc(env(safe-area-inset-top) + 24px) 16px 40px;-webkit-user-select:text;user-select:text;touch-action:auto;font-family:system-ui,sans-serif}
@@ -42,7 +47,7 @@ button{border:0;border-radius:12px;height:46px;font-size:16px;font-weight:600;wi
 <div id="papel"></div>
 <div id="palco">
   <div id="pags">
-    <div class="pag p1"><img class="cam" src="pag1.png" alt=""><div id="rots"></div><div id="bol">1</div></div>
+    <div class="pag p1"><img class="cam" src="pag1.png" alt=""><div id="rots"></div><div id="bol">1</div><div id="janela"></div></div>
     <div class="pag p2"><img class="cam" src="pag2.png" alt=""></div>
   </div>
   <img class="cam pts" id="pt1" src="pontos1.png" alt="">
@@ -64,7 +69,10 @@ button{border:0;border-radius:12px;height:46px;font-size:16px;font-weight:600;wi
     <div class="lin"><span>Código<small>igual ao do site (?c=)</small></span><input type="text" id="cod" autocapitalize="off" autocorrect="off"></div>
     <div class="lin"><span>Artigo do mágico<small>abre ao tocar nos botões</small></span><input type="text" id="demo"></div>
     <div class="lin"><span>Minutos<small>até virar verdadeira</small></span><input type="number" id="min" min="1" max="120"></div>
+    <div class="lin"><span>Endereço da barra falsa<small>ex.: www.caloi.enciclopedia</small></span><input type="text" id="end" autocapitalize="off" autocorrect="off"></div>
     <div class="lin"><span>Vibração</span><div class="ch" id="vib"></div></div>
+    <div class="lin" style="display:block"><span>Mostrar as palavras tentadas</span>
+      <div class="seg" id="modo"><span data-m="janela">Janelinha (segurar o Instagram)</span><span data-m="icones">Ícones de cima</span><span data-m="ambos">Os dois</span><span data-m="nao">Desligado</span></div></div>
   </div>
   <div class="cx">
     <h2>Nomes dos 9 ícones</h2>
@@ -92,17 +100,20 @@ const $ = s => document.querySelector(s);
 const ABLY_KEY = '-WkBxA.FUModg:DGe6U1wyeEuOu4_3iuubjnS144Ol3ojOlTb9mmqgmv0';
 const X = c => 94.6 + 136.7 * c;
 /* posições no print (738 x 1600): linha do nome (topo das letras maiúsculas) */
-const LIN = {1: 726, 2: 949, 3: 1172};
+const LIN = {0: 502.3, 1: 726, 2: 949, 3: 1172};
+const CIMA = ['YouTube','Galeria','Invasão','Spotify','Chrome'];   // nomes da 1ª fileira (viram as tentativas)
 const ICONES = [ // ordem 1 a 9
   {app:'Facebook', r:1, c:2}, {app:'Config.', r:1, c:3}, {app:'Evernote', r:1, c:4},
   {app:'Inject', r:2, c:2}, {app:'Gmail', r:2, c:3}, {app:'Gotta Hand', r:2, c:4},
   {app:'Pesquisa', r:3, c:2}, {app:'TimeLine', r:3, c:3}, {app:'Find', r:3, c:4}];
-const PALAVRAS = ['Constantemente','Efetivamente','Numerosas','Antigamente','Recomendado','Diferentes','Ocasiões','Sugestões','Problemas'];
+const PALAVRAS = ['Numerosas','Ocasiões','Problemas','Efetivamente','Constantemente','Antigamente','Recomendado','Diferentes','Sugestões'];
+const PALAVRAS_ANTIGAS = ['Constantemente','Efetivamente','Numerosas','Antigamente','Recomendado','Diferentes','Ocasiões','Sugestões','Problemas'];
 
 /* ---------- guardados ---------- */
 const G = (k, p) => { try { const v = localStorage.getItem('wkr_' + k); return v === null ? p : JSON.parse(v); } catch(_) { return p; } };
 const S = (k, v) => { try { localStorage.setItem('wkr_' + k, JSON.stringify(v)); } catch(_){} };
-let cfg = { cod: G('cod', 'rm'), demo: G('demo', 'Orlando'), min: G('min', 5), vib: G('vib', true), nomes: G('nomes', PALAVRAS.slice()), texto: G('texto', ''), papel: G('papel', '') };
+let cfg = { cod: G('cod', 'rm'), demo: G('demo', 'Orlando'), min: G('min', 5), vib: G('vib', true), nomes: G('nomes', PALAVRAS.slice()), texto: G('texto', ''), papel: G('papel', ''), end: G('end', ''), modo: G('modo', 'ambos') };
+if (JSON.stringify(cfg.nomes) === JSON.stringify(PALAVRAS_ANTIGAS)) { cfg.nomes = PALAVRAS.slice(); S('nomes', cfg.nomes); }   // ordem nova (1.3)
 
 /* ---------- tamanho ---------- */
 function medir(){ document.documentElement.style.setProperty('--u', (innerWidth / 738) + 'px'); }
@@ -111,14 +122,18 @@ function papel(){ $('#papel').style.backgroundImage = 'url("' + (cfg.papel || 'p
 papel();
 
 /* ---------- nomes ---------- */
-let espectador = '';            // o que o espectador digitou
+let espectador = '';            // o que o espectador digitou (a última palavra)
+let tent = [];                  // tentativas: [{txt, final}] — nova tentativa quando ele apaga tudo ou reabre a busca
+let ligado = false;
 function rotulo(txt, c, linha){ return '<div class="rot" style="left:calc(var(--u)*' + (X(c) - 69).toFixed(1) + ');top:calc(var(--u)*' + (linha - 3.8).toFixed(1) + ')">' + esc(txt) + '</div>'; }
 function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function desenhar(){
   let h = rotulo(espectador || 'Instagram', 1, LIN[1]);
+  const usaIcones = (cfg.modo === 'icones' || cfg.modo === 'ambos') && tent.length >= 2;
+  CIMA.forEach((nome, c) => { h += rotulo(usaIcones && tent[c] ? (tent[c].txt || '') : nome, c, LIN[0]); });
   ICONES.forEach((ic, i) => { h += rotulo(cfg.nomes[i] || '', ic.c, LIN[ic.r]); });
   $('#rots').innerHTML = h;
-  const b = $('#bol'); b.style.left = 'calc(var(--u)*' + (274 - 16.5) + ')'; b.style.top = 'calc(var(--u)*' + (619 - 16.5) + ')';
+  const b = $('#bol'); b.textContent = String(Math.max(1, tent.length)); b.style.left = 'calc(var(--u)*' + (274 - 16.5) + ')'; b.style.top = 'calc(var(--u)*' + (619 - 16.5) + ')';
 }
 desenhar();
 function bolinha(on){ $('#bol').classList.toggle('on', !!on); }
@@ -135,17 +150,25 @@ function conectar(){
   ably.connection.on(s => { const ok = s.current === 'connected'; $('#st').className = 'st' + (ok ? ' ok' : ''); $('#st').lastChild.textContent = ok ? 'conectado · código ' + cfg.cod : s.current; });
   ch = ably.channels.get('relogio:wikipeido-' + (cfg.cod || 'rm'));
   ch.subscribe('ligou', () => {                    // o mágico deu os 2 toquinhos no site
-    espectador = ''; desenhar(); bolinha(true); vibrar(45);
+    espectador = ''; tent = []; ligado = true; desenhar(); bolinha(true); vibrar(45);
     mandarConfig();
   });
-  ch.subscribe('tecla', m => { espectador = (m.data && m.data.txt) || ''; desenhar(); });
+  ch.subscribe('tecla', m => {
+    const d = m.data || {}, n = Math.max(1, d.n || 1), t = d.txt || '';
+    if (t.trim()) { while (tent.length < n) tent.push({ txt: '', final: false }); tent[n - 1].txt = t; espectador = t; }
+    desenhar(); bolinha(true);
+  });
   ch.subscribe('busca', m => {
-    const d = m.data || {}; espectador = d.titulo || d.txt || espectador; desenhar(); bolinha(true);
+    const d = m.data || {}, n = Math.max(1, d.n || tent.length || 1);
+    espectador = d.titulo || d.txt || espectador;
+    while (tent.length < n) tent.push({ txt: '', final: false });
+    tent[n - 1] = { txt: espectador, final: true };
+    desenhar(); bolinha(true);
     $('#ultima').textContent = espectador; vibrar([35, 120, 35]);
     try { AndroidWiki.avisar(espectador); } catch(_){}
   });
 }
-function mandarConfig(){ if (ch) ch.publish('config', { minutos: +cfg.min || 5, texto: cfg.texto || '', demo: cfg.demo || 'Orlando' }).catch(() => {}); }
+function mandarConfig(){ if (ch) ch.publish('config', { minutos: +cfg.min || 5, texto: cfg.texto || '', demo: cfg.demo || 'Orlando', endereco: cfg.end || '' }).catch(() => {}); }
 conectar();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ably && ably.connection.state !== 'connected') { try { ably.connect(); } catch(_){} } });
 
@@ -197,13 +220,35 @@ addEventListener('pointerdown', e => {
   if (google || quadro) hold = setTimeout(abrirMenu, 1500);
 });
 addEventListener('pointermove', e => { if (Math.hypot(e.clientX - hx, e.clientY - hy) > 12) cancelarSegurar(); });
+/* segurar o Instagram 1 s: janelinha branca com as palavras tentadas (soltou, some) */
+let segInsta = 0;
+function naInsta(e){ const p = noPrint(e); return pagina === 0 && Math.abs(p.x - X(1)) <= 58 && p.y >= 600 && p.y <= 760; }
+function mostrarJanela(){
+  const j = $('#janela');
+  j.innerHTML = tent.length ? tent.map((t, i) => (t.final ? '<b>' : '') + (i + 1) + '. ' + esc(t.txt || '—') + (t.final ? ' ✓</b>' : '')).join('<br>') : '<span class="vazio">nada ainda</span>';
+  j.classList.add('on');
+  const u = innerWidth / 738, w = j.offsetWidth / u, h = j.offsetHeight / u;
+  const left = Math.min(738 - w - 16, Math.max(16, X(1) - w / 2));
+  j.style.left = 'calc(var(--u)*' + left.toFixed(1) + ')'; j.style.top = 'calc(var(--u)*' + Math.max(80, 598 - h).toFixed(1) + ')';
+  vibrar(15);
+}
+addEventListener('pointerdown', e => {
+  if (menuAberto() || !naInsta(e) || !(cfg.modo === 'janela' || cfg.modo === 'ambos')) return;
+  clearTimeout(segInsta); segInsta = setTimeout(mostrarJanela, 1000);
+});
+function esconderJanela(){ clearTimeout(segInsta); $('#janela').classList.remove('on'); }
+addEventListener('pointerup', esconderJanela); addEventListener('pointercancel', esconderJanela);
+addEventListener('pointermove', e => { if (Math.hypot(e.clientX - hx, e.clientY - hy) > 14 && !$('#janela').classList.contains('on')) clearTimeout(segInsta); });
+
 /* 2 toques rápidos no Instagram: a página do espectador vira a Wikipédia verdadeira (vibração curtinha confirma) */
-let toqueInsta = 0;
+let toqueInsta = 0, inicioToque = 0;
+addEventListener('pointerdown', () => { inicioToque = Date.now(); });
 addEventListener('pointerup', e => {
   if (menuAberto() || pagina !== 0 || modo === 'lado' || modo === 'dois') return;
   const p = noPrint(e);
   if (Math.abs(p.x - X(1)) > 58 || p.y < 600 || p.y > 760) return;
   const agora = Date.now();
+  if (agora - inicioToque > 350) { toqueInsta = 0; return; }   // foi um "segurar", não um toque
   if (agora - toqueInsta < 400) { toqueInsta = 0; if (ch) ch.publish('voltar', {}).catch(() => {}); vibrar(25); $('#ultima').textContent = 'mandou virar verdadeira'; }
   else toqueInsta = agora;
 });
@@ -213,7 +258,8 @@ const menuAberto = () => $('#menu').classList.contains('on');
 function abrirMenu(){
   vibrar(20);
   $('#cod').value = cfg.cod; $('#demo').value = cfg.demo; $('#min').value = cfg.min; $('#texto').value = cfg.texto;
-  $('#vib').classList.toggle('on', !!cfg.vib);
+  $('#vib').classList.toggle('on', !!cfg.vib); $('#end').value = cfg.end || '';
+  document.querySelectorAll('#modo span').forEach(x => x.classList.toggle('on', x.dataset.m === cfg.modo));
   $('#nomes').innerHTML = ICONES.map((ic, i) => '<div class="lin"><span>' + (i + 1) + ' · ' + ic.app + '</span><input type="text" data-i="' + i + '" value="' + esc(cfg.nomes[i] || '') + '"></div>').join('');
   $('#ver').textContent = 'versão ' + (window.VERSAO_APP || '1.0');
   $('#menu').classList.add('on'); $('#menu').scrollTop = 0;
@@ -221,16 +267,17 @@ function abrirMenu(){
 function fecharMenu(){
   const codAntes = cfg.cod;
   cfg.cod = ($('#cod').value.trim().toLowerCase() || 'rm'); cfg.demo = $('#demo').value.trim() || 'Orlando';
-  cfg.min = +$('#min').value || 5; cfg.texto = $('#texto').value;
+  cfg.min = +$('#min').value || 5; cfg.texto = $('#texto').value; cfg.end = $('#end').value.trim();
   cfg.nomes = Array.from(document.querySelectorAll('#nomes input')).map(i => i.value.trim());
-  ['cod','demo','min','texto','nomes','vib'].forEach(k => S(k, cfg[k]));
+  ['cod','demo','min','texto','nomes','vib','end','modo'].forEach(k => S(k, cfg[k]));
   desenhar(); $('#menu').classList.remove('on');
   if (cfg.cod !== codAntes) conectar(); else mandarConfig();
 }
 $('#bOk').onclick = fecharMenu;
+$('#modo').onclick = e => { const x = e.target.closest('span'); if (!x) return; cfg.modo = x.dataset.m; document.querySelectorAll('#modo span').forEach(y => y.classList.toggle('on', y === x)); };
 $('#vib').onclick = () => { cfg.vib = !cfg.vib; $('#vib').classList.toggle('on', cfg.vib); };
 $('#bVoltar').onclick = () => { if (ch) ch.publish('voltar', {}).catch(() => {}); $('#ultima').textContent = 'mandou virar verdadeira'; };
-$('#bLimpar').onclick = () => { espectador = ''; bolinha(false); desenhar(); $('#ultima').textContent = ''; };
+$('#bLimpar').onclick = () => { espectador = ''; tent = []; bolinha(false); desenhar(); $('#ultima').textContent = ''; };
 $('#bPapel').onclick = () => $('#arq').click();
 $('#bPapelPadrao').onclick = () => { cfg.papel = ''; S('papel', ''); papel(); };
 $('#arq').onchange = () => {

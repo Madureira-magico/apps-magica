@@ -143,7 +143,7 @@ footer .lg svg{width:19px;height:19px}
   Política de privacidade · Sobre · Termos de uso
 </footer>
 
-<script src="texto-padrao.js?v=2.0"></script>
+<script src="texto-padrao.js?v=2.1"></script>
 <script>
 (function(){
 'use strict';
@@ -156,7 +156,7 @@ const CODIGO = (qs.get('c') || localStorage.getItem('wk_c') || 'rm').toLowerCase
 if (qs.get('c')) localStorage.setItem('wk_c', CODIGO);
 const CANAL = 'relogio:wikipeido-' + CODIGO;   // a chave do Ably só aceita canais "relogio:..."
 const MINUTOS_PADRAO = 5;
-const VERSAO = '2.0';
+const VERSAO = '2.1';
 /* artigo que abre quando o mágico toca em qualquer botão da página inicial (modo ligado) */
 const DEMO = qs.get('a') || localStorage.getItem('wk_a') || 'Orlando';
 if (qs.get('a')) localStorage.setItem('wk_a', qs.get('a'));
@@ -184,7 +184,8 @@ function aplicarMarca(){
   const cx = $('#caixa'); if (cx && cx.lastChild) cx.lastChild.textContent = 'Pesquisar na ' + (MARCA.nome || 'Wikipeido');
   const nl = (MARCA.nome || '').length; $('#marca b').style.fontSize = nl > 22 ? '17px' : nl > 16 ? '19px' : '';
   try { const r = rota(); if (!r.titulo) document.title = (MARCA.nome || 'Wikipeido') + ', a enciclopédia aberta'; else document.title = r.titulo + ' – ' + (MARCA.nome || 'Wikipeido'); } catch(_){}
-  $('#cbEnd').textContent = MARCA.endereco || 'wikipeido.org';
+  let endApk = ''; try { endApk = sessionStorage.getItem('wk_end') || ''; } catch(_){}
+  $('#cbEnd').textContent = endApk || MARCA.endereco || 'wikipeido.org';
   $('#topo').style.visibility = 'visible';
 }
 const LOGO_LIVRO = document.querySelector('#logoTopo').innerHTML;
@@ -228,6 +229,10 @@ async function conectar(){
     const d = m.data || {}; if (!est) return;
     if (d.minutos) est.minutos = +d.minutos;
     if (typeof d.demo === 'string' && d.demo.trim()) est.demo = d.demo.trim();
+    if (typeof d.endereco === 'string' && d.endereco.trim()) {   // endereço da barra falsa escolhido no menu do APK do Rafa
+      try { sessionStorage.setItem('wk_end', d.endereco.trim()); } catch(_){}
+      $('#cbEnd').textContent = d.endereco.trim();
+    }
     if (typeof d.texto === 'string' && d.texto.trim()) est.texto = d.texto;
     gravarEstado(est);
   });
@@ -246,7 +251,7 @@ $('#marca').addEventListener('click', () => {
   const agora = Date.now();
   if (agora - ultimoToque < 450){
     ultimoToque = 0;
-    if (magico()){ est = null; gravarEstado(null); desconectar(); sairTelaCheia(); }
+    if (magico()){ est = null; gravarEstado(null); desconectar(); sairTelaCheia(); try { sessionStorage.removeItem('wk_end'); } catch(_){} aplicarMarca(); }
     else { entrarTelaCheia(); est = { on: true, inicio: Date.now(), minutos: MINUTOS_PADRAO, buscas: 0, texto: null, demo: DEMO }; gravarEstado(est); conectar().then(() => enviar('ligou', {})).catch(() => {}); }
     sinal();
   } else { ultimoToque = agora; setTimeout(() => { if (ultimoToque === agora) { ultimoToque = 0; irPara(''); } }, 460); }
