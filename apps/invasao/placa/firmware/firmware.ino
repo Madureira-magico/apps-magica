@@ -258,6 +258,9 @@ void rotas() {
   servidor.on("/ini/papel.jpg", HTTP_GET, []() { enviarArquivo(PAG_PAPEL, PAG_PAPEL_TAM, PAG_PAPEL_TIPO, true); });
   servidor.on("/icone.png", HTTP_GET, []() { enviarArquivo(PAG_ICONE, PAG_ICONE_TAM, PAG_ICONE_TIPO, true); });
   servidor.on("/apple-touch-icon.png", HTTP_GET, []() { enviarArquivo(PAG_ICONE, PAG_ICONE_TAM, PAG_ICONE_TIPO, true); });
+  // tela falsa de Android (Samsung); o celular Android é mandado para cá sozinho
+  servidor.on("/android", HTTP_GET, []() { enviarArquivo(PAG_ANDROID, PAG_ANDROID_TAM, PAG_ANDROID_TIPO, false); });
+  servidor.on("/android/papel.jpg", HTTP_GET, []() { enviarArquivo(PAG_APAPEL, PAG_APAPEL_TAM, PAG_APAPEL_TIPO, true); });
   servidor.on("/controle", HTTP_GET, []() { cabecalhos(); servidor.send_P(200, "text/html; charset=utf-8", PAG_CONTROLE); });
 
   servidor.on("/api/status", HTTP_GET, []() { responderJson(statusJson()); });
