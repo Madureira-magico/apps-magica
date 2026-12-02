@@ -150,6 +150,8 @@ M
   echo "::endgroup::"
 done
 
+# sites simples (sem app de iPhone), ex.: sites/w = enciclopédia Wikipeido
+[ -d sites ] && cp -R sites/. site/ || true
 cp scripts/icone-pagina.png site/apple-touch-icon.png   # ícone do atalho da página na Tela de Início
 DATA="$(TZ=America/Sao_Paulo date '+%d/%m/%Y %H:%M')"
 cat > site/index.html <<H

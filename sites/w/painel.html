@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="robots" content="noindex">
+<title>Painel</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111;color:#fff;font:16px/1.45 -apple-system,system-ui,Roboto,sans-serif;padding:calc(16px + env(safe-area-inset-top)) 16px 30px}
+h1{font-size:20px;margin:0 0 4px}
+.st{font-size:13px;color:#aaa;margin-bottom:14px}.st i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#c33;margin-right:6px}.st.ok i{background:#3c5}
+.cx{background:#1e1e22;border-radius:14px;padding:14px;margin-bottom:12px}
+.cx small{display:block;color:#999;font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+#ao{font-size:30px;font-weight:600;min-height:40px;word-break:break-word}
+#final{font-size:22px;color:#8ab4ff;min-height:30px}
+#log{font-size:13px;color:#aaa;max-height:140px;overflow:auto}
+button{width:100%;height:48px;border:0;border-radius:12px;font-size:17px;font-weight:600;margin-top:8px}
+.verm{background:#d33;color:#fff}.azul{background:#2a62c9;color:#fff}
+label{display:flex;align-items:center;justify-content:space-between;gap:10px}
+input[type=number],input[type=text]{width:90px;height:38px;border-radius:9px;border:0;padding:0 10px;font-size:17px}
+textarea{width:100%;height:220px;border-radius:10px;border:0;padding:10px;font-size:14px;margin-top:6px}
+.letras{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:14px;margin-top:6px}
+.letras span{background:#2a2a30;border-radius:8px;padding:6px 8px}.letras b{color:#ffcc4d}
+</style>
+</head>
+<body>
+<h1>Painel Wikipeido</h1>
+<div class="st" id="st"><i></i>conectando…</div>
+
+<div class="cx"><small>Espectador digitando</small><div id="ao">—</div></div>
+<div class="cx"><small>Busca final</small><div id="final">—</div></div>
+<div class="cx"><small>Palavras grandes do texto (pela 1ª letra)</small><div class="letras" id="letras"></div></div>
+
+<div class="cx">
+  <label>Código <input type="text" id="cod" autocapitalize="off" autocorrect="off"></label>
+  <label style="margin-top:8px">Minutos até virar verdadeiro <input type="number" id="min" min="1" max="120"></label>
+  <button class="verm" id="bVoltar">Virar Wikipédia verdadeira agora</button>
+</div>
+
+<div class="cx">
+  <small>Texto pronto ([busca] = o que ele buscou, ## = subtítulo, deixe vazio para usar o padrão)</small>
+  <textarea id="texto" spellcheck="false"></textarea>
+  <button class="azul" id="bTexto">Guardar texto</button>
+</div>
+
+<div class="cx"><small>Histórico</small><div id="log"></div></div>
+
+<script src="ably.min.js"></script>
+<script src="texto-padrao.js"></script>
+<script>
+const ABLY_KEY = '-WkBxA.FUModg:DGe6U1wyeEuOu4_3iuubjnS144Ol3ojOlTb9mmqgmv0';
+const $ = s => document.querySelector(s);
+const PAL = ['Constantemente','Efetivamente','Numerosas','Antigamente','Recomendado','Diferentes','Ocasiões','Sugestões','Problemas'];
+$('#letras').innerHTML = PAL.slice().sort((a,b)=>a.localeCompare(b)).map(p => '<span><b>' + p[0] + '</b> ' + p + '</span>').join('');
+$('#cod').value = localStorage.getItem('wkp_c') || 'rm';
+$('#min').value = localStorage.getItem('wkp_min') || 10;
+$('#texto').value = localStorage.getItem('wkp_txt') || '';
+$('#texto').placeholder = window.TEXTO_PADRAO;
+let ably, ch;
+function log(t){ const d = new Date(); $('#log').insertAdjacentHTML('afterbegin', '<div>' + d.toLocaleTimeString('pt-BR') + ' · ' + t.replace(/</g,'&lt;') + '</div>'); }
+function config(){ return { minutos: +$('#min').value || 10, texto: $('#texto').value.trim() }; }
+function ligar(){
+  try { if (ably) ably.close(); } catch(_){}
+  const L = window.AblyPubSub || window.Ably;
+  ably = L.createClient ? L.createClient({ key: ABLY_KEY, clientId: 'painel', echoMessages: false }) : new L.Realtime({ key: ABLY_KEY, clientId: 'painel', echoMessages: false });
+  ch = ably.channels.get('wikipeido:' + ($('#cod').value.trim().toLowerCase() || 'rm'));
+  ably.connection.on(s => { const ok = s.current === 'connected'; $('#st').className = 'st' + (ok ? ' ok' : ''); $('#st').lastChild.textContent = ok ? 'conectado · código ' + ($('#cod').value || 'rm') : s.current; });
+  if (!$('#st').lastChild || $('#st').lastChild.nodeType !== 3) $('#st').appendChild(document.createTextNode(''));
+  ch.subscribe('ligou', () => { log('site ligado no modo mágica'); ch.publish('config', config()); $('#ao').textContent = '—'; $('#final').textContent = '—'; });
+  ch.subscribe('ligado', () => log('site respondeu: ligado'));
+  ch.subscribe('magico', m => log('sua busca: ' + (m.data.titulo || m.data.txt)));
+  ch.subscribe('tecla', m => { $('#ao').textContent = m.data.txt || '—'; });
+  ch.subscribe('busca', m => { $('#final').textContent = m.data.titulo || m.data.txt; $('#ao').textContent = m.data.txt; log('espectador buscou: ' + (m.data.titulo || m.data.txt)); if (navigator.vibrate) navigator.vibrate(40); });
+}
+$('#st').innerHTML = '<i></i>conectando…';
+ligar();
+$('#cod').onchange = () => { localStorage.setItem('wkp_c', $('#cod').value.trim().toLowerCase()); ligar(); };
+$('#min').onchange = () => { localStorage.setItem('wkp_min', $('#min').value); ch && ch.publish('config', config()); };
+$('#bTexto').onclick = () => { localStorage.setItem('wkp_txt', $('#texto').value); ch && ch.publish('config', config()); log('texto guardado'); };
+$('#bVoltar').onclick = () => { ch && ch.publish('voltar', {}); log('mandou virar verdadeira'); };
+</script>
+</body>
+</html>

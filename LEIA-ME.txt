@@ -38,3 +38,10 @@ https://madureira-magico.github.io/apps-magica/lousa/assistente.html
   invasao/fonte/    o app Invasão (python3 build.py monta www/): tela bloqueada, senha da carta (Nipes), Wi-Fi falso do iPhone
                     que se transforma na carta; manda a carta ao aparelho EXPLODE SYSTEM (192.168.4.1)
   invasao/extras/   parte do iPhone só do Invasão (pedidos HTTP ao aparelho na rede local, vibração)
+
+sites/w/          o site da enciclopédia Wikipeido (efeito tipo WikiTest), vai para o ar em
+                  https://madureira-magico.github.io/apps-magica/w/
+                  2 toques no logo = liga o modo mágica (o traço do meio do menu fica curto)
+                  1ª busca depois de ligar = do mágico (artigo inteiro verdadeiro)
+                  da 2ª em diante = espectador (começo verdadeiro + texto pronto de texto-padrao.js)
+                  painel.html = painel de teste que recebe o que o espectador digita (Ably, canal wikipeido:<código>)
