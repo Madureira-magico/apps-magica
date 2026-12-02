@@ -53,7 +53,8 @@ svg{display:block}
 #pdots.treme{animation:treme .42s}
 @keyframes treme{0%,100%{margin-left:0}20%{margin-left:-14px}40%{margin-left:12px}60%{margin-left:-8px}80%{margin-left:5px}}
 #pdica{top:calc(var(--h)*33);font-size:calc(var(--w)*3.2);font-weight:500;opacity:.55;display:none}
-#teclas{position:absolute;inset:0;transform:translateY(var(--ky))}
+#teclas{position:absolute;inset:0;transform:translateY(var(--ky));pointer-events:none}
+#teclas>*{pointer-events:auto}
 .k{position:absolute;width:calc(var(--w)*16.4*var(--ks));height:calc(var(--w)*16.4*var(--ks));border-radius:50%;background:rgba(255,255,255,.24);
   transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:background .12s}
 .k.p{background:rgba(255,255,255,.45)}
@@ -308,6 +309,15 @@ svg{display:block}
     <div class="lin bt2" id="mParar">Parar a transmissão</div>
   </div>
 
+  <div id="mRedeApp" style="display:none">
+    <div class="grupo">Rede da placa (para o botão "Conectar na rede da placa")</div>
+    <div class="painel">
+      <div class="lin">Nome da rede<input type="text" data-t="redePlaca" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+      <div class="lin">Senha<input type="text" data-t="senhaPlaca" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+      <div class="lin bt2" id="mConectar">Conectar agora</div>
+    </div>
+  </div>
+
   <div class="grupo">Carta</div>
   <div class="painel">
     <div class="lin">Ordem<div class="seg" data-k="ordem"><div data-v="sv">Naipe + carta</div><div data-v="vs">Carta + naipe</div></div></div>
@@ -383,6 +393,7 @@ svg{display:block}
 const $ = id => document.getElementById(id);
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const T = window.__teste = {enviados:[], http:[]};
+const APP = !!window.AndroidInv;   // dentro do app Android (APK); fora dele é a página da placa
 
 /* ---------- ícones repetidos ---------- */
 const SVG_DIG = '<svg viewBox="0 0 690 630" fill="none" stroke="#fff" stroke-width="33" stroke-linecap="round" stroke-linejoin="round"><path d="M96 428C72 300 116 170 228 108C358 40 516 90 572 210C600 280 590 360 552 405C518 440 466 440 436 410C416 388 410 360 408 330C403 270 373 236 328 233C278 230 253 270 253 320C253 420 298 500 383 550"/><path d="M210 212C250 170 300 150 350 150C440 150 502 220 500 300L500 350"/><path d="M177 288C162 380 185 470 238 532"/><path d="M338 315C334 400 383 470 488 497"/></svg>';
@@ -399,6 +410,7 @@ const PADRAO = {
          lanterna:'nada', camera:'nada', digitalL:'nada', cadeadoL:'nada', relogio:'nada', dono:'nada', ok:'nada', apagar:'apagar',
          wVoltar:'voltar', wNavVoltar:'voltar', wTitulo:'nada', wQr:'nada', wMais:'nada', wEngr:'nada', wInicio:'nada', wRecentes:'nada'},
   ponto:'cadeadoP',
+  redePlaca:'CLARO_WIFI', senhaPlaca:'INVASAO01',
   // tela de Wi-Fi depois da senha (igual à do iPhone)
   telaWifi:true, conectada:'CasaMadu2,4G', redesReais:true, falsas:FALSAS.join('\n'),
   efeito:'flash', duracao:5, velocidade:'normal', ordemTroca:'cima', invasao:true, gravidade:false, vibrarFx:false, barraBaixo:'botoes'
@@ -409,6 +421,7 @@ const NOMES = {emerg:'Chamada de emergência', digitalP:'Digital (senha)', volta
   wNavVoltar:'Wi-Fi: voltar (barra de baixo)', wInicio:'Wi-Fi: início (barra de baixo)', wRecentes:'Wi-Fi: recentes (barra de baixo)'};
 const ACOES = [['nada','Nada'], ['lista','Abrir a lista de palavras'], ['escrever','Escrever uma palavra'], ['voltar','Voltar para a tela do relógio'],
   ['apagar','Apagar um número'], ['parar','Parar a transmissão'], ['apagarTela','Apagar a tela (fica preta)'], ['wifi','Abrir a tela de Wi-Fi']];
+if(APP) ACOES.push(['conectar', 'Conectar na rede da placa']);
 let A = JSON.parse(JSON.stringify(PADRAO));
 try{ const s = JSON.parse(localStorage.getItem('and-ajustes') || '{}'); Object.assign(A, s); A.acoes = Object.assign({}, PADRAO.acoes, s.acoes || {}); }catch(e){}
 if(!Array.isArray(A.palavras)) A.palavras = PADRAO.palavras.slice();
@@ -540,6 +553,7 @@ function anim(el, fr, d){ try{ return el.animate(fr, {duration:d, easing:'cubic-
 
 /* tela cheia no primeiro toque (esconde a barra do navegador) */
 function telaCheia(){
+  if(APP) return;   // o app já fica em tela cheia sozinho
   const d = document.documentElement;
   if(document.fullscreenElement || !d.requestFullscreen) return;
   d.requestFullscreen({navigationUI:'hide'}).then(() => { try{ screen.orientation.lock('portrait').catch(() => {}); }catch(e){} }).catch(() => {});
@@ -646,6 +660,7 @@ function acao(id){
   else if(a === 'parar') http('/api/stop', 4).then(status);
   else if(a === 'apagarTela') apagarTela();
   else if(a === 'wifi') abrirWifi();
+  else if(a === 'conectar') conectarRede();
 }
 let segT = null, segXY = null, segEl = null, segurou = false;
 document.querySelectorAll('[data-btn]').forEach(el => {
@@ -819,7 +834,7 @@ function pintarRedesInfo(){
 function abrirWifi(){
   zerarEfeito(); montarLista(); aplicarBarra();
   mostrar('wifi');
-  try{ history.pushState({wifi:1}, ''); }catch(e){}
+  if(!APP) try{ history.pushState({wifi:1}, ''); }catch(e){}
   anim($('wifi'), [{transform:'scale(1.04)', opacity:0}, {transform:'scale(1)', opacity:1}], 320);
   if(A.redesReais && !procurando && (!redesReais || !redesReais.l.length || Date.now() - redesReais.t > 10 * 60000)) setTimeout(procurarRedes, 500);
 }
@@ -1024,9 +1039,29 @@ function iniciarFx(tipo, ms){
   fxFim = setTimeout(pararFx, ms);
 }
 
+/* ---------- só no app Android: trocar para a rede da placa, botão voltar do celular ---------- */
+function conectarRede(){
+  if(!APP) return;
+  T.conectar = (T.conectar || 0) + 1;
+  try{ AndroidInv.conectar(String(A.redePlaca || '').trim(), String(A.senhaPlaca || '')); }catch(e){}
+}
+/* o Android responde: true = conectou na rede da placa; false = não deu */
+window.__rede = ok => {
+  try{ navigator.vibrate(ok ? [40, 60, 40] : [200]); }catch(e){}
+  aparelho.ok = null; status();
+};
+/* botão (ou gesto) voltar do celular: nunca fecha o app sem querer */
+window.__voltar = () => {
+  const j = document.querySelector('.jan.on');
+  if(j){ if(j.id === 'janNova') fecharNova(); else j.classList.remove('on'); return; }
+  if(atual === 'menu') mostrar('lock');
+  else if(atual === 'wifi' || atual === 'pin') voltarRelogio();
+};
+
 /* ---------- teclado do celular: o campo em que se escreve nunca fica escondido atrás dele ---------- */
 let teclAlt = 0;
 function medirTeclado(){
+  if(APP) return;   // no app, quem avisa a altura do teclado é o Android (__teclado)
   const vv = window.visualViewport; if(!vv) return;
   teclAlt = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop));
   document.documentElement.style.setProperty('--tecl', teclAlt + 'px');
@@ -1050,7 +1085,8 @@ function abrirMenu(){
   pintarMenu(); mostrar('menu');
 }
 function pintarMenu(){
-  $('mVer').textContent = 'Página da placa · versão ' + (window.VERSAO_PLACA || '—');
+  $('mVer').textContent = APP ? 'App Android · versão ' + (window.VERSAO_APP || '—') : 'Página da placa · versão ' + (window.VERSAO_PLACA || '—');
+  $('mRedeApp').style.display = APP ? '' : 'none';
   document.querySelectorAll('#menu .seg').forEach(s => s.querySelectorAll('div').forEach(d => d.classList.toggle('on', A[s.dataset.k] === d.dataset.v)));
   document.querySelectorAll('#menu .sw[data-k]').forEach(s => s.classList.toggle('on', !!A[s.dataset.k]));
   document.querySelectorAll('#menu [data-t]').forEach(i => { if(document.activeElement !== i) i.value = A[i.dataset.t]; });
@@ -1074,6 +1110,7 @@ document.querySelectorAll('#menu [data-p]').forEach(b => b.onclick = () => {
 $('mFalsas').oninput = () => { A.falsas = $('mFalsas').value; salvar(); };
 $('mProcurar').onclick = () => procurarRedes();
 $('mVerWifi').onclick = () => { if(!palavra) palavra = (A.palavras.find(x => x.trim()) || 'Explode').trim(); abrirWifi(); telaCheia(); };
+$('mConectar').onclick = () => conectarRede();
 $('mParar').onclick = () => http('/api/stop', 4).then(status);
 $('mBotsPadrao').onclick = () => { A.acoes = JSON.parse(JSON.stringify(PADRAO.acoes)); A.ponto = PADRAO.ponto; salvar(); pintarMenu(); };
 $('mRestaurar').onclick = () => {
