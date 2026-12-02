@@ -126,6 +126,9 @@ const CODIGO = (qs.get('c') || localStorage.getItem('wk_c') || 'rm').toLowerCase
 if (qs.get('c')) localStorage.setItem('wk_c', CODIGO);
 const CANAL = 'relogio:wikipeido-' + CODIGO;   // a chave do Ably só aceita canais "relogio:..."
 const MINUTOS_PADRAO = 10;
+/* artigo que abre quando o mágico toca em qualquer botão da página inicial (modo ligado) */
+const DEMO = qs.get('a') || localStorage.getItem('wk_a') || 'Orlando';
+if (qs.get('a')) localStorage.setItem('wk_a', qs.get('a'));
 
 const $ = s => document.querySelector(s);
 const main = $('#conteudo');
@@ -155,6 +158,7 @@ async function conectar(){
   ch.subscribe('config', m => {
     const d = m.data || {}; if (!est) return;
     if (d.minutos) est.minutos = +d.minutos;
+    if (typeof d.demo === 'string' && d.demo.trim()) est.demo = d.demo.trim();
     if (typeof d.texto === 'string' && d.texto.trim()) est.texto = d.texto;
     gravarEstado(est);
   });
@@ -174,7 +178,7 @@ $('#marca').addEventListener('click', () => {
   if (agora - ultimoToque < 450){
     ultimoToque = 0;
     if (magico()){ est = null; gravarEstado(null); desconectar(); }
-    else { est = { on: true, inicio: Date.now(), minutos: MINUTOS_PADRAO, buscas: 0, texto: null }; gravarEstado(est); conectar().then(() => enviar('ligou', {})).catch(() => {}); }
+    else { est = { on: true, inicio: Date.now(), minutos: MINUTOS_PADRAO, buscas: 0, texto: null, demo: DEMO }; gravarEstado(est); conectar().then(() => enviar('ligou', {})).catch(() => {}); }
     sinal();
   } else { ultimoToque = agora; setTimeout(() => { if (ultimoToque === agora) { ultimoToque = 0; irPara(''); } }, 460); }
 });
@@ -222,6 +226,17 @@ function mostrar(){
 }
 
 /* =================== página inicial =================== */
+/* modo ligado e ainda sem a 1ª busca: QUALQUER botão/link da página inicial abre o artigo do mágico (ex.: Orlando) */
+main.addEventListener('click', e => {
+  if (!magico() || est.buscas !== 0 || rota().titulo) return;
+  const a = e.target.closest('a, .temas a, .cartao');
+  if (!a) return;
+  e.preventDefault(); e.stopPropagation();
+  const t = est.demo || DEMO;
+  est.buscas = 1; gravarEstado(est);
+  enviar('magico', { txt: t, titulo: t });
+  irPara(t);
+}, true);
 const TEMAS = ['Arte','Biologia','Ciência','Filosofia','Física','Geografia','História','Matemática','Música','Tecnologia'];
 async function inicio(){
   document.title = 'Wikipeido, a enciclopédia aberta';

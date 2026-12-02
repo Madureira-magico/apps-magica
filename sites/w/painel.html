@@ -36,6 +36,7 @@ textarea{width:100%;height:220px;border-radius:10px;border:0;padding:10px;font-s
 
 <div class="cx">
   <label>Código <input type="text" id="cod" autocapitalize="off" autocorrect="off"></label>
+  <label style="margin-top:8px">Artigo do mágico (botões) <input type="text" id="demo" style="width:140px"></label>
   <label style="margin-top:8px">Minutos até virar verdadeiro <input type="number" id="min" min="1" max="120"></label>
   <button class="verm" id="bVoltar">Virar Wikipédia verdadeira agora</button>
 </div>
@@ -57,11 +58,12 @@ const PAL = ['Constantemente','Efetivamente','Numerosas','Antigamente','Recomend
 $('#letras').innerHTML = PAL.slice().sort((a,b)=>a.localeCompare(b)).map(p => '<span><b>' + p[0] + '</b> ' + p + '</span>').join('');
 $('#cod').value = localStorage.getItem('wkp_c') || 'rm';
 $('#min').value = localStorage.getItem('wkp_min') || 10;
+$('#demo').value = localStorage.getItem('wkp_demo') || 'Orlando';
 $('#texto').value = localStorage.getItem('wkp_txt') || '';
 $('#texto').placeholder = window.TEXTO_PADRAO;
 let ably, ch;
 function log(t){ const d = new Date(); $('#log').insertAdjacentHTML('afterbegin', '<div>' + d.toLocaleTimeString('pt-BR') + ' · ' + t.replace(/</g,'&lt;') + '</div>'); }
-function config(){ return { minutos: +$('#min').value || 10, texto: $('#texto').value.trim() }; }
+function config(){ return { minutos: +$('#min').value || 10, texto: $('#texto').value.trim(), demo: $('#demo').value.trim() || 'Orlando' }; }
 function ligar(){
   try { if (ably) ably.close(); } catch(_){}
   const L = window.AblyPubSub || window.Ably;
@@ -78,6 +80,7 @@ function ligar(){
 $('#st').innerHTML = '<i></i>conectando…';
 ligar();
 $('#cod').onchange = () => { localStorage.setItem('wkp_c', $('#cod').value.trim().toLowerCase()); ligar(); };
+$('#demo').onchange = () => { localStorage.setItem('wkp_demo', $('#demo').value.trim()); ch && ch.publish('config', config()); };
 $('#min').onchange = () => { localStorage.setItem('wkp_min', $('#min').value); ch && ch.publish('config', config()); };
 $('#bTexto').onclick = () => { localStorage.setItem('wkp_txt', $('#texto').value); ch && ch.publish('config', config()); log('texto guardado'); };
 $('#bVoltar').onclick = () => { ch && ch.publish('voltar', {}); log('mandou virar verdadeira'); };
