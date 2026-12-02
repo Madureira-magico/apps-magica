@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Controle</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0f0f12;color:#fff;font:16px/1.45 system-ui,Roboto,sans-serif;padding:calc(18px + env(safe-area-inset-top)) 16px 40px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:#999;font-size:13px;margin-bottom:16px}
+.cx{background:#1c1c21;border-radius:14px;padding:14px;margin-bottom:12px}
+.cx h2{font-size:13px;color:#9aa;text-transform:uppercase;letter-spacing:.5px;margin:0 0 10px}
+label{display:block;font-size:14px;color:#ccc;margin:10px 0 4px}
+input[type=text],input[type=password]{width:100%;height:44px;border-radius:10px;border:0;padding:0 12px;font-size:16px;background:#2c2c33;color:#fff}
+.cores{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.cores div{text-align:center;font-size:12px;color:#bbb}
+input[type=color]{width:100%;height:46px;border:0;border-radius:10px;background:none;padding:0}
+button{width:100%;height:48px;border:0;border-radius:12px;font-size:16px;font-weight:600;margin-top:10px;color:#fff;background:#2e2e36}
+.azul{background:#2a62c9}.verde{background:#1f8f4e}.cinza{background:#3a3a42}
+.lin{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+.ch{width:50px;height:30px;border-radius:15px;background:#555;position:relative;flex:none}
+.ch::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.ch.on{background:#34c759}.ch.on::after{left:23px}
+#prev{border-radius:12px;overflow:hidden;background:#fff;margin-top:4px}
+#prevTopo{display:flex;align-items:center;justify-content:center;gap:7px;height:54px;border-bottom:1px solid #eaecf0;padding:0 50px;position:relative}
+#prevTopo b{font:400 22px/1 Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#prevTopo img{height:30px;max-width:150px;object-fit:contain}
+#prevTopo svg{width:24px;height:24px}
+#prevTopo .m,#prevTopo .l{position:absolute;top:16px;width:22px;height:22px}#prevTopo .m{left:14px}#prevTopo .l{right:14px}
+#prevCorpo{padding:12px 16px;color:#202122;font-size:15px}
+#prevCorpo h3{font:400 20px Georgia,serif;margin:0 0 6px;border-bottom:1px solid #c8ccd1;padding-bottom:4px}
+#msg{min-height:22px;margin-top:10px;font-size:15px}
+.ok{color:#5fd38d}.erro{color:#ff7b7b}
+small{color:#888;font-size:12.5px;display:block;margin-top:6px;line-height:1.4}
+a{color:#8ab4ff}
+details{margin-top:8px;font-size:14px;color:#ccc}
+details ol{padding-left:20px}
+</style>
+</head>
+<body>
+<h1>Controle do site</h1>
+<div class="sub">Nome, logo e cores que aparecem para quem abrir o site. Vale para todos os celulares em menos de 1 minuto.</div>
+
+<div class="cx">
+  <h2>Como vai ficar</h2>
+  <div id="prev">
+    <div id="prevTopo">
+      <svg class="m" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="2" rx="1" fill="currentColor"/><rect x="3" y="11" width="18" height="2" rx="1" fill="currentColor"/><rect x="3" y="17" width="18" height="2" rx="1" fill="currentColor"/></svg>
+      <span id="pLogo"></span><b id="pNome">Wikipeido</b>
+      <svg class="l" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </div>
+    <div id="prevCorpo"><h3>Orlando</h3><b>Orlando</b> é uma cidade do estado da <span id="pLink">Flórida</span>, nos Estados Unidos.</div>
+  </div>
+</div>
+
+<div class="cx">
+  <h2>Nome e logo</h2>
+  <label>Nome do site</label>
+  <input type="text" id="nome" placeholder="Ex.: Enciclopédia Continental">
+  <label>Logo</label>
+  <button class="cinza" id="bLogo" style="margin-top:0">Escolher imagem da Galeria</button>
+  <button class="cinza" id="bSemLogo">Tirar o logo (volta o livrinho)</button>
+  <input type="file" id="arq" accept="image/*" style="display:none">
+  <small>Melhor uma imagem com fundo transparente (PNG). O app diminui sozinho.</small>
+  <div class="lin"><span>Mostrar o nome junto do logo</span><div class="ch on" id="mostrar"></div></div>
+</div>
+
+<div class="cx">
+  <h2>Cores</h2>
+  <div class="cores">
+    <div><input type="color" id="corTopo">Fundo do topo</div>
+    <div><input type="color" id="corTextoTopo">Nome e ícones</div>
+    <div><input type="color" id="corLinks">Links azuis</div>
+  </div>
+</div>
+
+<button class="verde" id="bSalvar">Salvar no site</button>
+<button class="cinza" id="bPadrao">Voltar tudo ao padrão (Wikipeido)</button>
+<div id="msg"></div>
+
+<div class="cx" style="margin-top:16px">
+  <h2>Chave do GitHub (só uma vez)</h2>
+  <input type="password" id="chave" placeholder="cole aqui a chave (github_pat_…)" autocapitalize="off" autocorrect="off">
+  <small>Fica guardada só neste celular. Sem ela dá para ver, mas não para salvar.</small>
+  <details><summary>Como criar a chave</summary>
+    <ol>
+      <li>No Chrome, entre em <a href="https://github.com/settings/personal-access-tokens/new" target="_blank">github.com/settings/personal-access-tokens/new</a> (com a sua conta).</li>
+      <li><b>Token name:</b> escreva <i>controle wikipeido</i>. <b>Expiration:</b> escolha <i>No expiration</i> (ou 1 ano).</li>
+      <li><b>Repository access:</b> marque <i>Only select repositories</i> e escolha <b>apps-magica</b>.</li>
+      <li>Em <b>Permissions › Repository permissions › Contents</b>, escolha <b>Read and write</b>.</li>
+      <li>Toque em <b>Generate token</b>, copie a chave (começa com <i>github_pat_</i>) e cole no campo acima.</li>
+    </ol>
+  </details>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const API = 'https://api.github.com/repos/Madureira-magico/apps-magica/contents/marca.json';
+const PADRAO = { nome: 'Wikipeido', mostrarNome: true, logo: '', corTopo: '#ffffff', corTextoTopo: '#202122', corLinks: '#2a62c9' };
+const LIVRO = '<svg viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M16 9c-3-2.2-7-3-11-2.6v17.2c4-.4 8 .4 11 2.6 3-2.2 7-3 11-2.6V6.4C23 6 19 6.8 16 9z"/><path d="M16 9v17.2"/></g><circle cx="16" cy="4.2" r="1.6" fill="currentColor"/></svg>';
+let m = Object.assign({}, PADRAO), sha = null;
+$('#chave').value = localStorage.getItem('wk_chave') || '';
+$('#chave').onchange = () => localStorage.setItem('wk_chave', $('#chave').value.trim());
+function msg(t, cl){ $('#msg').className = cl || ''; $('#msg').textContent = t; }
+function cab(){ const h = { Accept: 'application/vnd.github+json' }; const k = $('#chave').value.trim(); if (k) h.Authorization = 'Bearer ' + k; return h; }
+
+function preencher(){
+  $('#nome').value = m.nome || ''; $('#mostrar').classList.toggle('on', m.mostrarNome !== false);
+  $('#corTopo').value = m.corTopo; $('#corTextoTopo').value = m.corTextoTopo; $('#corLinks').value = m.corLinks;
+  previa();
+}
+function ler(){
+  m.nome = $('#nome').value.trim() || 'Wikipeido'; m.mostrarNome = $('#mostrar').classList.contains('on');
+  m.corTopo = $('#corTopo').value; m.corTextoTopo = $('#corTextoTopo').value; m.corLinks = $('#corLinks').value;
+}
+function previa(){
+  ler();
+  $('#prevTopo').style.background = m.corTopo; $('#prevTopo').style.color = m.corTextoTopo;
+  $('#pNome').textContent = m.nome; $('#pNome').style.display = (m.logo && !m.mostrarNome) ? 'none' : '';
+  $('#pLogo').innerHTML = m.logo ? '<img src="' + m.logo + '" alt="">' : LIVRO;
+  $('#pLink').style.color = m.corLinks;
+}
+['#nome','#corTopo','#corTextoTopo','#corLinks'].forEach(s => $(s).addEventListener('input', previa));
+$('#mostrar').onclick = () => { $('#mostrar').classList.toggle('on'); previa(); };
+
+/* logo: diminui para no máximo 360 x 120 e guarda como PNG */
+$('#bLogo').onclick = () => $('#arq').click();
+$('#arq').onchange = () => {
+  const f = $('#arq').files[0]; if (!f) return;
+  const img = new Image(), u = URL.createObjectURL(f);
+  img.onload = () => {
+    const k = Math.min(1, 360 / img.width, 120 / img.height), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    m.logo = c.toDataURL('image/png'); URL.revokeObjectURL(u); previa(); msg('Logo escolhido. Toque em "Salvar no site".');
+  };
+  img.src = u;
+};
+$('#bSemLogo').onclick = () => { m.logo = ''; previa(); };
+
+async function carregar(){
+  try {
+    const r = await fetch(API + '?ref=marca&t=' + Date.now(), { headers: cab(), cache: 'no-store' });
+    const j = await r.json();
+    sha = j.sha;
+    const txt = decodeURIComponent(escape(atob((j.content || '').replace(/\n/g, ''))));
+    m = Object.assign({}, PADRAO, JSON.parse(txt || '{}'));
+  } catch(e) { msg('Não consegui ler a marca atual (sem internet?).', 'erro'); }
+  preencher();
+}
+async function salvar(dados){
+  const k = $('#chave').value.trim();
+  if (!k) { msg('Falta colar a chave do GitHub lá embaixo.', 'erro'); return; }
+  localStorage.setItem('wk_chave', k);
+  msg('Salvando…');
+  try {
+    const at = await fetch(API + '?ref=marca&t=' + Date.now(), { headers: cab(), cache: 'no-store' }).then(r => r.json());
+    const corpo = { message: 'Marca do site: ' + dados.nome, branch: 'marca', content: btoa(unescape(encodeURIComponent(JSON.stringify(dados)))) };
+    if (at && at.sha) corpo.sha = at.sha;
+    const r = await fetch(API, { method: 'PUT', headers: Object.assign(cab(), { 'Content-Type': 'application/json' }), body: JSON.stringify(corpo) });
+    if (r.status === 401 || r.status === 403) throw new Error('A chave não foi aceita. Confira se ela tem "Contents: Read and write" no apps-magica.');
+    if (!r.ok) throw new Error('O GitHub respondeu erro ' + r.status + '.');
+    msg('Salvo! Quem abrir o site agora já vê "' + dados.nome + '".', 'ok');
+  } catch(e) { msg(e.message || 'Não consegui salvar.', 'erro'); }
+}
+$('#bSalvar').onclick = () => { ler(); salvar(m); };
+$('#bPadrao').onclick = () => { m = Object.assign({}, PADRAO); preencher(); salvar(m); };
+carregar();
+</script>
+</body>
+</html>

@@ -45,3 +45,6 @@ sites/w/          o site da enciclopédia Wikipeido (efeito tipo WikiTest), vai 
                   1ª busca depois de ligar = do mágico (artigo inteiro verdadeiro)
                   da 2ª em diante = espectador (começo verdadeiro + texto pronto de texto-padrao.js)
                   painel.html = painel de teste que recebe o que o espectador digita (Ably, canal wikipeido:<código>)
+sites/w/controle/ página de controle do site: nome, logo e cores (grava marca.json no ramo "marca" do GitHub;
+                  precisa de uma chave do GitHub com Contents: Read and write no apps-magica)
+android/wikipeido/ o APK do celular do Rafa (tela de ícones Samsung que recebe a busca do espectador)

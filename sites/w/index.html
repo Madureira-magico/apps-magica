@@ -15,14 +15,16 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0;background:#fff;color:var(--texto);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
 a{color:var(--azul);text-decoration:none}
 /* ---------- topo ---------- */
-#topo{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid #eaecf0;padding-top:env(safe-area-inset-top)}
+#topo{position:sticky;top:0;z-index:20;background:var(--topo,#fff);visibility:hidden;border-bottom:1px solid #eaecf0;padding-top:env(safe-area-inset-top)}
 #topo .in{display:flex;align-items:center;height:54px;padding:0 6px}
 .bt{width:44px;height:44px;border:0;background:none;display:flex;align-items:center;justify-content:center;color:var(--texto);padding:0}
 .bt svg{width:22px;height:22px}
 #menuIc rect{transition:width .2s}
-#marca{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;color:var(--texto);-webkit-user-select:none;user-select:none;margin-right:44px;height:44px}
+#marca{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;color:var(--topoTxt,#202122);overflow:hidden;-webkit-user-select:none;user-select:none;margin-right:44px;height:44px}
 #marca svg{width:25px;height:25px}
-#marca b{font:400 23px/1 Georgia,"Times New Roman",serif;letter-spacing:.2px}
+#marca b{font:400 23px/1 Georgia,"Times New Roman",serif;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#marca img{height:30px;max-width:150px;object-fit:contain}
+#topo .bt{color:var(--topoTxt,#202122)}
 /* ---------- busca (tela cheia) ---------- */
 #busca{position:fixed;inset:0;z-index:50;background:#fff;display:none;flex-direction:column;padding-top:env(safe-area-inset-top)}
 #busca.on{display:flex}
@@ -93,14 +95,14 @@ footer .lg svg{width:19px;height:19px}
 <body>
 <header id="topo"><div class="in">
   <button class="bt" id="bMenu" aria-label="Menu"><svg id="menuIc" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="2" rx="1" fill="currentColor"/><rect id="menuMeio" x="3" y="11" width="18" height="2" rx="1" fill="currentColor"/><rect x="3" y="17" width="18" height="2" rx="1" fill="currentColor"/></svg></button>
-  <div id="marca"><svg viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M16 9c-3-2.2-7-3-11-2.6v17.2c4-.4 8 .4 11 2.6 3-2.2 7-3 11-2.6V6.4C23 6 19 6.8 16 9z"/><path d="M16 9v17.2"/></g><circle cx="16" cy="4.2" r="1.6" fill="currentColor"/></svg><b>Wikipeido</b></div>
+  <div id="marca"><span id="logoTopo"><svg viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M16 9c-3-2.2-7-3-11-2.6v17.2c4-.4 8 .4 11 2.6 3-2.2 7-3 11-2.6V6.4C23 6 19 6.8 16 9z"/><path d="M16 9v17.2"/></g><circle cx="16" cy="4.2" r="1.6" fill="currentColor"/></svg></span><b class="nomeSite">Wikipeido</b></div>
   <button class="bt" id="bBusca" aria-label="Pesquisar"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
 </div></header>
 
 <div id="busca">
   <div class="barra">
     <button class="bt" id="bFechar" aria-label="Voltar"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <form id="fBusca" style="flex:1;display:flex" autocomplete="off"><input id="campo" type="search" enterkeyhint="search" placeholder="Pesquisar na Wikipeido" autocapitalize="sentences" autocorrect="on" spellcheck="false"></form>
+    <form id="fBusca" style="flex:1;display:flex" autocomplete="off"><input id="campo" type="search" enterkeyhint="search" placeholder="Pesquisar" autocapitalize="sentences" autocorrect="on" spellcheck="false"></form>
   </div>
   <ul id="sug"></ul>
 </div>
@@ -108,12 +110,12 @@ footer .lg svg{width:19px;height:19px}
 <main id="conteudo"></main>
 
 <footer>
-  <div class="lg"><svg viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M16 9c-3-2.2-7-3-11-2.6v17.2c4-.4 8 .4 11 2.6 3-2.2 7-3 11-2.6V6.4C23 6 19 6.8 16 9z"/><path d="M16 9v17.2"/></g><circle cx="16" cy="4.2" r="1.6" fill="currentColor"/></svg>Wikipeido</div>
+  <div class="lg"><span class="nomeSite">Wikipeido</span></div>
   O conteúdo está disponível sob a licença CC BY-SA 4.0, salvo indicação em contrário. Parte dos textos vem da Wikipédia, em português.<br>
-  Política de privacidade · Sobre a Wikipeido · Termos de uso
+  Política de privacidade · Sobre · Termos de uso
 </footer>
 
-<script src="texto-padrao.js?v=1.4"></script>
+<script src="texto-padrao.js?v=1.6"></script>
 <script>
 (function(){
 'use strict';
@@ -132,6 +134,40 @@ if (qs.get('a')) localStorage.setItem('wk_a', qs.get('a'));
 
 const $ = s => document.querySelector(s);
 const main = $('#conteudo');
+
+/* =================== marca (nome, logo, cores) — gravada pela página /controle no ramo "marca" do GitHub =================== */
+const MARCA_PADRAO = { nome: 'Wikipeido', mostrarNome: true, logo: '', corTopo: '#ffffff', corTextoTopo: '#202122', corLinks: '#2a62c9' };
+let MARCA = Object.assign({}, MARCA_PADRAO);
+try { Object.assign(MARCA, JSON.parse(localStorage.getItem('wk_marca') || '{}')); } catch(_){}
+function aplicarMarca(){
+  const r = document.documentElement.style;
+  r.setProperty('--topo', MARCA.corTopo || '#fff'); r.setProperty('--topoTxt', MARCA.corTextoTopo || '#202122'); r.setProperty('--azul', MARCA.corLinks || '#2a62c9');
+  document.querySelectorAll('.nomeSite').forEach(e => e.textContent = MARCA.nome || 'Wikipeido');
+  const lg = $('#logoTopo');
+  if (MARCA.logo){ if (!lg.querySelector('img') || lg.querySelector('img').src !== MARCA.logo) lg.innerHTML = '<img alt="" src="' + MARCA.logo.replace(/"/g, '') + '">'; }
+  else if (lg.querySelector('img')) lg.innerHTML = LOGO_LIVRO;
+  $('#marca b').style.display = (MARCA.mostrarNome === false && MARCA.logo) ? 'none' : '';
+  $('#campo').placeholder = 'Pesquisar na ' + (MARCA.nome || 'Wikipeido');
+  const h = document.querySelector('.boas h1'); if (h) h.textContent = 'Boas-vindas à ' + (MARCA.nome || 'Wikipeido');
+  const cx = $('#caixa'); if (cx && cx.lastChild) cx.lastChild.textContent = 'Pesquisar na ' + (MARCA.nome || 'Wikipeido');
+  const nl = (MARCA.nome || '').length; $('#marca b').style.fontSize = nl > 22 ? '17px' : nl > 16 ? '19px' : '';
+  try { const r = rota(); if (!r.titulo) document.title = (MARCA.nome || 'Wikipeido') + ', a enciclopédia aberta'; else document.title = r.titulo + ' – ' + (MARCA.nome || 'Wikipeido'); } catch(_){}
+  $('#topo').style.visibility = 'visible';
+}
+const LOGO_LIVRO = document.querySelector('#logoTopo').innerHTML;
+const URL_MARCA = 'https://api.github.com/repos/Madureira-magico/apps-magica/contents/marca.json?ref=marca';
+function buscarMarca(){
+  const pronto = new Promise(ok => setTimeout(ok, 1500));
+  const pega = fetch(URL_MARCA + '&t=' + Date.now(), { headers: { Accept: 'application/vnd.github.raw' }, cache: 'no-store' })
+    .then(r => { if (!r.ok) throw 0; return r.json(); })
+    .catch(() => fetch('https://raw.githubusercontent.com/Madureira-magico/apps-magica/marca/marca.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()))
+    .then(m => { MARCA = Object.assign({}, MARCA_PADRAO, m || {}); try { localStorage.setItem('wk_marca', JSON.stringify(MARCA)); } catch(_){} })
+    .catch(() => {});
+  /* já viu o site antes: mostra na hora o que guardou e atualiza quando chegar; 1ª vez: espera até 1,5 s */
+  if (localStorage.getItem('wk_marca')) { aplicarMarca(); pega.then(aplicarMarca); }
+  else Promise.race([pega, pronto]).then(aplicarMarca).then(() => pega.then(aplicarMarca));
+}
+buscarMarca();
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* =================== estado do modo mágica (só nesta aba) =================== */
@@ -239,10 +275,10 @@ main.addEventListener('click', e => {
 }, true);
 const TEMAS = ['Arte','Biologia','Ciência','Filosofia','Física','Geografia','História','Matemática','Música','Tecnologia'];
 async function inicio(){
-  document.title = 'Wikipeido, a enciclopédia aberta';
+  document.title = MARCA.nome + ', a enciclopédia aberta';
   main.innerHTML =
-    '<section class="boas"><h1>Boas-vindas à Wikipeido</h1><p>a enciclopédia aberta em português</p><p><span class="num" id="nArt">1 190 000</span> artigos</p></section>' +
-    '<div class="caixa" id="caixa"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Pesquisar na Wikipeido</div>' +
+    '<section class="boas"><h1>Boas-vindas à ' + esc(MARCA.nome) + '</h1><p>a enciclopédia aberta em português</p><p><span class="num" id="nArt">1 190 000</span> artigos</p></section>' +
+    '<div class="caixa" id="caixa"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Pesquisar na ' + esc(MARCA.nome) + '</div>' +
     '<div class="temas">' + TEMAS.map(t => '<a href="#/wiki/' + encodeURIComponent(t) + '">' + t + '</a>').join('') + '</div>' +
     '<section class="sec"><h2>Artigo do dia</h2><div id="dest"><div class="carrega"><i></i></div></div></section>' +
     '<section class="sec"><h2>Neste dia</h2><ul class="lista" id="dia"><li>…</li></ul></section>';
@@ -339,7 +375,7 @@ async function artigoCompleto(titulo){
     const j = await getJSON(API + '/w/api.php?action=parse&format=json&formatversion=2&origin=*&redirects=1&disableeditsection=1&disabletoc=1&mobileformat=1&prop=text|displaytitle|description&page=' + encodeURIComponent(titulo));
     if (j.error) throw new Error(j.error.code);
     const p = j.parse;
-    document.title = p.title + ' – Wikipeido';
+    document.title = p.title + ' – ' + MARCA.nome;
     main.innerHTML = '<article id="art"><h1>' + (p.displaytitle || esc(p.title)) + '</h1>' + (p.description ? '<p class="desc">' + esc(p.description) + '</p>' : '') + ferramentas() + '<div class="mw">' + p.text + '</div></article>';
     arrumarArtigo(main.querySelector('.mw'));
   } catch(e) { naoEncontrado(titulo); }
@@ -367,7 +403,7 @@ async function artigoPronto(titulo){
   let s = null;
   try { s = await getJSON(API + '/api/rest_v1/page/summary/' + encodeURIComponent(titulo.replace(/ /g, '_'))); } catch(_) {}
   const nome = (s && s.title) || titulo;
-  document.title = nome + ' – Wikipeido';
+  document.title = nome + ' – ' + MARCA.nome;
   const img = s && (s.originalimage || s.thumbnail);
   const inicioTxt = s && s.extract ? primeirasLinhas(s.extract) : '';
   const texto = montarTexto((est && est.texto) || window.TEXTO_PADRAO || '', nome);
