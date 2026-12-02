@@ -11,7 +11,8 @@
 <style>
 :root{--azul:#2a62c9;--azulv:#5a3e9e;--texto:#202122;--cinza:#54595d;--linha:#c8ccd1;--claro:#f8f9fa}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;touch-action:manipulation}
+#topo,#marca{touch-action:manipulation;-webkit-touch-callout:none}
 body{margin:0;background:#fff;color:var(--texto);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
 a{color:var(--azul);text-decoration:none}
 /* ---------- topo ---------- */
@@ -115,7 +116,7 @@ footer .lg svg{width:19px;height:19px}
   Política de privacidade · Sobre · Termos de uso
 </footer>
 
-<script src="texto-padrao.js?v=1.6"></script>
+<script src="texto-padrao.js?v=1.7"></script>
 <script>
 (function(){
 'use strict';
