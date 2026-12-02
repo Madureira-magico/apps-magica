@@ -143,6 +143,16 @@ public class Principal extends Activity {
         } catch (Exception ignored) {}
     }
 
+    // ---------- copiar para a área de transferência (para colar no WhatsApp) ----------
+    @JavascriptInterface
+    public String copiar(String texto) {
+        try {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("link", texto));
+            return "ok";
+        } catch (Exception e) { return "erro"; }
+    }
+
     // ---------- aviso para o relógio (fica para a próxima versão) ----------
     @JavascriptInterface
     public void avisar(String palavra) { }

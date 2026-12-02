@@ -65,6 +65,13 @@ button{border:0;border-radius:12px;height:46px;font-size:16px;font-weight:600;wi
     <button id="bLimpar">Limpar (tira a bolinha e o nome)</button>
   </div>
   <div class="cx">
+    <h2>Link do site</h2>
+    <div class="st" style="margin-bottom:6px">Endereço que você digita no celular do espectador (o curto ou o seu domínio). O botão copia para colar no WhatsApp.</div>
+    <input type="text" id="site" autocapitalize="off" autocorrect="off" style="width:100%;height:42px;border-radius:9px;border:0;padding:0 10px;font-size:15px;background:#2b2b31;color:#fff">
+    <button class="azul" id="bCopiar">Copiar o link</button>
+    <div class="st" id="copiado" style="margin-top:6px;min-height:18px"></div>
+  </div>
+  <div class="cx">
     <h2>Apresentação</h2>
     <div class="lin"><span>Código<small>igual ao do site (?c=)</small></span><input type="text" id="cod" autocapitalize="off" autocorrect="off"></div>
     <div class="lin"><span>Artigo do mágico<small>abre ao tocar nos botões</small></span><input type="text" id="demo"></div>
@@ -106,13 +113,14 @@ const ICONES = [ // ordem 1 a 9
   {app:'Facebook', r:1, c:2}, {app:'Config.', r:1, c:3}, {app:'Evernote', r:1, c:4},
   {app:'Inject', r:2, c:2}, {app:'Gmail', r:2, c:3}, {app:'Gotta Hand', r:2, c:4},
   {app:'Pesquisa', r:3, c:2}, {app:'TimeLine', r:3, c:3}, {app:'Find', r:3, c:4}];
+const SITE_PADRAO = 'https://madureira-magico.github.io/apps-magica/w/';
 const PALAVRAS = ['Numerosas','Ocasiões','Problemas','Efetivamente','Constantemente','Antigamente','Recomendado','Diferentes','Sugestões'];
 const PALAVRAS_ANTIGAS = ['Constantemente','Efetivamente','Numerosas','Antigamente','Recomendado','Diferentes','Ocasiões','Sugestões','Problemas'];
 
 /* ---------- guardados ---------- */
 const G = (k, p) => { try { const v = localStorage.getItem('wkr_' + k); return v === null ? p : JSON.parse(v); } catch(_) { return p; } };
 const S = (k, v) => { try { localStorage.setItem('wkr_' + k, JSON.stringify(v)); } catch(_){} };
-let cfg = { cod: G('cod', 'rm'), demo: G('demo', 'Orlando'), min: G('min', 5), vib: G('vib', true), nomes: G('nomes', PALAVRAS.slice()), texto: G('texto', ''), papel: G('papel', ''), end: G('end', ''), modo: G('modo', 'ambos') };
+let cfg = { cod: G('cod', 'rm'), demo: G('demo', 'Orlando'), min: G('min', 5), vib: G('vib', true), nomes: G('nomes', PALAVRAS.slice()), texto: G('texto', ''), papel: G('papel', ''), end: G('end', ''), modo: G('modo', 'ambos'), site: G('site', SITE_PADRAO) };
 if (JSON.stringify(cfg.nomes) === JSON.stringify(PALAVRAS_ANTIGAS)) { cfg.nomes = PALAVRAS.slice(); S('nomes', cfg.nomes); }   // ordem nova (1.3)
 
 /* ---------- tamanho ---------- */
@@ -125,6 +133,9 @@ papel();
 let espectador = '';            // o que o espectador digitou (a última palavra)
 let tent = [];                  // tentativas: [{txt, final}] — nova tentativa quando ele apaga tudo ou reabre a busca
 let ligado = false;
+let novaMagica = false;          // conectou um celular novo: as palavras antigas ficam até a pessoa começar a digitar
+function guardarEstado(){ S('estado', { espectador, tent, bol: $('#bol').classList.contains('on') }); }
+(function(){ const e = G('estado', null); if (e) { espectador = e.espectador || ''; tent = e.tent || []; setTimeout(() => { desenhar(); bolinha(!!e.bol); }, 0); } })();
 function rotulo(txt, c, linha){ return '<div class="rot" style="left:calc(var(--u)*' + (X(c) - 69).toFixed(1) + ');top:calc(var(--u)*' + (linha - 3.8).toFixed(1) + ')">' + esc(txt) + '</div>'; }
 function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function desenhar(){
@@ -133,7 +144,7 @@ function desenhar(){
   CIMA.forEach((nome, c) => { h += rotulo(usaIcones && tent[c] ? (tent[c].txt || '') : nome, c, LIN[0]); });
   ICONES.forEach((ic, i) => { h += rotulo(cfg.nomes[i] || '', ic.c, LIN[ic.r]); });
   $('#rots').innerHTML = h;
-  const b = $('#bol'); b.textContent = String(Math.max(1, tent.length)); b.style.left = 'calc(var(--u)*' + (274 - 16.5) + ')'; b.style.top = 'calc(var(--u)*' + (619 - 16.5) + ')';
+  const b = $('#bol'); b.textContent = novaMagica ? '1' : String(Math.max(1, tent.length)); b.style.left = 'calc(var(--u)*' + (274 - 16.5) + ')'; b.style.top = 'calc(var(--u)*' + (619 - 16.5) + ')';
 }
 desenhar();
 function bolinha(on){ $('#bol').classList.toggle('on', !!on); }
@@ -148,13 +159,16 @@ function conectar(){
   const L = window.AblyPubSub || window.Ably;
   ably = L.createClient ? L.createClient({ key: ABLY_KEY, clientId: 'rafa', echoMessages: false }) : new L.Realtime({ key: ABLY_KEY, clientId: 'rafa', echoMessages: false });
   ably.connection.on(s => { const ok = s.current === 'connected'; $('#st').className = 'st' + (ok ? ' ok' : ''); $('#st').lastChild.textContent = ok ? 'conectado · código ' + cfg.cod : s.current; });
-  ch = ably.channels.get('relogio:wikipeido-' + (cfg.cod || 'rm'));
-  ch.subscribe('ligou', () => {                    // o mágico deu os 2 toquinhos no site
-    espectador = ''; tent = []; ligado = true; desenhar(); bolinha(true); vibrar(45);
-    mandarConfig();
+  // rewind: ao abrir o app ou voltar a internet, recebe o que foi enviado nos últimos 2 minutos
+  ch = ably.channels.get('relogio:wikipeido-' + (cfg.cod || 'rm'), { params: { rewind: '2m' } });
+  const recente = m => !m.timestamp || Date.now() - m.timestamp < 20000;
+  ch.subscribe('ligou', m => {                     // o mágico deu os 2 toquinhos no site: "1" no Instagram, palavras antigas ficam até ele digitar
+    ligado = true; novaMagica = true; bolinha(true); $('#bol').textContent = '1'; guardarEstado();
+    if (recente(m)) { vibrar(45); mandarConfig(); }
   });
   ch.subscribe('tecla', m => {
     const d = m.data || {}, n = Math.max(1, d.n || 1), t = d.txt || '';
+    if (novaMagica && t.trim()) { novaMagica = false; tent = []; espectador = ''; }   // começou a mágica nova: apaga as antigas
     if (t.trim()) {
       while (tent.length < n) tent.push({ txt: '', final: false });
       const g = tent[n - 1].txt || '';
@@ -162,15 +176,16 @@ function conectar(){
       if (!(g.toLowerCase().startsWith(t.toLowerCase()) && t.length < g.length)) tent[n - 1].txt = t;
       espectador = t;
     }
-    desenhar(); bolinha(true);
+    desenhar(); bolinha(true); guardarEstado();
   });
   ch.subscribe('busca', m => {
-    const d = m.data || {}, n = Math.max(1, d.n || tent.length || 1);
+    const d = m.data || {}; if (novaMagica) { novaMagica = false; tent = []; }
+    const n = Math.max(1, d.n || tent.length || 1);
     espectador = d.titulo || d.txt || espectador;
     while (tent.length < n) tent.push({ txt: '', final: false });
     tent[n - 1] = { txt: espectador, final: true };
     desenhar(); bolinha(true);
-    $('#ultima').textContent = espectador; vibrar([35, 120, 35]);
+    $('#ultima').textContent = espectador; guardarEstado(); if (recente(m)) vibrar([35, 120, 35]);
     try { AndroidWiki.avisar(espectador); } catch(_){}
   });
 }
@@ -264,7 +279,7 @@ const menuAberto = () => $('#menu').classList.contains('on');
 function abrirMenu(){
   vibrar(20);
   $('#cod').value = cfg.cod; $('#demo').value = cfg.demo; $('#min').value = cfg.min; $('#texto').value = cfg.texto;
-  $('#vib').classList.toggle('on', !!cfg.vib); $('#end').value = cfg.end || '';
+  $('#vib').classList.toggle('on', !!cfg.vib); $('#end').value = cfg.end || ''; $('#site').value = cfg.site || SITE_PADRAO; $('#copiado').textContent = '';
   document.querySelectorAll('#modo span').forEach(x => x.classList.toggle('on', x.dataset.m === cfg.modo));
   $('#nomes').innerHTML = ICONES.map((ic, i) => '<div class="lin"><span>' + (i + 1) + ' · ' + ic.app + '</span><input type="text" data-i="' + i + '" value="' + esc(cfg.nomes[i] || '') + '"></div>').join('');
   $('#ver').textContent = 'versão ' + (window.VERSAO_APP || '1.0');
@@ -273,17 +288,28 @@ function abrirMenu(){
 function fecharMenu(){
   const codAntes = cfg.cod;
   cfg.cod = ($('#cod').value.trim().toLowerCase() || 'rm'); cfg.demo = $('#demo').value.trim() || 'Orlando';
-  cfg.min = +$('#min').value || 5; cfg.texto = $('#texto').value; cfg.end = $('#end').value.trim();
+  cfg.min = +$('#min').value || 5; cfg.texto = $('#texto').value; cfg.end = $('#end').value.trim(); cfg.site = $('#site').value.trim() || SITE_PADRAO;
   cfg.nomes = Array.from(document.querySelectorAll('#nomes input')).map(i => i.value.trim());
-  ['cod','demo','min','texto','nomes','vib','end','modo'].forEach(k => S(k, cfg[k]));
+  ['cod','demo','min','texto','nomes','vib','end','modo','site'].forEach(k => S(k, cfg[k]));
   desenhar(); $('#menu').classList.remove('on');
   if (cfg.cod !== codAntes) conectar(); else mandarConfig();
 }
 $('#bOk').onclick = fecharMenu;
+/* copiar o link do site (se o código não for o rm, ele vai junto no link) */
+$('#bCopiar').onclick = async () => {
+  let l = $('#site').value.trim() || SITE_PADRAO;
+  const cod = ($('#cod').value.trim().toLowerCase() || 'rm');
+  if (cod !== 'rm' && !/[?&]c=/.test(l)) l += (l.includes('?') ? '&' : '?') + 'c=' + encodeURIComponent(cod);
+  let ok = false;
+  try { ok = AndroidWiki.copiar(l) === 'ok'; } catch(_) {}
+  if (!ok) { try { await navigator.clipboard.writeText(l); ok = true; } catch(_) {} }
+  $('#copiado').textContent = ok ? 'Copiado: ' + l : 'Não consegui copiar. Segure no campo e copie à mão.';
+  if (ok) vibrar(15);
+};
 $('#modo').onclick = e => { const x = e.target.closest('span'); if (!x) return; cfg.modo = x.dataset.m; document.querySelectorAll('#modo span').forEach(y => y.classList.toggle('on', y === x)); };
 $('#vib').onclick = () => { cfg.vib = !cfg.vib; $('#vib').classList.toggle('on', cfg.vib); };
 $('#bVoltar').onclick = () => { if (ch) ch.publish('voltar', {}).catch(() => {}); $('#ultima').textContent = 'mandou virar verdadeira'; };
-$('#bLimpar').onclick = () => { espectador = ''; tent = []; bolinha(false); desenhar(); $('#ultima').textContent = ''; };
+$('#bLimpar').onclick = () => { espectador = ''; tent = []; novaMagica = false; bolinha(false); S('estado', null); desenhar(); $('#ultima').textContent = ''; };
 $('#bPapel').onclick = () => $('#arq').click();
 $('#bPapelPadrao').onclick = () => { cfg.papel = ''; S('papel', ''); papel(); };
 $('#arq').onchange = () => {
