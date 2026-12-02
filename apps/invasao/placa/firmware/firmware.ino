@@ -225,15 +225,24 @@ button.v{background:#ff453a}label{display:block;color:#aaa;font-size:14px;margin
 <label>Uma rede nova a cada… (segundos; 0 = não cria novas)</label><input id="iv" type="number" min="0" step="0.1">
 <label>Limite total de redes que surgem (0 = sem limite)</label><input id="li" type="number" min="0">
 <label>Potência (8 a 84; 84 = máximo)</label><input id="p" type="number" min="8" max="84">
-<button onclick="ir('/api/config?count='+q.value+'&power='+p.value+'&interval='+Math.round(parseFloat(iv.value||0)*1000)+'&limit='+(li.value||0)+'&start='+(ini.value||1))">Salvar</button></div>
+<button onclick="salvarTudo()">Salvar</button><p id="sv" style="margin:8px 0 0;font-size:13px">Cada número é salvo sozinho assim que você digita.</p></div>
 <div class="c"><a href="/">Abrir a página falsa (Wi-Fi do iPhone)</a><br><br><a href="/atualizar">Atualizar o programa da placa</a></div>
 <script>
 const $=i=>document.getElementById(i);
 async function ir(u){try{await fetch(u,{cache:'no-store'})}catch(e){}ver()}
 async function enviar(){if(!w.value.trim())return;await fetch('/api/setword?word='+encodeURIComponent(w.value.trim()));ir('/api/start')}
+const CAMPO={ini:['start',x=>x||1],q:['count',x=>x||1],iv:['interval',x=>Math.round(parseFloat(String(x).replace(',','.')||0)*1000)],li:['limit',x=>x||0],p:['power',x=>x||84]};
+const mexido={},tmr={};
+async function guardar(id){const c=CAMPO[id],v=$(id).value;if(v==='')return;
+try{await fetch('/api/config?'+c[0]+'='+encodeURIComponent(c[1](v)),{cache:'no-store'});$('sv').textContent='Salvo ✓';delete mexido[id]}catch(e){$('sv').textContent='Não consegui salvar, tente de novo'}}
+async function salvarTudo(){for(const id in CAMPO){mexido[id]=1;await guardar(id)}ver()}
+for(const id in CAMPO){const e=$(id);
+e.addEventListener('input',()=>{mexido[id]=1;$('sv').textContent='Salvando…';clearTimeout(tmr[id]);tmr[id]=setTimeout(()=>guardar(id),800)});
+e.addEventListener('change',()=>{clearTimeout(tmr[id]);mexido[id]=1;guardar(id)});}
+function por(id,v){if(document.activeElement!==$(id)&&!mexido[id])$(id).value=v}
 async function ver(){try{const d=await(await fetch('/api/status',{cache:'no-store'})).json();
 $('st').innerHTML='No ar: <b></b><br>'+(d.transmitting?'🟢 Transmitindo · '+d.networks_on_air+' no ar · já surgiram '+d.created:'⚪️ Parado')+'<br>Celulares conectados: '+d.clients+'<br>Versão '+d.version;
-$('st').querySelector('b').textContent=d.word||'—';if(document.activeElement!==q)q.value=d.count;if(document.activeElement!==p)p.value=d.power;if(document.activeElement!==iv)iv.value=d.interval/1000;if(document.activeElement!==li)li.value=d.limit;if(document.activeElement!==ini)ini.value=d.start}catch(e){$('st').textContent='Sem resposta'}}
+$('st').querySelector('b').textContent=d.word||'—';por('q',d.count);por('p',d.power);por('iv',d.interval/1000);por('li',d.limit);por('ini',d.start)}catch(e){$('st').textContent='Sem resposta'}}
 ver();setInterval(ver,3000);
 </script></body></html>)HTML";
 
