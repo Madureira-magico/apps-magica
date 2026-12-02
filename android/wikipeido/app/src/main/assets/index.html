@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Wikipeido</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:sans-serif;touch-action:none}
+#papel{position:fixed;inset:0;background:#000 center/cover no-repeat}
+/* palco = o print (738 x 1600), largura da tela; --u = 1 pixel do print */
+#palco{position:fixed;left:0;top:0;width:100vw;height:calc(var(--u) * 1600)}
+.cam{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+#pags{position:absolute;left:0;top:0;width:200%;height:100%;will-change:transform}
+.pag{position:absolute;top:0;width:50%;height:100%}
+.pag.p2{left:50%}
+.rot{position:absolute;width:calc(var(--u) * 138);text-align:center;color:#fff;font-size:calc(var(--u) * 22);line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.1px;text-shadow:0 0 calc(var(--u)*2) rgba(0,0,0,.18)}
+#bol{position:absolute;width:calc(var(--u)*33);height:calc(var(--u)*33);border-radius:50%;background:#f46032;color:#fff;font-size:calc(var(--u)*22);font-weight:600;display:none;align-items:center;justify-content:center;line-height:1}
+#bol.on{display:flex}
+.pts{transition:opacity .15s}
+/* ---------- menu ---------- */
+#menu{position:fixed;inset:0;z-index:50;background:#0b0b0d;color:#fff;display:none;overflow:auto;padding:calc(env(safe-area-inset-top) + 24px) 16px 40px;-webkit-user-select:text;user-select:text;touch-action:auto;font-family:system-ui,sans-serif}
+#menu.on{display:block}
+#menu h1{font-size:22px;margin:0 0 2px}
+#menu .v{color:#888;font-size:13px;margin-bottom:16px}
+.cx{background:#1c1c20;border-radius:14px;padding:12px 14px;margin-bottom:12px}
+.cx h2{font-size:13px;color:#9aa;text-transform:uppercase;letter-spacing:.5px;margin:0 0 8px;font-weight:600}
+.lin{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;font-size:16px}
+.lin input[type=text],.lin input[type=number]{width:52%;height:38px;border-radius:9px;border:0;padding:0 10px;font-size:16px;background:#2b2b31;color:#fff}
+.lin small{color:#8a8a93;font-size:12px;display:block}
+textarea{width:100%;height:200px;border-radius:10px;border:0;padding:10px;font-size:14px;background:#2b2b31;color:#fff}
+button{border:0;border-radius:12px;height:46px;font-size:16px;font-weight:600;width:100%;margin-top:8px;color:#fff;background:#2e2e35}
+.verm{background:#c62f2f}.azul{background:#2a62c9}
+.st{font-size:14px;color:#aaa}.st i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#c33;margin-right:6px}.st.ok i{background:#3c5}
+#ultima{font-size:20px;color:#8ab4ff;margin-top:4px;min-height:24px}
+.ch{width:48px;height:28px;border-radius:14px;background:#444;position:relative;flex:none}
+.ch::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
+.ch.on{background:#34c759}.ch.on::after{left:23px}
+</style>
+</head>
+<body>
+<div id="papel"></div>
+<div id="palco">
+  <div id="pags">
+    <div class="pag p1"><img class="cam" src="pag1.png" alt=""><div id="rots"></div><div id="bol">1</div></div>
+    <div class="pag p2"><img class="cam" src="pag2.png" alt=""></div>
+  </div>
+  <img class="cam pts" id="pt1" src="pontos1.png" alt="">
+  <img class="cam pts" id="pt2" src="pontos2.png" alt="" style="opacity:0">
+  <img class="cam" src="dock.png" alt="">
+</div>
+
+<div id="menu">
+  <h1>Wikipeido</h1>
+  <div class="v" id="ver"></div>
+  <div class="cx">
+    <div class="st" id="st"><i></i>conectando…</div>
+    <div id="ultima"></div>
+    <button class="verm" id="bVoltar">Virar Wikipédia verdadeira agora</button>
+    <button id="bLimpar">Limpar (tira a bolinha e o nome)</button>
+  </div>
+  <div class="cx">
+    <h2>Apresentação</h2>
+    <div class="lin"><span>Código<small>igual ao do site (?c=)</small></span><input type="text" id="cod" autocapitalize="off" autocorrect="off"></div>
+    <div class="lin"><span>Artigo do mágico<small>abre ao tocar nos botões</small></span><input type="text" id="demo"></div>
+    <div class="lin"><span>Minutos<small>até virar verdadeira</small></span><input type="number" id="min" min="1" max="120"></div>
+    <div class="lin"><span>Vibração</span><div class="ch" id="vib"></div></div>
+  </div>
+  <div class="cx">
+    <h2>Nomes dos 9 ícones</h2>
+    <div id="nomes"></div>
+  </div>
+  <div class="cx">
+    <h2>Papel de parede</h2>
+    <button id="bPapel">Trocar pela Galeria</button>
+    <button id="bPapelPadrao">Voltar ao do Rafa</button>
+    <input type="file" id="arq" accept="image/*" style="display:none">
+  </div>
+  <div class="cx">
+    <h2>Texto pronto</h2>
+    <div class="st" style="margin-bottom:6px">[busca] = o que ele buscou · ## = subtítulo · vazio = texto padrão do site</div>
+    <textarea id="texto" spellcheck="false"></textarea>
+  </div>
+  <button class="azul" id="bOk">OK</button>
+</div>
+
+<script src="ably.min.js"></script>
+<script>
+(function(){
+'use strict';
+const $ = s => document.querySelector(s);
+const ABLY_KEY = '-WkBxA.FUModg:DGe6U1wyeEuOu4_3iuubjnS144Ol3ojOlTb9mmqgmv0';
+const X = c => 94.6 + 136.7 * c;
+/* posições no print (738 x 1600): linha do nome (topo das letras maiúsculas) */
+const LIN = {1: 726, 2: 949, 3: 1172};
+const ICONES = [ // ordem 1 a 9
+  {app:'Facebook', r:1, c:2}, {app:'Config.', r:1, c:3}, {app:'Evernote', r:1, c:4},
+  {app:'Inject', r:2, c:2}, {app:'Gmail', r:2, c:3}, {app:'Gotta Hand', r:2, c:4},
+  {app:'Pesquisa', r:3, c:2}, {app:'TimeLine', r:3, c:3}, {app:'Find', r:3, c:4}];
+const PALAVRAS = ['Constantemente','Efetivamente','Numerosas','Antigamente','Recomendado','Diferentes','Ocasiões','Sugestões','Problemas'];
+
+/* ---------- guardados ---------- */
+const G = (k, p) => { try { const v = localStorage.getItem('wkr_' + k); return v === null ? p : JSON.parse(v); } catch(_) { return p; } };
+const S = (k, v) => { try { localStorage.setItem('wkr_' + k, JSON.stringify(v)); } catch(_){} };
+let cfg = { cod: G('cod', 'rm'), demo: G('demo', 'Orlando'), min: G('min', 10), vib: G('vib', true), nomes: G('nomes', PALAVRAS.slice()), texto: G('texto', ''), papel: G('papel', '') };
+
+/* ---------- tamanho ---------- */
+function medir(){ document.documentElement.style.setProperty('--u', (innerWidth / 738) + 'px'); }
+addEventListener('resize', medir); medir();
+function papel(){ $('#papel').style.backgroundImage = 'url("' + (cfg.papel || 'papel.jpg') + '")'; }
+papel();
+
+/* ---------- nomes ---------- */
+let espectador = '';            // o que o espectador digitou
+function rotulo(txt, c, linha){ return '<div class="rot" style="left:calc(var(--u)*' + (X(c) - 69).toFixed(1) + ');top:calc(var(--u)*' + (linha - 3.8).toFixed(1) + ')">' + esc(txt) + '</div>'; }
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function desenhar(){
+  let h = rotulo(espectador || 'Instagram', 1, LIN[1]);
+  ICONES.forEach((ic, i) => { h += rotulo(cfg.nomes[i] || '', ic.c, LIN[ic.r]); });
+  $('#rots').innerHTML = h;
+  const b = $('#bol'); b.style.left = 'calc(var(--u)*' + (274 - 16.5) + ')'; b.style.top = 'calc(var(--u)*' + (619 - 16.5) + ')';
+}
+desenhar();
+function bolinha(on){ $('#bol').classList.toggle('on', !!on); }
+
+/* ---------- vibração leve ---------- */
+function vibrar(p){ if (!cfg.vib) return; try { AndroidWiki.vibrar(JSON.stringify(p)); } catch(_) { try { navigator.vibrate(p); } catch(__){} } }
+
+/* ---------- conexão ao vivo ---------- */
+let ably = null, ch = null;
+function conectar(){
+  try { if (ably) ably.close(); } catch(_){}
+  const L = window.AblyPubSub || window.Ably;
+  ably = L.createClient ? L.createClient({ key: ABLY_KEY, clientId: 'rafa', echoMessages: false }) : new L.Realtime({ key: ABLY_KEY, clientId: 'rafa', echoMessages: false });
+  ably.connection.on(s => { const ok = s.current === 'connected'; $('#st').className = 'st' + (ok ? ' ok' : ''); $('#st').lastChild.textContent = ok ? 'conectado · código ' + cfg.cod : s.current; });
+  ch = ably.channels.get('relogio:wikipeido-' + (cfg.cod || 'rm'));
+  ch.subscribe('ligou', () => {                    // o mágico deu os 2 toquinhos no site
+    espectador = ''; desenhar(); bolinha(true); vibrar(45);
+    mandarConfig();
+  });
+  ch.subscribe('tecla', m => { espectador = (m.data && m.data.txt) || ''; desenhar(); });
+  ch.subscribe('busca', m => {
+    const d = m.data || {}; espectador = d.titulo || d.txt || espectador; desenhar(); bolinha(true);
+    $('#ultima').textContent = espectador; vibrar([35, 120, 35]);
+    try { AndroidWiki.avisar(espectador); } catch(_){}
+  });
+}
+function mandarConfig(){ if (ch) ch.publish('config', { minutos: +cfg.min || 10, texto: cfg.texto || '', demo: cfg.demo || 'Orlando' }).catch(() => {}); }
+conectar();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ably && ably.connection.state !== 'connected') { try { ably.connect(); } catch(_){} } });
+
+/* ---------- trocar de página com o dedo (sem voltar sozinho) ---------- */
+let pagina = 0, x0 = 0, y0 = 0, dx = 0, modo = '', t0 = 0;
+const pags = $('#pags');
+function pos(px, anim){ pags.style.transition = anim ? 'transform .32s cubic-bezier(.25,.9,.3,1)' : 'none'; pags.style.transform = 'translate3d(' + px + 'px,0,0)'; }
+function pontos(i){ $('#pt1').style.opacity = i ? 0 : 1; $('#pt2').style.opacity = i ? 1 : 0; }
+addEventListener('touchstart', e => { if (menuAberto()) return; const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; dx = 0; modo = ''; t0 = Date.now(); }, {passive:true});
+addEventListener('touchmove', e => {
+  if (menuAberto()) return;
+  const t = e.touches[0]; dx = t.clientX - x0;
+  if (!modo && Math.hypot(dx, t.clientY - y0) > 10) { modo = Math.abs(dx) > Math.abs(t.clientY - y0) ? 'lado' : 'outro'; if (modo === 'lado') cancelarSegurar(); }
+  if (modo !== 'lado') return;
+  const W = innerWidth; let x = -pagina * W + dx;
+  if (x > 0) x *= 0.3; if (x < -W) x = -W + (x + W) * 0.3;
+  pos(x); pontos(x < -W / 2 ? 1 : 0);
+}, {passive:true});
+addEventListener('touchend', () => {
+  if (menuAberto() || modo !== 'lado') return;
+  const W = innerWidth, rapido = Math.abs(dx) / Math.max(1, Date.now() - t0) > 0.4;
+  if (pagina === 0 && (dx < -W * 0.35 || (rapido && dx < -30))) pagina = 1;
+  else if (pagina === 1 && (dx > W * 0.35 || (rapido && dx > 30))) pagina = 0;
+  pos(-pagina * W, true); pontos(pagina);
+}, {passive:true});
+addEventListener('resize', () => pos(-pagina * innerWidth));
+
+/* ---------- menu: segurar 1,5 s na barra do Google (página 1) ou no quadro preto (página 2) ---------- */
+let hold = 0, hx = 0, hy = 0;
+function noPrint(e){ const u = innerWidth / 738; return { x: e.clientX / u, y: e.clientY / u }; }
+function cancelarSegurar(){ clearTimeout(hold); }
+addEventListener('pointerdown', e => {
+  if (menuAberto()) return;
+  const p = noPrint(e); hx = e.clientX; hy = e.clientY;
+  const google = pagina === 0 && p.x > 34 && p.x < 704 && p.y > 184 && p.y < 279;
+  const quadro = pagina === 1 && p.x > 34 && p.x < 704 && p.y > 1023 && p.y < 1195;
+  if (google || quadro) hold = setTimeout(abrirMenu, 1500);
+});
+addEventListener('pointermove', e => { if (Math.hypot(e.clientX - hx, e.clientY - hy) > 12) cancelarSegurar(); });
+addEventListener('pointerup', cancelarSegurar); addEventListener('pointercancel', cancelarSegurar);
+
+const menuAberto = () => $('#menu').classList.contains('on');
+function abrirMenu(){
+  vibrar(20);
+  $('#cod').value = cfg.cod; $('#demo').value = cfg.demo; $('#min').value = cfg.min; $('#texto').value = cfg.texto;
+  $('#vib').classList.toggle('on', !!cfg.vib);
+  $('#nomes').innerHTML = ICONES.map((ic, i) => '<div class="lin"><span>' + (i + 1) + ' · ' + ic.app + '</span><input type="text" data-i="' + i + '" value="' + esc(cfg.nomes[i] || '') + '"></div>').join('');
+  $('#ver').textContent = 'versão ' + (window.VERSAO_APP || '1.0');
+  $('#menu').classList.add('on'); $('#menu').scrollTop = 0;
+}
+function fecharMenu(){
+  const codAntes = cfg.cod;
+  cfg.cod = ($('#cod').value.trim().toLowerCase() || 'rm'); cfg.demo = $('#demo').value.trim() || 'Orlando';
+  cfg.min = +$('#min').value || 10; cfg.texto = $('#texto').value;
+  cfg.nomes = Array.from(document.querySelectorAll('#nomes input')).map(i => i.value.trim());
+  ['cod','demo','min','texto','nomes','vib'].forEach(k => S(k, cfg[k]));
+  desenhar(); $('#menu').classList.remove('on');
+  if (cfg.cod !== codAntes) conectar(); else mandarConfig();
+}
+$('#bOk').onclick = fecharMenu;
+$('#vib').onclick = () => { cfg.vib = !cfg.vib; $('#vib').classList.toggle('on', cfg.vib); };
+$('#bVoltar').onclick = () => { if (ch) ch.publish('voltar', {}).catch(() => {}); $('#ultima').textContent = 'mandou virar verdadeira'; };
+$('#bLimpar').onclick = () => { espectador = ''; bolinha(false); desenhar(); $('#ultima').textContent = ''; };
+$('#bPapel').onclick = () => $('#arq').click();
+$('#bPapelPadrao').onclick = () => { cfg.papel = ''; S('papel', ''); papel(); };
+$('#arq').onchange = () => {
+  const f = $('#arq').files[0]; if (!f) return;
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => {
+    const c = document.createElement('canvas'), k = Math.min(1, 1600 / img.height);
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    cfg.papel = c.toDataURL('image/jpeg', 0.9); S('papel', cfg.papel); papel(); URL.revokeObjectURL(url);
+  };
+  img.src = url;
+};
+/* voltar do Android: fecha o menu (nunca sai do app sem querer) */
+window.__voltar = () => { if (menuAberto()) fecharMenu(); };
+})();
+</script>
+</body>
+</html>
