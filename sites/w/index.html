@@ -378,7 +378,7 @@ async function artigoPronto(titulo){
 /* as 4–5 primeiras linhas verdadeiras: frases inteiras até uns 230 caracteres */
 function primeirasLinhas(t){
   t = t.replace(/\s*\(\s*[;,]?\s*\)/g, '').replace(/^([^()]*?)\s+\)\s*/, '$1 ').replace(/\s{2,}/g, ' ');
-  const frases = t.match(/[^.!?]+[.!?]+(\s|$)/g) || [t];
+  const frases = t.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ú0-9"“(])/).map(f => f + ' ');
   let out = '';
   for (const f of frases){ if (out && (out + f).length > 330) break; out += f; if (out.length >= 200) break; }
   return out.trim();
