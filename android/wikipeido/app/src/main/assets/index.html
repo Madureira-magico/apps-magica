@@ -154,10 +154,22 @@ let pagina = 0, x0 = 0, y0 = 0, dx = 0, modo = '', t0 = 0;
 const pags = $('#pags');
 function pos(px, anim){ pags.style.transition = anim ? 'transform .32s cubic-bezier(.25,.9,.3,1)' : 'none'; pags.style.transform = 'translate3d(' + px + 'px,0,0)'; }
 function pontos(i){ $('#pt1').style.opacity = i ? 0 : 1; $('#pt2').style.opacity = i ? 1 : 0; }
-addEventListener('touchstart', e => { if (menuAberto()) return; const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; dx = 0; modo = ''; t0 = Date.now(); }, {passive:true});
+let dois = null;   // arrastar 2 dedos para baixo (em qualquer tela) abre o menu
+const mediaY = e => (e.touches[0].clientY + e.touches[1].clientY) / 2;
+addEventListener('touchstart', e => {
+  if (menuAberto()) return;
+  if (e.touches.length >= 2) { dois = { y: mediaY(e), feito: false }; modo = 'dois'; cancelarSegurar(); pos(-pagina * innerWidth, true); pontos(pagina); return; }
+  const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; dx = 0; modo = ''; t0 = Date.now();
+}, {passive:true});
+addEventListener('touchmove', e => {
+  if (!dois || e.touches.length < 2 || dois.feito) return;
+  if (mediaY(e) - dois.y > 90) { dois.feito = true; abrirMenu(); }
+}, {passive:true});
+addEventListener('touchend', e => { if (e.touches.length === 0) dois = null; }, {passive:true});
 addEventListener('touchmove', e => {
   if (menuAberto()) return;
   const t = e.touches[0]; dx = t.clientX - x0;
+  if (modo === 'dois' || e.touches.length > 1) return;
   if (!modo && Math.hypot(dx, t.clientY - y0) > 10) { modo = Math.abs(dx) > Math.abs(t.clientY - y0) ? 'lado' : 'outro'; if (modo === 'lado') cancelarSegurar(); }
   if (modo !== 'lado') return;
   const W = innerWidth; let x = -pagina * W + dx;
@@ -185,6 +197,16 @@ addEventListener('pointerdown', e => {
   if (google || quadro) hold = setTimeout(abrirMenu, 1500);
 });
 addEventListener('pointermove', e => { if (Math.hypot(e.clientX - hx, e.clientY - hy) > 12) cancelarSegurar(); });
+/* 2 toques rápidos no Instagram: a página do espectador vira a Wikipédia verdadeira (vibração curtinha confirma) */
+let toqueInsta = 0;
+addEventListener('pointerup', e => {
+  if (menuAberto() || pagina !== 0 || modo === 'lado' || modo === 'dois') return;
+  const p = noPrint(e);
+  if (Math.abs(p.x - X(1)) > 58 || p.y < 600 || p.y > 760) return;
+  const agora = Date.now();
+  if (agora - toqueInsta < 400) { toqueInsta = 0; if (ch) ch.publish('voltar', {}).catch(() => {}); vibrar(25); $('#ultima').textContent = 'mandou virar verdadeira'; }
+  else toqueInsta = agora;
+});
 addEventListener('pointerup', cancelarSegurar); addEventListener('pointercancel', cancelarSegurar);
 
 const menuAberto = () => $('#menu').classList.contains('on');
