@@ -57,13 +57,13 @@ const $ = s => document.querySelector(s);
 const PAL = ['Constantemente','Efetivamente','Numerosas','Antigamente','Recomendado','Diferentes','Ocasiões','Sugestões','Problemas'];
 $('#letras').innerHTML = PAL.slice().sort((a,b)=>a.localeCompare(b)).map(p => '<span><b>' + p[0] + '</b> ' + p + '</span>').join('');
 $('#cod').value = localStorage.getItem('wkp_c') || 'rm';
-$('#min').value = localStorage.getItem('wkp_min') || 10;
+$('#min').value = localStorage.getItem('wkp_min') || 5;
 $('#demo').value = localStorage.getItem('wkp_demo') || 'Orlando';
 $('#texto').value = localStorage.getItem('wkp_txt') || '';
 $('#texto').placeholder = window.TEXTO_PADRAO;
 let ably, ch;
 function log(t){ const d = new Date(); $('#log').insertAdjacentHTML('afterbegin', '<div>' + d.toLocaleTimeString('pt-BR') + ' · ' + t.replace(/</g,'&lt;') + '</div>'); }
-function config(){ return { minutos: +$('#min').value || 10, texto: $('#texto').value.trim(), demo: $('#demo').value.trim() || 'Orlando' }; }
+function config(){ return { minutos: +$('#min').value || 5, texto: $('#texto').value.trim(), demo: $('#demo').value.trim() || 'Orlando' }; }
 function ligar(){
   try { if (ably) ably.close(); } catch(_){}
   const L = window.AblyPubSub || window.Ably;

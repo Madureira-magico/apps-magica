@@ -125,7 +125,7 @@ const qs = new URLSearchParams(location.search);
 const CODIGO = (qs.get('c') || localStorage.getItem('wk_c') || 'rm').toLowerCase();
 if (qs.get('c')) localStorage.setItem('wk_c', CODIGO);
 const CANAL = 'relogio:wikipeido-' + CODIGO;   // a chave do Ably só aceita canais "relogio:..."
-const MINUTOS_PADRAO = 10;
+const MINUTOS_PADRAO = 5;
 /* artigo que abre quando o mágico toca em qualquer botão da página inicial (modo ligado) */
 const DEMO = qs.get('a') || localStorage.getItem('wk_a') || 'Orlando';
 if (qs.get('a')) localStorage.setItem('wk_a', qs.get('a'));
@@ -326,7 +326,7 @@ async function buscar(titulo, digitado, exato){
     enviar('magico', { txt: digitado, titulo: t });
     irPara(t);
   } else {                            // espectador: começo verdadeiro + texto pronto
-    est.buscas++; gravarEstado(est);
+    est.buscas++; est.inicio = Date.now(); gravarEstado(est);   // os minutos contam a partir da busca dele
     enviar('busca', { txt: digitado, titulo: t });
     irPara(t, 'p');
   }
