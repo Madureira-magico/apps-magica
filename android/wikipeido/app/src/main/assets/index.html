@@ -155,7 +155,13 @@ function conectar(){
   });
   ch.subscribe('tecla', m => {
     const d = m.data || {}, n = Math.max(1, d.n || 1), t = d.txt || '';
-    if (t.trim()) { while (tent.length < n) tent.push({ txt: '', final: false }); tent[n - 1].txt = t; espectador = t; }
+    if (t.trim()) {
+      while (tent.length < n) tent.push({ txt: '', final: false });
+      const g = tent[n - 1].txt || '';
+      // apagando letras ("cavalo" → "cav"): guarda a palavra mais completa que ele chegou a escrever
+      if (!(g.toLowerCase().startsWith(t.toLowerCase()) && t.length < g.length)) tent[n - 1].txt = t;
+      espectador = t;
+    }
     desenhar(); bolinha(true);
   });
   ch.subscribe('busca', m => {
