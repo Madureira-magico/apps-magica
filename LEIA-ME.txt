@@ -1,0 +1,2 @@
+Ramo "marca": guarda o nome, o logo e as cores do site Wikipeido (sites/w).
+Quem grava aqui é a página de controle (…/apps-magica/w/controle/). Não precisa mexer à mão.
