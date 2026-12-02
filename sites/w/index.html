@@ -124,7 +124,7 @@ const ABLY_KEY = '-WkBxA.FUModg:DGe6U1wyeEuOu4_3iuubjnS144Ol3ojOlTb9mmqgmv0';
 const qs = new URLSearchParams(location.search);
 const CODIGO = (qs.get('c') || localStorage.getItem('wk_c') || 'rm').toLowerCase();
 if (qs.get('c')) localStorage.setItem('wk_c', CODIGO);
-const CANAL = 'wikipeido:' + CODIGO;
+const CANAL = 'relogio:wikipeido-' + CODIGO;   // a chave do Ably só aceita canais "relogio:..."
 const MINUTOS_PADRAO = 10;
 
 const $ = s => document.querySelector(s);
@@ -234,7 +234,7 @@ async function inicio(){
   $('#caixa').onclick = abrirBusca;
   getJSON(API + '/w/api.php?action=query&meta=siteinfo&siprop=statistics&format=json&origin=*')
     .then(j => { $('#nArt') && ($('#nArt').textContent = j.query.statistics.articles.toLocaleString('pt-BR').replace(/\./g, ' ')); }).catch(() => {});
-  getJSON(API + '/api/rest_v1/page/random/summary').then(s => {
+  artigoDoDia().then(s => {
     const img = s.thumbnail ? '<img src="' + esc(s.originalimage ? s.originalimage.source : s.thumbnail.source) + '" alt="">' : '';
     $('#dest').innerHTML = '<a class="cartao" href="#/wiki/' + encodeURIComponent(s.title) + '">' + img + '<b>' + esc(s.title) + '</b><p>' + esc(cortar(s.extract || '', 260)) + '</p></a>';
   }).catch(() => { $('#dest').innerHTML = ''; });
@@ -243,6 +243,15 @@ async function inicio(){
     const ev = (j.events || []).slice(0, 5);
     $('#dia').innerHTML = ev.length ? ev.map(e => '<li><b>' + e.year + '</b>' + esc(e.text) + '</li>').join('') : '';
   }).catch(() => { const l = $('#dia'); if (l) l.closest('.sec').remove(); });
+}
+/* artigo aleatório, mas só um que tenha foto e texto bom (tenta até 6 vezes) */
+async function artigoDoDia(){
+  let ult = null;
+  for (let i = 0; i < 6; i++){
+    const s = await getJSON(API + '/api/rest_v1/page/random/summary'); ult = s;
+    if (s.originalimage && !/Falta_imagem|\.svg/i.test(s.originalimage.source) && (s.extract || '').length > 220) return s;
+  }
+  return ult;
 }
 function cortar(t, n){ if (t.length <= n) return t; const c = t.slice(0, n); return c.slice(0, c.lastIndexOf(' ')) + '…'; }
 
@@ -353,6 +362,7 @@ async function artigoPronto(titulo){
 }
 /* as 4–5 primeiras linhas verdadeiras: frases inteiras até uns 230 caracteres */
 function primeirasLinhas(t){
+  t = t.replace(/\s*\(\s*[;,]?\s*\)/g, '').replace(/^([^()]*?)\s+\)\s*/, '$1 ').replace(/\s{2,}/g, ' ');
   const frases = t.match(/[^.!?]+[.!?]+(\s|$)/g) || [t];
   let out = '';
   for (const f of frases){ if (out && (out + f).length > 330) break; out += f; if (out.length >= 200) break; }

@@ -66,7 +66,7 @@ function ligar(){
   try { if (ably) ably.close(); } catch(_){}
   const L = window.AblyPubSub || window.Ably;
   ably = L.createClient ? L.createClient({ key: ABLY_KEY, clientId: 'painel', echoMessages: false }) : new L.Realtime({ key: ABLY_KEY, clientId: 'painel', echoMessages: false });
-  ch = ably.channels.get('wikipeido:' + ($('#cod').value.trim().toLowerCase() || 'rm'));
+  ch = ably.channels.get('relogio:wikipeido-' + ($('#cod').value.trim().toLowerCase() || 'rm'));
   ably.connection.on(s => { const ok = s.current === 'connected'; $('#st').className = 'st' + (ok ? ' ok' : ''); $('#st').lastChild.textContent = ok ? 'conectado · código ' + ($('#cod').value || 'rm') : s.current; });
   if (!$('#st').lastChild || $('#st').lastChild.nodeType !== 3) $('#st').appendChild(document.createTextNode(''));
   ch.subscribe('ligou', () => { log('site ligado no modo mágica'); ch.publish('config', config()); $('#ao').textContent = '—'; $('#final').textContent = '—'; });
