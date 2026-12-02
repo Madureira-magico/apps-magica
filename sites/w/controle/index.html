@@ -80,7 +80,7 @@ details ol{padding-left:20px}
   <div class="lin" style="margin-top:0"><span>Usar a barra falsa</span><div class="ch" id="barra"></div></div>
   <label>Endereço que aparece lá em cima</label>
   <input type="text" id="endereco" placeholder="Ex.: caloi.enciclopedia" autocapitalize="off" autocorrect="off">
-  <small>Ao ligar o modo mágica (2 toquinhos no logo), o site entra em tela cheia, a barra verdadeira do Chrome some e aparece esta, igual à do Chrome, com o endereço acima. Use um nome inventado ou seu, nunca o de um site real. Só funciona no Android.</small>
+  <small>Ao ligar o modo mágica (2 toquinhos no logo), o site entra em tela cheia, a barra verdadeira do Chrome some e aparece esta, igual à do Chrome, com o endereço acima. Se ficar ruim no celular da pessoa, toque no ☰ (3 tracinhos) e o site sai da tela cheia, sem desligar a mágica. Use um nome inventado ou seu, nunca o de um site real. Só funciona no Android.</small>
   <div id="prevBarra" style="margin-top:10px;background:#fff;border-radius:12px;color:#1f1f1f;padding:8px 10px;display:flex;align-items:center;gap:8px;font-family:Roboto,sans-serif">
     <div style="flex:1;height:40px;border-radius:20px;background:#eef0f3;display:flex;align-items:center;padding:0 14px;font-size:15px;overflow:hidden;white-space:nowrap" id="pEnd">wikipeido.org</div>
     <div style="width:20px;height:20px;border:2px solid #1f1f1f;border-radius:5px;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center">1</div><b style="font-size:20px;line-height:1">⋮</b>
@@ -109,7 +109,7 @@ details ol{padding-left:20px}
 <script>
 const $ = s => document.querySelector(s);
 const API = 'https://api.github.com/repos/Madureira-magico/apps-magica/contents/marca.json';
-const PADRAO = { nome: 'Wikipeido', mostrarNome: true, logo: '', corTopo: '#ffffff', corTextoTopo: '#202122', corLinks: '#2a62c9', barraFalsa: false, endereco: 'wikipeido.org' };
+const PADRAO = { nome: 'Wikipeido', mostrarNome: true, logo: '', corTopo: '#ffffff', corTextoTopo: '#202122', corLinks: '#2a62c9', barraFalsa: true, endereco: 'wikipeido.org' };
 const LIVRO = '<svg viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M16 9c-3-2.2-7-3-11-2.6v17.2c4-.4 8 .4 11 2.6 3-2.2 7-3 11-2.6V6.4C23 6 19 6.8 16 9z"/><path d="M16 9v17.2"/></g><circle cx="16" cy="4.2" r="1.6" fill="currentColor"/></svg>';
 let m = Object.assign({}, PADRAO), sha = null;
 $('#chave').value = localStorage.getItem('wk_chave') || '';

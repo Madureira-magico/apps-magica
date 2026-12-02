@@ -143,7 +143,7 @@ footer .lg svg{width:19px;height:19px}
   Política de privacidade · Sobre · Termos de uso
 </footer>
 
-<script src="texto-padrao.js?v=1.8"></script>
+<script src="texto-padrao.js?v=1.9"></script>
 <script>
 (function(){
 'use strict';
@@ -164,13 +164,13 @@ const $ = s => document.querySelector(s);
 const main = $('#conteudo');
 
 /* =================== marca (nome, logo, cores) — gravada pela página /controle no ramo "marca" do GitHub =================== */
-const MARCA_PADRAO = { nome: 'Wikipeido', mostrarNome: true, logo: '', corTopo: '#ffffff', corTextoTopo: '#202122', corLinks: '#2a62c9', barraFalsa: false, endereco: 'wikipeido.org' };
+const MARCA_PADRAO = { nome: 'Wikipeido', mostrarNome: true, logo: '', corTopo: '#ffffff', corTextoTopo: '#202122', corLinks: '#2a62c9', barraFalsa: true, endereco: 'wikipeido.org' };
 let MARCA = Object.assign({}, MARCA_PADRAO);
 try { Object.assign(MARCA, JSON.parse(localStorage.getItem('wk_marca') || '{}')); } catch(_){}
 /* teste sem o /controle: ?b=caloi.enciclopedia liga a barra falsa neste celular (?b=0 desliga) */
-if (new URLSearchParams(location.search).has('b')) { const b = new URLSearchParams(location.search).get('b'); try { if (b && b !== '0') localStorage.setItem('wk_barra', b); else localStorage.removeItem('wk_barra'); } catch(_){} }
+if (new URLSearchParams(location.search).has('b')) { const b = new URLSearchParams(location.search).get('b'); try { if (b) localStorage.setItem('wk_barra', b); else localStorage.removeItem('wk_barra'); } catch(_){} }
 function aplicarMarca(){
-  try { const b = localStorage.getItem('wk_barra'); if (b) { MARCA.barraFalsa = true; MARCA.endereco = b; } } catch(_){}
+  try { const b = localStorage.getItem('wk_barra'); if (b === '0') MARCA.barraFalsa = false; else if (b) { MARCA.barraFalsa = true; MARCA.endereco = b; } } catch(_){}
   const r = document.documentElement.style;
   r.setProperty('--topo', MARCA.corTopo || '#fff'); r.setProperty('--topoTxt', MARCA.corTextoTopo || '#202122'); r.setProperty('--azul', MARCA.corLinks || '#2a62c9');
   document.querySelectorAll('.nomeSite').forEach(e => e.textContent = MARCA.nome || 'Wikipeido');
@@ -364,7 +364,8 @@ function abrirBusca(){ busca.classList.add('on'); campo.value = ''; sug.innerHTM
 function fecharBusca(){ busca.classList.remove('on'); campo.blur(); }
 $('#bBusca').onclick = abrirBusca;
 $('#bFechar').onclick = fecharBusca;
-$('#bMenu').onclick = () => irPara('');
+/* ☰: em tela cheia, sai da tela cheia (volta a barra verdadeira; o modo mágica continua); fora dela, vai para o início */
+$('#bMenu').onclick = () => { if (document.fullscreenElement) sairTelaCheia(); else irPara(''); };
 
 /* é a vez do espectador? (o mágico já fez a 1ª busca) */
 const vezDoEspectador = () => magico() && est.buscas >= 1;
