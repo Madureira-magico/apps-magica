@@ -87,6 +87,21 @@ main{max-width:860px;margin:0 auto;padding:0 16px 30px}
 #art .mw .mw-heading h2,#art .mw h2{font:400 22px/1.3 Georgia,"Times New Roman",serif}
 #art .mw a.new{color:#d73333}
 #art .mw section{display:block!important}
+/* ---------- barra falsa do Chrome (Android, tela cheia) ---------- */
+#falsa{position:fixed;left:0;right:0;top:0;z-index:45;background:#fff;display:none;font-family:Roboto,"Segoe UI",sans-serif;color:#1f1f1f}
+body.tc #falsa{display:block}
+body.tc{padding-top:var(--fh,84px)}
+body.tc #topo{top:var(--fh,84px)}
+body.tc #busca{top:var(--fh,84px)}
+#sb{height:28px;display:flex;align-items:center;justify-content:space-between;padding:0 16px 0 18px;font-size:13.5px;font-weight:500}
+#sb .dir{display:flex;align-items:center;gap:5px}
+#sb svg{height:13px}
+#cb{height:56px;display:flex;align-items:center;gap:6px;padding:0 4px 0 10px}
+#cb .pill{flex:1;height:44px;border-radius:22px;background:#eef0f3;display:flex;align-items:center;gap:10px;padding:0 14px;min-width:0}
+#cb .pill span{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cb svg{width:22px;height:22px;flex:none}
+#cb .abas{width:21px;height:21px;border:2px solid #1f1f1f;border-radius:5px;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none;margin:0 8px}
+#cb .tres{width:30px;display:flex;justify-content:center}
 /* rodapé */
 footer{border-top:1px solid #eaecf0;margin-top:30px;padding:18px 16px calc(24px + env(safe-area-inset-bottom));color:var(--cinza);font-size:12.5px;line-height:1.5;background:var(--claro)}
 footer .lg{display:flex;align-items:center;gap:6px;color:var(--texto);font:400 18px Georgia,serif;margin-bottom:8px}
@@ -94,6 +109,18 @@ footer .lg svg{width:19px;height:19px}
 </style>
 </head>
 <body>
+<div id="falsa">
+  <div id="sb"><span id="sbHora">00:00</span><span class="dir">
+    <svg viewBox="0 0 18 13"><path d="M9 12.5 0.6 4.3a11.9 11.9 0 0 1 16.8 0z" fill="currentColor"/></svg>
+    <svg viewBox="0 0 16 13"><path d="M1 12h2V9H1zm4 0h2V6H5zm4 0h2V3H9zm4 0h2V0h-2z" fill="currentColor"/></svg>
+    <span id="sbBat">100%</span><svg viewBox="0 0 9 15" style="height:14px"><rect x="0.6" y="1.6" width="7.8" height="12.8" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="3" y="0" width="3" height="1.6" fill="currentColor"/><rect id="sbNivel" x="2" y="3" width="5" height="10" fill="currentColor"/></svg></span></div>
+  <div id="cb">
+    <svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+    <div class="pill"><svg viewBox="0 0 24 24" style="width:19px;height:19px"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="15" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/></svg><span id="cbEnd">wikipeido.org</span></div>
+    <div class="abas">1</div>
+    <div class="tres"><svg viewBox="0 0 24 24" style="width:22px"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg></div>
+  </div>
+</div>
 <header id="topo"><div class="in">
   <button class="bt" id="bMenu" aria-label="Menu"><svg id="menuIc" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="2" rx="1" fill="currentColor"/><rect id="menuMeio" x="3" y="11" width="18" height="2" rx="1" fill="currentColor"/><rect x="3" y="17" width="18" height="2" rx="1" fill="currentColor"/></svg></button>
   <div id="marca"><span id="logoTopo"><svg viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M16 9c-3-2.2-7-3-11-2.6v17.2c4-.4 8 .4 11 2.6 3-2.2 7-3 11-2.6V6.4C23 6 19 6.8 16 9z"/><path d="M16 9v17.2"/></g><circle cx="16" cy="4.2" r="1.6" fill="currentColor"/></svg></span><b class="nomeSite">Wikipeido</b></div>
@@ -116,7 +143,7 @@ footer .lg svg{width:19px;height:19px}
   Política de privacidade · Sobre · Termos de uso
 </footer>
 
-<script src="texto-padrao.js?v=1.7"></script>
+<script src="texto-padrao.js?v=1.8"></script>
 <script>
 (function(){
 'use strict';
@@ -137,10 +164,13 @@ const $ = s => document.querySelector(s);
 const main = $('#conteudo');
 
 /* =================== marca (nome, logo, cores) — gravada pela página /controle no ramo "marca" do GitHub =================== */
-const MARCA_PADRAO = { nome: 'Wikipeido', mostrarNome: true, logo: '', corTopo: '#ffffff', corTextoTopo: '#202122', corLinks: '#2a62c9' };
+const MARCA_PADRAO = { nome: 'Wikipeido', mostrarNome: true, logo: '', corTopo: '#ffffff', corTextoTopo: '#202122', corLinks: '#2a62c9', barraFalsa: false, endereco: 'wikipeido.org' };
 let MARCA = Object.assign({}, MARCA_PADRAO);
 try { Object.assign(MARCA, JSON.parse(localStorage.getItem('wk_marca') || '{}')); } catch(_){}
+/* teste sem o /controle: ?b=caloi.enciclopedia liga a barra falsa neste celular (?b=0 desliga) */
+if (new URLSearchParams(location.search).has('b')) { const b = new URLSearchParams(location.search).get('b'); try { if (b && b !== '0') localStorage.setItem('wk_barra', b); else localStorage.removeItem('wk_barra'); } catch(_){} }
 function aplicarMarca(){
+  try { const b = localStorage.getItem('wk_barra'); if (b) { MARCA.barraFalsa = true; MARCA.endereco = b; } } catch(_){}
   const r = document.documentElement.style;
   r.setProperty('--topo', MARCA.corTopo || '#fff'); r.setProperty('--topoTxt', MARCA.corTextoTopo || '#202122'); r.setProperty('--azul', MARCA.corLinks || '#2a62c9');
   document.querySelectorAll('.nomeSite').forEach(e => e.textContent = MARCA.nome || 'Wikipeido');
@@ -153,6 +183,7 @@ function aplicarMarca(){
   const cx = $('#caixa'); if (cx && cx.lastChild) cx.lastChild.textContent = 'Pesquisar na ' + (MARCA.nome || 'Wikipeido');
   const nl = (MARCA.nome || '').length; $('#marca b').style.fontSize = nl > 22 ? '17px' : nl > 16 ? '19px' : '';
   try { const r = rota(); if (!r.titulo) document.title = (MARCA.nome || 'Wikipeido') + ', a enciclopédia aberta'; else document.title = r.titulo + ' – ' + (MARCA.nome || 'Wikipeido'); } catch(_){}
+  $('#cbEnd').textContent = MARCA.endereco || 'wikipeido.org';
   $('#topo').style.visibility = 'visible';
 }
 const LOGO_LIVRO = document.querySelector('#logoTopo').innerHTML;
@@ -214,11 +245,31 @@ $('#marca').addEventListener('click', () => {
   const agora = Date.now();
   if (agora - ultimoToque < 450){
     ultimoToque = 0;
-    if (magico()){ est = null; gravarEstado(null); desconectar(); }
-    else { est = { on: true, inicio: Date.now(), minutos: MINUTOS_PADRAO, buscas: 0, texto: null, demo: DEMO }; gravarEstado(est); conectar().then(() => enviar('ligou', {})).catch(() => {}); }
+    if (magico()){ est = null; gravarEstado(null); desconectar(); sairTelaCheia(); }
+    else { entrarTelaCheia(); est = { on: true, inicio: Date.now(), minutos: MINUTOS_PADRAO, buscas: 0, texto: null, demo: DEMO }; gravarEstado(est); conectar().then(() => enviar('ligou', {})).catch(() => {}); }
     sinal();
   } else { ultimoToque = agora; setTimeout(() => { if (ultimoToque === agora) { ultimoToque = 0; irPara(''); } }, 460); }
 });
+/* barra falsa: o site entra em tela cheia (some a barra do Chrome) e desenha uma barra igual, com o endereço do /controle */
+function entrarTelaCheia(){
+  if (!MARCA.barraFalsa) return;
+  const el = document.documentElement, f = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!f) return;
+  try { const p = f.call(el, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => {}); } catch(_){}
+}
+function sairTelaCheia(){ try { if (document.fullscreenElement) document.exitFullscreen(); } catch(_){} }
+function horaFalsa(){ const d = new Date(); $('#sbHora').textContent = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
+document.addEventListener('fullscreenchange', () => {
+  const on = !!document.fullscreenElement && MARCA.barraFalsa;
+  document.body.classList.toggle('tc', on);
+  if (on){ horaFalsa(); document.documentElement.style.setProperty('--fh', $('#falsa').offsetHeight + 'px'); }
+});
+setInterval(() => { if (document.body.classList.contains('tc')) horaFalsa(); }, 10000);
+if (navigator.getBattery) navigator.getBattery().then(b => {
+  const p = () => { const n = Math.round(b.level * 100); $('#sbBat').textContent = n + '%'; $('#sbNivel').setAttribute('height', (10 * b.level).toFixed(1)); $('#sbNivel').setAttribute('y', (3 + 10 * (1 - b.level)).toFixed(1)); };
+  p(); b.addEventListener('levelchange', p);
+}).catch(() => {});
+
 /* sinal discreto para o mágico: o traço do meio do menu fica mais curto */
 function sinal(){ $('#menuMeio').setAttribute('width', magico() ? '12' : '18'); }
 
