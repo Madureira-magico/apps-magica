@@ -145,6 +145,15 @@ function criarTelaInicio(o){
       g.font = '500 ' + f + 'px -apple-system, system-ui'; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
       g.fillText(txt, r.cx * cw, r.topo * ch + 0.705 * f);
     });
+    /* bolinha vermelha (ex.: "1" de notificação) desenhada no mesmo quadro, por isso gruda no ícone */
+    const b = o.bolinha;
+    if(b && b.mostrar && b.mostrar()){
+      const r = b.d * cw / 2;
+      g.fillStyle = '#ff3b30'; g.beginPath(); g.arc(b.x * cw, b.y * ch, r, 0, Math.PI * 2); g.fill();
+      const tx = (typeof b.texto === 'function' ? b.texto() : b.texto) || '1';
+      g.fillStyle = '#fff'; g.font = '600 ' + (r * 1.15) + 'px -apple-system, system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(tx, b.x * cw, b.y * ch + r * 0.04);
+    }
   }
   function papel(url){ q('.tiFundo').style.backgroundImage = 'url("' + (url || ini + 'papel.jpg') + '")'; }
   /* força o iPhone a redesenhar o vidro da base e do Buscar (na abertura às vezes fica escuro até tocar na tela) */
@@ -251,6 +260,9 @@ const ABLY_KEY='-WkBxA.FUModg:DGe6U1wyeEuOu4_3iuubjnS144Ol3ojOlTb9mmqgmv0';
 const PALCO=1184/2576;
 /* posição do Instagram e do Ajustes na tela do Mosaico (frações do print) */
 const INSTA={cx:.6153,cy:.5970}, AJUSTES={x:.1546,y:.1390};
+const BOLINHA={x:.6900,y:.5637,d:.0642};   // mesma posição da bolinha do Mosaico (gruda no canto do Instagram)
+/* deixa a 1ª letra maiúscula (ex.: "paris" -> "Paris") */
+const maiusc=t=>t?t.charAt(0).toUpperCase()+t.slice(1):t;
 
 /* ---------- ajustes guardados ---------- */
 const G=(k,p)=>{try{const v=localStorage.getItem('wk_'+k);return v===null?p:JSON.parse(v);}catch(_){return p;}};
@@ -268,7 +280,8 @@ let conectado=false;
 /* ---------- tela do Mosaico (peça pronta) ---------- */
 const ti=window.ti=criarTelaInicio({
   raiz:$('#inicio'), ini:'ini/', nativo:null,
-  rotulos:[{texto:()=>viva||'Instagram', cx:INSTA.cx, topo:.6471, larg:.1588}],
+  rotulos:[{texto:()=>maiusc(viva)||'Instagram', cx:INSTA.cx, topo:.6471, larg:.1588}],
+  bolinha:{mostrar:()=>conectado, x:BOLINHA.x, y:BOLINHA.y, d:BOLINHA.d, texto:()=>'1'},
   icones:[{x:AJUSTES.x,y:AJUSTES.y,acao:()=>abrirMenu()}]
 });
 function redesenhar(){ ti.desenhar(); posicionar(); }
@@ -282,11 +295,9 @@ function posicionar(){
   const p=palco(), s=.1588*p.w;
   const ix=p.x+INSTA.cx*p.w, iy=p.y+INSTA.cy*p.h;
   const hit=$('#hit'); hit.style.left=(ix-s/2)+'px'; hit.style.top=(iy-s/2)+'px'; hit.style.width=s+'px'; hit.style.height=s+'px';
-  const bol=$('#bol'), d=Math.max(20,s*0.4);
-  bol.style.width=d+'px'; bol.style.height=d+'px'; bol.style.fontSize=(d*0.62)+'px';
-  bol.style.left=(ix+s*0.30)+'px'; bol.style.top=(iy-s/2-d*0.18)+'px';
 }
-function badge(on){ $('#bol').classList.toggle('on',!!on); }
+/* a bolinha "1" agora é desenhada no quadro dos ícones (mostrar:()=>conectado); aqui só mandamos redesenhar */
+function badge(on){ if(on!==undefined) conectado=!!on; ti.desenhar(); }
 
 /* ---------- conexão ao vivo (Ably), pega os últimos 2 minutos ---------- */
 let ably=null,ch=null,carregando=null;

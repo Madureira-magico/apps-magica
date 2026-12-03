@@ -39,6 +39,15 @@ function criarTelaInicio(o){
       g.font = '500 ' + f + 'px -apple-system, system-ui'; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
       g.fillText(txt, r.cx * cw, r.topo * ch + 0.705 * f);
     });
+    /* bolinha vermelha (ex.: "1" de notificação) desenhada no mesmo quadro, por isso gruda no ícone */
+    const b = o.bolinha;
+    if(b && b.mostrar && b.mostrar()){
+      const r = b.d * cw / 2;
+      g.fillStyle = '#ff3b30'; g.beginPath(); g.arc(b.x * cw, b.y * ch, r, 0, Math.PI * 2); g.fill();
+      const tx = (typeof b.texto === 'function' ? b.texto() : b.texto) || '1';
+      g.fillStyle = '#fff'; g.font = '600 ' + (r * 1.15) + 'px -apple-system, system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(tx, b.x * cw, b.y * ch + r * 0.04);
+    }
   }
   function papel(url){ q('.tiFundo').style.backgroundImage = 'url("' + (url || ini + 'papel.jpg') + '")'; }
   /* força o iPhone a redesenhar o vidro da base e do Buscar (na abertura às vezes fica escuro até tocar na tela) */
