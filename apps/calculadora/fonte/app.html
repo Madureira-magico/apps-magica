@@ -66,8 +66,10 @@ body.land .k.f{font-size:calc(var(--kh) * .44)}
 body.land .k[data-k="pm"]{background:#353535}
 
 /*CRYPTEXT*/
+/*DOBRADO*/
 #show{background:#fff;z-index:80}
 #showIn{position:absolute;left:50%;top:calc(50% + var(--sat) / 2);white-space:nowrap;font-family:"Cryptext";color:#000;line-height:1;transition:transform .35s ease}
+#showCapa{position:absolute;background:#fff;display:none;pointer-events:none}
 #showIn img{height:.66em;vertical-align:-.155em;margin-left:.04em}
 #showCap{position:absolute;left:0;right:0;bottom:calc(var(--sab) + 18px);text-align:center;font-size:15px;color:#8e8e93}
 /* ---------- MNEMÔNICA: bloqueio, código, tela de ícones ---------- */
@@ -340,12 +342,13 @@ input[type=file]{display:none}
       <h1>Nome</h1>
       <div class="agrp">
         <div class="arow">Nome<input class="ain" type="text" id="sName" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Marcia"></div>
+        <div class="arow"><div class="at"><b>Fonte</b></div><div class="aseg"><button type="button" id="bFcry">Cryptext</button><button type="button" id="bFdob">Dobrado</button></div></div>
         <div class="arow"><div class="at"><b>Número</b></div><span class="av" id="sNameRes">—</span></div>
         <div class="arow" id="rZero" style="display:none"><div class="at"><b>Número da última letra</b></div><select class="asel" id="sZero"></select></div>
         <div class="arow"><div class="at"><b>Lembrete no visor</b></div><div class="aseg"><button type="button" id="bS2num">Número</button><button type="button" id="bS2name">Nome</button></div></div>
       </div>
       <div class="anote">Digite como vai escrever no papel (maiúsculas e minúsculas contam). O lembrete aparece 3 s no visor ao escolher o modo no menu rápido.</div>
-      <span class="acap">Prévia na fonte Cryptext</span>
+      <span class="acap" id="aPrevCap">Prévia na fonte Cryptext</span>
       <div class="aprev"><span id="aPrevTxt"></span></div>
       <div class="abtns">
         <button id="bShow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>Mostrar</button>
@@ -353,7 +356,7 @@ input[type=file]{display:none}
         <button id="bPrintName"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>Imprimir</button>
       </div>
       <div class="amsg" id="saveSt"></div>
-      <div class="anote" style="margin-top:2px"><b>Mostrar</b>: o nome na tela inteira. 1 toque gira (e mostra o número), 2 toques voltam.</div>
+      <div class="anote" style="margin-top:2px" id="aShowNote"></div>
     </div>
   </div>
 
@@ -412,7 +415,7 @@ input[type=file]{display:none}
 const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
 const isStandalone=window.navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
 if(isStandalone)document.documentElement.classList.add('sa');
-const VER='Versão 1.6';
+const VER='Versão 1.7';
 const NAT=!!window.__NATIVE_APP__; /* dentro do app de iPhone (apps magicas) */
 function natMsg(n,v){try{webkit.messageHandlers[n].postMessage(v);}catch(_){}}
 function natCalc(cmd,args){try{return webkit.messageHandlers.calc.postMessage(Object.assign({cmd:cmd},args||{}));}catch(_){return Promise.reject();}}
@@ -443,7 +446,7 @@ document.addEventListener('dblclick',e=>e.preventDefault());
 const mem={};
 const store={get(k,d){try{const v=localStorage.getItem('calc_'+k);if(v!=null)return JSON.parse(v);}catch(e){}return(k in mem)?mem[k]:d;},
   set(k,v){mem[k]=v;try{localStorage.setItem('calc_'+k,JSON.stringify(v));}catch(e){}}};
-let cfg=Object.assign({target:'1234567',count:3,eqs:2,sec:30,name:'',zeroSub:'6',show2:'num',order:'sv',pin:'off',comp:true,letra:'normal',peso:'500',dica:'tecla',barra:'inteira',sinal:4,wifi:3},store.get('cfg',{}));
+let cfg=Object.assign({target:'1234567',count:3,eqs:2,sec:30,name:'',zeroSub:'6',show2:'num',order:'sv',pin:'off',comp:true,letra:'normal',peso:'500',dica:'tecla',barra:'inteira',sinal:4,wifi:3,fonte:'crypt'},store.get('cfg',{}));
 if(String(cfg.target||'').replace(/\D/g,'').length>9)cfg.target=String(cfg.target).replace(/\D/g,'').slice(0,9); /* até 9 números (cabe em qualquer celular) */
 /* modo: 'num' (segurar 1), 'name' (segurar 2), 'mnemo' (segurar 3), 'off' = calculadora normal depois do efeito */
 /* 📌 modo fixado: o app sempre abre nele (os 2 toques na calculadora trocam só até fechar o app) */
@@ -690,7 +693,7 @@ $$('#settings .asc').forEach(sc=>sc.addEventListener('scroll',()=>sc.parentNode.
   s.addEventListener('touchend',e=>{const t=e.changedTouches[0];if(x0>=0&&t.clientX-x0>70&&Math.abs(t.clientY-y0)<60)voltarPagina();x0=-1;},{passive:true});})();
 function prepPagina(id){
   if(id==='pgNum'){$('#sTarget').value=cfg.target;$('#sCountV').textContent=cfg.count;}
-  if(id==='pgName'){$('#sName').value=cfg.name||'';$('#sZero').value=cfg.zeroSub||'6';nameRes();showS2();$('#saveSt').textContent='';}
+  if(id==='pgName'){$('#sName').value=cfg.name||'';$('#sZero').value=cfg.zeroSub||'6';showFonte();nameRes();showS2();$('#saveSt').textContent='';}
   if(id==='pgDate'){$('#sEqsV').textContent=cfg.eqs||2;$('#sSec').value=String(cfg.sec||30);compUI();}
   if(id==='pgWall')estiloUI();
   if(id==='pgMn')fillMn();
@@ -716,6 +719,11 @@ function estiloUI(){$$('#segLetra button').forEach(b=>b.classList.toggle('on',b.
   $$('#segPeso button').forEach(b=>b.classList.toggle('on',b.dataset.v===(cfg.peso||'500')));}
 $$('#segLetra button').forEach(b=>b.addEventListener('click',()=>{cfg.letra=b.dataset.v;save();estiloUI();if(tbPrev)tbPrev.medir();tb.medir();}));
 $$('#segPeso button').forEach(b=>b.addEventListener('click',()=>{cfg.peso=b.dataset.v;save();estiloUI();if(tbPrev)tbPrev.medir();tb.medir();}));
+function showFonte(){const d=cfg.fonte==='dob';$('#bFcry').className=d?'':'on';$('#bFdob').className=d?'on':'';
+  $('#aPrevCap').textContent='Prévia na fonte '+(d?'Dobrado':'Cryptext');
+  $('#aShowNote').innerHTML=d?'<b>Mostrar</b>: o nome inteiro na tela (só números). 1 toque cobre a parte de cima e aparece o nome; 2 toques voltam.':'<b>Mostrar</b>: o nome na tela inteira. 1 toque gira (e mostra o número), 2 toques voltam.';}
+$('#bFcry').addEventListener('click',()=>{cfg.fonte='crypt';save();showFonte();nameRes();});
+$('#bFdob').addEventListener('click',()=>{cfg.fonte='dob';save();showFonte();nameRes();});
 function showS2(){const n=cfg.show2==='name';$('#bS2num').className=n?'':'on';$('#bS2name').className=n?'on':'';}
 $('#bS2num').addEventListener('click',()=>{cfg.show2='num';save();showS2();});
 $('#bS2name').addEventListener('click',()=>{cfg.show2='name';save();showS2();});
@@ -764,7 +772,7 @@ function helpHTML(){
   '<p style="margin-top:14px"><b>00;00 · No relógio</b></p>'+dicaHTML('relogio')+
   '<p>No relógio, a barra de cima da calculadora é desenhada pelo app: a hora, o sinal (3 tracinhos), o Wi-Fi (cheio) e a bateria de verdade. A dica aparece quando você aperta o último <b>=</b>; na troca, só os números que mudam fazem um fade suave, como no original.</p>'+
   '<h2>5. Nome</h2>'+
-  '<ol><li>Em '+gear+' Nome, digite o nome como vai escrever no papel (o número precisa ter até 9 dígitos). O app mostra o número (fonte Cryptext, lido de trás para frente, como fica virando o papel).</li><li>O efeito é igual ao do Número: no final aparece o número do nome.</li></ol>'+
+  '<ol><li>Em '+gear+' Nome, digite o nome como vai escrever no papel (o número precisa ter até 9 dígitos). O app mostra o número (fonte Cryptext, lido de trás para frente, como fica virando o papel).</li><li>Em <b>Fonte</b> dá para trocar para a <b>Dobrado</b>: o número é lido com o papel em pé, da esquerda para a direita, e dobrando o papel nos tracinhos impressos (a parte de cima das letras vai para trás) aparece o nome. No Mostrar, 1 toque cobre a parte de cima e aparece o nome; 2 toques voltam.</li><li>O efeito é igual ao do Número: no final aparece o número do nome.</li></ol>'+
   '<p>• <b>Mostrar:</b> o nome na tela inteira, para copiar no papel. 1 toque gira (e mostra o número embaixo), 2 toques voltam.<br>• <b>Salvar em Fotos:</b> guarda uma imagem em pé, só com o nome.<br>• <b>Imprimir:</b> abre uma janelinha com duas folhas: <b>Pronta</b> (o nome em preto) ou <b>Rascunho</b> (um risco fino cinza claro no centro de cada letra, no mesmo lugar, para você passar a caneta por cima). Toque na folha e abre a impressão do iPhone.</p>'+
   '<h2>6. Data e hora</h2>'+
   '<p>O resultado é a data e a hora de daqui a alguns segundos (a <b>folga</b>, de 30 a 90 s, de 5 em 5). Faça contas livres; depois de apertar <b>=</b> o número de vezes escolhido, aparece o sinal e a bolinha, igual ao Número.</p><p>• <b>Compacto</b> (ligado de fábrica): sem os zeros da frente e, se passar de 9 números, sai o ano. Ex.: 5/3/26 9:05 → 5326905 (7 números); 17/11/26 23:58 → 17112358 (sem o ano).<br>• <b>Desligado:</b> dd mm aa hh mm, sempre com 10 números.</p>'+
@@ -783,7 +791,17 @@ const LO={a:'0',b:'9',c:'0',d:'10',e:'2',f:'8',g:'6',h:'4',i:'1',j:'1',k:'71',l:
 const FINAL_A='/*FINAL_A*/';
 function cleanName(n){return (n||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]/g,'');} /* letras e números (os números do nome também entram no número) */
 const DIG_VIRADO={'6':'9','9':'6'}; /* papel de ponta-cabeça: 6 e 9 trocam; os outros números entram iguais */
-function cryptNum(name){const L=cleanName(name);if(!L)return null;let out='',zero=false,special=false;
+/* ---------- Dobrado: nome -> número (papel em pé, da esquerda para a direita; dobrando, a metade de baixo vira o nome) ---------- */
+const DUP={A:'4',B:'6',C:'8',D:'0',E:'6',F:'7',G:'0',H:'4',I:'1',J:'9',K:'12',L:'1',M:'74',N:'6',O:'8',P:'43',Q:'8',R:'12',S:'5',T:'7',U:'5',V:'0',W:'00',X:'8',Y:'9',Z:'2'};
+const DLO={a:'2',b:'6',c:'0',d:'3',e:'6',f:'7',g:'9',h:'4',i:'1',j:'9',k:'12',l:'2',m:'74',n:'3',o:'8',p:'13',q:'8',r:'12',s:'5',t:'7',u:'3',v:'0',w:'00',x:'8',y:'9',z:'2'};
+const DOBRA=900/2048; /* altura da dobra (da linha de base para cima), em fração do tamanho da letra */
+const ehDob=()=>cfg.fonte==='dob';
+const FAM=()=>ehDob()?'"Dobrado"':'"Cryptext"';
+function dobNum(name){const L=cleanName(name);if(!L)return null;let out='';
+  for(const ch of L)out+=/[0-9]/.test(ch)?ch:(DUP[ch]||DLO[ch]||'');
+  return {num:out,zero:false,special:false,letters:L};}
+function cryptNum(name){return ehDob()?dobNum(name):cryptNumC(name);}
+function cryptNumC(name){const L=cleanName(name);if(!L)return null;let out='',zero=false,special=false;
   for(let i=L.length-1;i>=0;i--){const ch=L[i];let d=/[0-9]/.test(ch)?(DIG_VIRADO[ch]||ch):(UP[ch]||LO[ch]||'');
     if(i===L.length-1){if(ch==='a'||ch==='o'){d='6';special=true;}else if(d[0]==='0'){zero=true;d=(cfg.zeroSub||'6')+d.slice(1);}}
     out+=d;}
@@ -800,8 +818,8 @@ async function prevNome(){const box=$('#aPrevTxt'),r=cryptNum(cfg.name);
   if(!r){box.innerHTML='<span style="font-family:-apple-system,system-ui;font-size:15px;color:#8e8e93">digite um nome</span>';box.style.fontSize='';return;}
   const n=(cfg.name||'').normalize('NFC').trim();let txt=n,last='';
   if(r.special){const m=n.match(/[ao]([^A-Za-z0-9]*)$/);if(m){txt=n.slice(0,m.index);last=m[1];}}
-  box.innerHTML=esc(txt)+(r.special?'<img src="'+FINAL_A+'" alt="">':'')+esc(last);
-  try{await document.fonts.load('60px "Cryptext"');}catch(_){}
+  box.style.fontFamily=FAM();box.innerHTML=esc(txt)+(r.special?'<img src="'+FINAL_A+'" alt="">':'')+esc(last);
+  try{await document.fonts.load('60px '+FAM());}catch(_){}
   box.style.fontSize='60px';const w=box.scrollWidth,cw=box.parentNode.clientWidth-32;
   box.style.fontSize=Math.min(90,60*cw/Math.max(1,w))+'px';}
 $('#sName').addEventListener('input',e=>{cfg.name=e.target.value;save();nameRes();});
@@ -811,36 +829,49 @@ $('#sZero').addEventListener('change',e=>{cfg.zeroSub=e.target.value;save();name
 let showStep=0;
 function esc(t){return t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function layoutShow(){const box=$('#showIn'),W=innerWidth,H=innerHeight;
+  if($('#showCapa'))$('#showCapa').style.display='none'; /* a faixa não pode entrar na medida */
   box.style.fontSize='100px';const w=box.scrollWidth,h=box.scrollHeight;
   const sat=parseFloat(getComputedStyle($('#satProbe')).height)||0;const side=W<H;
   const long=side?(H-sat-40)*.92:W*.86,short=side?W*.8:(H-sat-40)*.8; /* em pé: escreve na vertical */
   const fs=Math.min(long/w,short/h)*100;box.style.fontSize=fs+'px';
-  const base=side?-90:0;const rot=base+(showStep===1?180:0);
-  box.style.transform='translate(-50%,-50%) rotate('+rot+'deg)';}
+  const base=side?-90:0;const rot=base+(showStep===1&&!ehDob()?180:0);
+  box.style.transform='translate(-50%,-50%) rotate('+rot+'deg)';
+  const capa=$('#showCapa'),bl=$('#showBase');
+  if(capa&&bl){const y=bl.offsetTop-DOBRA*fs; /* linha da dobra, medida a partir do topo da caixa */
+    capa.style.left=(-.3*fs)+'px';capa.style.right=(-.3*fs)+'px';capa.style.top=(-1.5*fs)+'px';capa.style.height=(y+1.5*fs)+'px';
+    capa.style.display=showStep===1?'block':'none';}}
 async function openShow(){const r=cryptNum(cfg.name);if(!r)return;
-  try{await document.fonts.load('100px "Cryptext"');}catch(_){}
+  try{await document.fonts.load('100px '+FAM());}catch(_){}
   const n=(cfg.name||'').normalize('NFC').trim();let txt=n,last='';
   if(r.special){const m=n.match(/[ao]([^A-Za-z0-9]*)$/);if(m){txt=n.slice(0,m.index);last=m[1];}}
-  $('#showIn').innerHTML=esc(txt)+(r.special?'<img src="'+FINAL_A+'" alt="">':'')+esc(last);
+  $('#showIn').style.fontFamily=FAM();
+  $('#showIn').innerHTML=esc(txt)+(r.special?'<img src="'+FINAL_A+'" alt="">':'')+esc(last)+(ehDob()?'<i id="showBase" style="display:inline-block;width:0;height:0"></i><div id="showCapa"></div>':'');
   $('#showCap').textContent='';showStep=0;$('#show').classList.add('on');barra();requestAnimationFrame(layoutShow);}
 $('#bShow').addEventListener('click',openShow);
 /* salvar / imprimir: imagem em pé (A4), só o nome, escrito ao longo da folha */
-async function nameCanvas(){const r=cryptNum(cfg.name);if(!r)return null;
-  try{await document.fonts.load('100px "Cryptext"');}catch(_){}
+async function nameCanvas(){const r=cryptNum(cfg.name);if(!r)return null;const F=FAM(),dob=ehDob();
+  try{await document.fonts.load('100px '+F);}catch(_){}
   const n=(cfg.name||'').normalize('NFC').trim();let txt=n,last='';
   if(r.special){const m=n.match(/[ao]([^A-Za-z0-9]*)$/);if(m){txt=n.slice(0,m.index);last=m[1];}}
   let fin=null;if(r.special){fin=new Image();fin.src=FINAL_A;try{await fin.decode();}catch(_){}}
   const W=1654,H=2339,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   x.fillStyle='#fff';x.fillRect(0,0,W,H);
-  const measure=fs=>{x.font=fs+'px "Cryptext"';const a=x.measureText(txt).width,b=last?x.measureText(last).width:0;
+  const measure=fs=>{x.font=fs+'px '+F;const a=x.measureText(txt).width,b=last?x.measureText(last).width:0;
     const iw=fin?(fin.naturalWidth/fin.naturalHeight)*.66*fs+.04*fs:0;return {a,b,iw,w:a+iw+b};};
   let fs=100,m=measure(fs);fs=Math.min(fs*(H*.86)/m.w,W*.62);m=measure(fs);
-  x.save();x.translate(W/2,H/2);x.rotate(-Math.PI/2);x.fillStyle='#000';x.textBaseline='middle';x.font=fs+'px "Cryptext"';
-  let px=-m.w/2;x.fillText(txt,px,0);px+=m.a;
+  x.save();x.translate(W/2,H/2);x.rotate(-Math.PI/2);x.fillStyle='#000';x.font=fs+'px '+F;
+  /* Dobrado: linha de base no lugar certo para a letra (topo ~1300, pé ~250) ficar no meio da folha */
+  const yb=dob?fs*(1300-250)/2/2048:0;x.textBaseline=dob?'alphabetic':'middle';
+  let px=-m.w/2;x.fillText(txt,px,yb);px+=m.a;
   if(fin){const ih=.66*fs,iw=m.iw-.04*fs;px+=.04*fs;const asc=x.measureText('A').actualBoundingBoxAscent||fs*.7;
     const base=asc/2;x.drawImage(fin,px,base+.155*fs-ih,iw,ih);px+=iw;}
   if(last)x.fillText(last,px,0);x.restore();
-  return {c:c,fs:fs};}
+  const dobraX=dob?W/2+yb-DOBRA*fs:null; /* girado -90°: a dobra vira uma linha vertical da folha */
+  if(dob)marcarDobra(c,dobraX);
+  return {c:c,fs:fs,dobraX:dobraX};}
+/* tracinho curto na borda de cima e na de baixo da folha, mostrando onde dobrar */
+function marcarDobra(c,X){const x=c.getContext('2d');x.save();x.strokeStyle='#7a7a7a';x.lineWidth=4;x.beginPath();
+  x.moveTo(X,0);x.lineTo(X,70);x.moveTo(X,c.height-70);x.lineTo(X,c.height);x.stroke();x.restore();}
 async function nameImage(){const nc=await nameCanvas();if(!nc)return null;return await new Promise(res=>nc.c.toBlob(res,'image/png'));}
 /* RASCUNHO: o mesmo nome, no mesmo lugar da folha, só com um risco fino cinza claro no centro de cada letra
    (para passar a caneta por cima). Passos: suaviza a letra, tapa buraquinhos, afina até sobrar o "esqueleto"
@@ -879,6 +910,7 @@ function rascunhoCanvas(nc){
   o.fillStyle='#fff';o.fillRect(0,0,out.width,out.height);o.fillStyle='rgb(195,195,195)';
   const r=Math.max(1.5,5*k*S);
   for(let i=0;i<N;i++)if(m[i]){const x=i%W,y=(i-x)/W;o.beginPath();o.arc(x*S+S/2,y*S+S/2,r,0,Math.PI*2);o.fill();}
+  if(nc.dobraX!=null)marcarDobra(out,nc.dobraX);
   return out;}
 function blobB64(b){return new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=()=>ok(null);f.readAsDataURL(b);});}
 async function nomeAcao(qual){const st=$('#saveSt');
@@ -910,7 +942,7 @@ $('#impPop').addEventListener('click',e=>{if(e.target===$('#impPop'))$('#impPop'
 let tapT=null;
 $('#show').addEventListener('click',()=>{
   if(tapT){clearTimeout(tapT);tapT=null;$('#show').classList.remove('on');barra();return;} /* 2 toques: fecha */
-  tapT=setTimeout(()=>{tapT=null;showStep=showStep?0:1;const r=cryptNum(cfg.name);$('#showCap').textContent=showStep&&r?group(r.num):'';layoutShow();},260);});
+  tapT=setTimeout(()=>{tapT=null;showStep=showStep?0:1;const r=cryptNum(cfg.name);$('#showCap').textContent=showStep&&r&&!ehDob()?group(r.num):'';layoutShow();},260);});
 addEventListener('resize',()=>{if($('#show').classList.contains('on'))layoutShow();});
 $('#sDone').addEventListener('click',closeSettings);
 

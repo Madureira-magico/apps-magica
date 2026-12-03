@@ -8,6 +8,7 @@ html = ler('app.html')
 for peca in ('tela-inicio.css', 'tela-bloqueio.css', 'tela-inicio.js', 'tela-bloqueio.js', 'barra-falsa.js'):
     html = html.replace('/*PECA:' + peca + '*/', ler(peca, telas))
 html = html.replace('/*CRYPTEXT*/', ler('cryptext.css'))
+html = html.replace('/*DOBRADO*/', ler('dobrado.css'))
 html = html.replace('/*FINAL_A*/', ler('final_a.txt').strip())
 assert '/*PECA:' not in html
 saida = os.path.join(aqui, '..', 'www', 'index.html')
