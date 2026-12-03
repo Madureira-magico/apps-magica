@@ -143,7 +143,7 @@ footer .lg svg{width:19px;height:19px}
   Política de privacidade · Sobre · Termos de uso
 </footer>
 
-<script src="texto-padrao.js?v=2.2"></script>
+<script src="texto-padrao.js?v=2.3"></script>
 <script>
 (function(){
 'use strict';
@@ -156,7 +156,7 @@ const CODIGO = (qs.get('c') || localStorage.getItem('wk_c') || 'rm').toLowerCase
 if (qs.get('c')) localStorage.setItem('wk_c', CODIGO);
 const CANAL = 'relogio:wikipeido-' + CODIGO;   // a chave do Ably só aceita canais "relogio:..."
 const MINUTOS_PADRAO = 5;
-const VERSAO = '2.2';
+const VERSAO = '2.3';
 /* artigo que abre quando o mágico toca em qualquer botão da página inicial (modo ligado) */
 const DEMO = qs.get('a') || localStorage.getItem('wk_a') || 'Orlando';
 if (qs.get('a')) localStorage.setItem('wk_a', qs.get('a'));
@@ -393,7 +393,7 @@ $('#bMenu').onclick = () => {
 };
 
 /* é a vez do espectador? (o mágico já fez a 1ª busca) */
-const vezDoEspectador = () => magico() && est.buscas >= 1;
+const vezDoEspectador = () => magico();   // com a mágica ligada, toda busca digitada já vai para o celular do mágico
 
 let tSug = 0, ultimoEnvio = '', tTecla = 0;
 campo.addEventListener('input', () => {
@@ -439,15 +439,11 @@ async function buscar(titulo, digitado, exato){
   }
   carregando();
   const t = exato ? titulo : await resolverTitulo(titulo);
-  if (est.buscas === 0){              // 1ª busca = do mágico: artigo inteiro verdadeiro
-    est.buscas = 1; gravarEstado(est);
-    enviar('magico', { txt: digitado, titulo: t });
-    irPara(t);
-  } else {                            // espectador: começo verdadeiro + texto pronto
-    est.buscas++; est.inicio = Date.now(); gravarEstado(est);   // os minutos contam a partir da busca dele
-    enviar('busca', { txt: digitado, titulo: t, n: est.tent || 1 });
-    irPara(t, 'p');
-  }
+  // toda busca digitada é do espectador (vai para o celular do mágico + começo verdadeiro com texto pronto),
+  // mesmo que ele tenha pulado a demonstração do Orlando. A demonstração do Orlando é feita tocando num botão da página inicial.
+  est.buscas++; est.inicio = Date.now(); gravarEstado(est);   // os minutos contam a partir da busca dele
+  enviar('busca', { txt: digitado, titulo: t, n: est.tent || 1 });
+  irPara(t, 'p');
 }
 
 /* =================== artigo inteiro (verdadeiro) =================== */
