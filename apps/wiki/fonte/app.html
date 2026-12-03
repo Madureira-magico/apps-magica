@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Wiki</title>
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{height:100%;overflow:hidden;background:#000;font-family:-apple-system,system-ui,Roboto,sans-serif;touch-action:none}
+.tela{position:fixed;inset:0}
+#inicio{background:#000;z-index:20}
+/*PECA:tela-inicio.css*/
+
+/* bolinha vermelha (conectado) no canto do Instagram */
+#bol{position:fixed;z-index:40;background:#ff3b30;color:#fff;border-radius:50%;display:none;align-items:center;justify-content:center;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+#bol.on{display:flex}
+/* área invisível sobre o Instagram (segurar = pop-up; 2 toques = virar verdadeira) */
+#hit{position:fixed;z-index:39}
+/* pop-up com a palavra final */
+#pop{position:fixed;z-index:60;background:#fff;color:#111;border-radius:16px;padding:14px 20px;font-size:21px;font-weight:600;box-shadow:0 8px 30px rgba(0,0,0,.4);display:none;max-width:86vw;text-align:center;word-break:break-word;line-height:1.3}
+#pop.on{display:block}
+#pop small{display:block;color:#888;font-size:13px;font-weight:400;margin-top:2px}
+
+/* ---------- menu ---------- */
+#menu{position:fixed;inset:0;z-index:80;background:#0b0b0d;color:#fff;display:none;overflow:auto;padding:calc(env(safe-area-inset-top) + 24px) 16px 40px}
+#menu.on{display:block}
+#menu h1{font-size:24px;margin-bottom:2px}
+#menu .v{color:#8a8a93;font-size:13px;margin-bottom:20px}
+.sec{font-size:12px;color:#8ab4ff;text-transform:uppercase;letter-spacing:1px;margin:0 6px 8px;font-weight:600}
+.cx{background:#1c1c21;border-radius:16px;margin-bottom:18px;overflow:hidden}
+.lin{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-top:1px solid #2a2a30;gap:12px}
+.lin:first-child{border-top:0}
+.lin .t{font-size:16px}.lin .t small{display:block;color:#8a8a93;font-size:12px;margin-top:2px}
+.lin input[type=text]{background:#2b2b31;border:0;border-radius:9px;color:#fff;font-size:16px;padding:9px 12px;width:150px;text-align:right}
+.seg{display:flex;gap:6px}
+.seg button{background:#2b2b31;border:0;color:#fff;border-radius:9px;padding:9px 13px;font-size:15px}
+.seg button.on{background:#2a62c9}
+.ch{width:48px;height:29px;border-radius:15px;background:#3a3a42;position:relative;flex:none}
+.ch::after{content:'';position:absolute;top:3px;left:3px;width:23px;height:23px;border-radius:50%;background:#fff;transition:left .15s}
+.ch.on{background:#34c759}.ch.on::after{left:22px}
+.bt{display:block;width:100%;text-align:left;background:none;border:0;color:#fff;font-size:16px;padding:14px 16px;border-top:1px solid #2a2a30}
+.bt:first-child{border-top:0}.bt.red{color:#ff6b6b}
+.ok{background:#2a62c9;border:0;color:#fff;font-size:17px;font-weight:600;width:100%;height:50px;border-radius:14px;margin-top:4px}
+#comoPop{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:24px}
+#comoPop.on{display:flex}
+#comoBox{background:#1c1c21;border-radius:16px;padding:20px;max-width:420px;font-size:15px;line-height:1.55;color:#ddd}
+#comoBox h3{color:#fff;margin-bottom:10px}
+#comoBox button{margin-top:16px;background:#2a62c9;border:0;color:#fff;border-radius:10px;height:44px;width:100%;font-size:16px;font-weight:600}
+</style>
+</head>
+<body>
+
+<div id="inicio" class="tela"></div>
+
+<div id="bol">1</div>
+<div id="hit"></div>
+<div id="pop"></div>
+
+<div id="menu">
+  <h1>Wiki</h1><div class="v" id="ver">versão 1.0</div>
+
+  <div class="sec">Geral</div>
+  <div class="cx">
+    <button class="bt" id="bPapel">Papel de parede</button>
+    <button class="bt" id="bPapelVolta">Voltar ao papel original</button>
+    <button class="bt" id="bComo">Como usar</button>
+  </div>
+
+  <div class="sec">Mágica</div>
+  <div class="cx">
+    <div class="lin"><div class="t">Código<small>liga ao site (ex.: ?c=madu)</small></div><input type="text" id="cod" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+    <div class="lin"><div class="t">Artigo do mágico<small>abre ao tocar num botão</small></div><input type="text" id="demo" autocapitalize="words"></div>
+    <div class="lin"><div class="t">Endereço da barra falsa<small>Android (ex.: caloi.org)</small></div><input type="text" id="end" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+    <div class="lin"><div class="t">Virar verdadeira em</div><div class="seg" id="segMin"><button data-v="5">5 min</button><button data-v="10">10 min</button><button data-v="15">15 min</button></div></div>
+    <div class="lin"><div class="t">Vibração ao receber</div><div class="ch" id="vib"></div></div>
+  </div>
+
+  <input type="file" id="arq" accept="image/*" style="display:none">
+  <button class="ok" id="bOk">OK</button>
+</div>
+
+<div id="comoPop"><div id="comoBox">
+  <h3>Como usar</h3>
+  2 toques no logo do site ligam a mágica. A bolinha <b>1</b> no Instagram mostra que conectou. Embaixo do Instagram aparece, ao vivo, o que a pessoa digita. Segure o Instagram para ver a palavra final inteira. Dois toques no Instagram mandam o site virar a Wikipédia verdadeira.
+  <button id="comoX">Entendi</button>
+</div></div>
+
+<script>
+/*PECA:tela-inicio.js*/
+</script>
+
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+const NAT=!!window.__NATIVE_APP__;
+const ABLY_KEY='-WkBxA.FUModg:DGe6U1wyeEuOu4_3iuubjnS144Ol3ojOlTb9mmqgmv0';
+const PALCO=1184/2576;
+/* posição do Instagram e do Ajustes na tela do Mosaico (frações do print) */
+const INSTA={cx:.6153,cy:.5970}, AJUSTES={x:.1546,y:.1390};
+
+/* ---------- ajustes guardados ---------- */
+const G=(k,p)=>{try{const v=localStorage.getItem('wk_'+k);return v===null?p:JSON.parse(v);}catch(_){return p;}};
+const S=(k,v)=>{try{localStorage.setItem('wk_'+k,JSON.stringify(v));}catch(_){}};
+let cfg={cod:G('cod','madu'),demo:G('demo','Orlando'),end:G('end',''),min:G('min',5),vib:G('vib',true),papel:G('papel','')};
+
+/* ---------- vibração ---------- */
+function vibrar(forte){ if(!cfg.vib)return; if(NAT){try{webkit.messageHandlers.wiki.postMessage({cmd:'vibrar',forte:!!forte});}catch(_){}} else {try{navigator.vibrate(forte?[30,80,30]:30);}catch(_){}} }
+
+/* ---------- estado da mágica (começa zerado a cada abertura) ---------- */
+let viva='';        /* o que a pessoa está digitando (ao vivo), embaixo do Instagram */
+let final='';       /* a palavra final completa (para o pop-up) */
+let conectado=false;
+
+/* ---------- tela do Mosaico (peça pronta) ---------- */
+const ti=window.ti=criarTelaInicio({
+  raiz:$('#inicio'), ini:'ini/', nativo:null,
+  rotulos:[{texto:()=>viva||'Instagram', cx:INSTA.cx, topo:.6471, larg:.1588}],
+  icones:[{x:AJUSTES.x,y:AJUSTES.y,acao:()=>abrirMenu()}]
+});
+function redesenhar(){ ti.desenhar(); posicionar(); }
+ti.papel(cfg.papel||null);
+addEventListener('resize',()=>{ti.desenhar();posicionar();});
+addEventListener('orientationchange',()=>setTimeout(()=>{ti.desenhar();posicionar();},200));
+
+/* ---------- posição da bolinha e da área do Instagram ---------- */
+function palco(){ const W=innerWidth,H=innerHeight; let w=W,h=W/PALCO; if(h<H){h=H;w=H*PALCO;} return {x:(W-w)/2,y:(H-h)/2,w,h}; }
+function posicionar(){
+  const p=palco(), s=.1588*p.w;
+  const ix=p.x+INSTA.cx*p.w, iy=p.y+INSTA.cy*p.h;
+  const hit=$('#hit'); hit.style.left=(ix-s/2)+'px'; hit.style.top=(iy-s/2)+'px'; hit.style.width=s+'px'; hit.style.height=s+'px';
+  const bol=$('#bol'), d=Math.max(20,s*0.4);
+  bol.style.width=d+'px'; bol.style.height=d+'px'; bol.style.fontSize=(d*0.62)+'px';
+  bol.style.left=(ix+s*0.30)+'px'; bol.style.top=(iy-s/2-d*0.18)+'px';
+}
+function badge(on){ $('#bol').classList.toggle('on',!!on); }
+
+/* ---------- conexão ao vivo (Ably), pega os últimos 2 minutos ---------- */
+let ably=null,ch=null,carregando=null;
+function carregarAbly(){ if(window.AblyPubSub||window.Ably)return Promise.resolve();
+  if(carregando)return carregando;
+  carregando=new Promise((ok,er)=>{const s=document.createElement('script');s.src='ably.min.js';s.onload=ok;s.onerror=er;document.head.appendChild(s);});
+  return carregando; }
+async function conectar(){
+  await carregarAbly();
+  try{ if(ably)ably.close(); }catch(_){}
+  const L=window.AblyPubSub||window.Ably;
+  ably=L.createClient?L.createClient({key:ABLY_KEY,clientId:'wiki',echoMessages:false}):new L.Realtime({key:ABLY_KEY,clientId:'wiki',echoMessages:false});
+  ch=ably.channels.get('relogio:wikipeido-'+(cfg.cod||'madu'),{params:{rewind:'2m'}});
+  const recente=m=>!m.timestamp||Date.now()-m.timestamp<20000;
+  ch.subscribe('ligou',m=>{ conectado=true; viva=''; final=''; badge(true); redesenhar(); if(recente(m)){vibrar(false);mandarConfig();} });
+  ch.subscribe('tecla',m=>{ const t=(m.data&&m.data.txt)||''; viva=t; conectado=true; badge(true); redesenhar(); });
+  ch.subscribe('busca',m=>{ const d=m.data||{}; final=d.titulo||d.txt||final; viva=d.txt||viva; conectado=true; badge(true); redesenhar(); if(recente(m))vibrar(true); });
+  ch.subscribe('pergunta',()=>{ try{ch.publish('ligado',{});}catch(_){} });
+}
+function mandarConfig(){ if(ch)ch.publish('config',{minutos:+cfg.min||5,demo:cfg.demo||'Orlando',endereco:cfg.end||''}).catch(()=>{}); }
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&ably&&ably.connection&&ably.connection.state!=='connected'){try{ably.connect();}catch(_){}}});
+
+/* ---------- Instagram: segurar = pop-up; 2 toques = virar verdadeira ---------- */
+const hit=$('#hit'); let hold=0,hx=0,hy=0,toque=0,inicio=0,segurou=false;
+function mostrarPop(){ segurou=true; const p=$('#pop'); const txt=final||viva;
+  p.innerHTML=txt?(txt+(viva&&viva!==txt?'<small>digitando: '+esc(viva)+'</small>':'')):'<span style="color:#999">nada ainda</span>';
+  p.classList.add('on'); const r=hit.getBoundingClientRect(), pr=p.getBoundingClientRect();
+  let left=r.left+r.width/2-pr.width/2; left=Math.max(10,Math.min(innerWidth-pr.width-10,left));
+  p.style.left=left+'px'; p.style.top=Math.max(40,r.top-pr.height-12)+'px'; vibrar(false); }
+function esconderPop(){ $('#pop').classList.remove('on'); }
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+hit.addEventListener('pointerdown',e=>{ e.stopPropagation(); hx=e.clientX;hy=e.clientY; inicio=Date.now(); segurou=false; clearTimeout(hold); hold=setTimeout(mostrarPop,550); });
+hit.addEventListener('pointermove',e=>{ if(Math.hypot(e.clientX-hx,e.clientY-hy)>14)clearTimeout(hold); });
+hit.addEventListener('pointerup',e=>{ e.stopPropagation(); clearTimeout(hold);
+  if($('#pop').classList.contains('on')){esconderPop();return;}
+  if(segurou)return;
+  const agora=Date.now();
+  if(agora-inicio>400)return;           /* foi um "segurar", não toque */
+  if(agora-toque<400){ toque=0; if(ch)ch.publish('voltar',{}).catch(()=>{}); vibrar(false); } else toque=agora;
+});
+hit.addEventListener('pointercancel',()=>{clearTimeout(hold);esconderPop();});
+
+/* ---------- menu ---------- */
+function abrirMenu(){
+  $('#cod').value=cfg.cod; $('#demo').value=cfg.demo; $('#end').value=cfg.end;
+  document.querySelectorAll('#segMin button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+cfg.min));
+  $('#vib').classList.toggle('on',!!cfg.vib);
+  $('#menu').classList.add('on'); $('#menu').scrollTop=0;
+}
+function fecharMenu(){
+  const antes=cfg.cod;
+  cfg.cod=($('#cod').value.trim().toLowerCase()||'madu'); cfg.demo=$('#demo').value.trim()||'Orlando'; cfg.end=$('#end').value.trim();
+  ['cod','demo','end','min','vib','papel'].forEach(k=>S(k,cfg[k]));
+  $('#menu').classList.remove('on');
+  if(cfg.cod!==antes){conectar().then(mandarConfig).catch(()=>{});} else mandarConfig();
+}
+$('#bOk').onclick=fecharMenu;
+$('#segMin').onclick=e=>{const b=e.target.closest('button');if(!b)return;cfg.min=+b.dataset.v;document.querySelectorAll('#segMin button').forEach(x=>x.classList.toggle('on',x===b));};
+$('#vib').onclick=()=>{cfg.vib=!cfg.vib;$('#vib').classList.toggle('on',cfg.vib);};
+$('#bComo').onclick=()=>$('#comoPop').classList.add('on');
+$('#comoX').onclick=()=>$('#comoPop').classList.remove('on');
+$('#bPapel').onclick=()=>$('#arq').click();
+$('#bPapelVolta').onclick=()=>{cfg.papel='';S('papel','');ti.papel(null);};
+$('#arq').onchange=()=>{const f=$('#arq').files[0];if(!f)return;const img=new Image(),u=URL.createObjectURL(f);
+  img.onload=()=>{const k=Math.min(1,1600/img.height),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);cfg.papel=c.toDataURL('image/jpeg',0.9);S('papel',cfg.papel);ti.papel(cfg.papel);URL.revokeObjectURL(u);};
+  img.src=u;};
+
+/* ---------- começar ---------- */
+$('#ver').textContent='versão '+(window.VERSAO_APP||'1.0');
+posicionar();
+requestAnimationFrame(()=>{ti.desenhar();posicionar();ti.acordarVidros();});
+conectar().catch(()=>{});
+})();
+</script>
+</body>
+</html>
