@@ -40,7 +40,12 @@ struct Rede { uint8_t ssid[32]; uint8_t tam; uint8_t mac[6]; };
 Rede redes[MAX_REDES];
 int nRedes = 0;
 uint16_t seqNum = 0;
-unsigned long ultimoEnvio = 0;
+// envio das redes: uma de cada vez, espaçadas (a fila do rádio é pequena; mandar tudo grudado faz a placa descartar)
+int proxEnvio = 0;              // próxima rede da fila a anunciar
+unsigned long proxEnvioUs = 0;  // quando mandar o próximo anúncio
+uint8_t tentativas = 0;         // tentativas do anúncio atual (fila cheia: espera e tenta de novo, como o ESP32 Marauder)
+uint32_t envOk = 0, envFalha = 0, envOkSeg = 0, envFalhaSeg = 0;
+unsigned long envJanela = 0;
 unsigned long inicioTx = 0;
 
 // ---------- montar as redes ----------
@@ -119,7 +124,7 @@ void montarRedes() {
 }
 
 // ---------- quadro de anúncio (beacon) de uma rede com senha WPA2 ----------
-void enviarRede(const Rede& r) {
+esp_err_t enviarRede(const Rede& r) {
   uint8_t q[128];
   int i = 0;
   q[i++] = 0x80; q[i++] = 0x00;                       // tipo: beacon
@@ -139,7 +144,7 @@ void enviarRede(const Rede& r) {
   const uint8_t rsn[] = {0x30, 0x14, 0x01, 0x00, 0x00, 0x0F, 0xAC, 0x04, 0x01, 0x00, 0x00, 0x0F, 0xAC, 0x04,
                          0x01, 0x00, 0x00, 0x0F, 0xAC, 0x02, 0x0C, 0x00};   // WPA2 (aparece o cadeado)
   memcpy(q + i, rsn, sizeof(rsn)); i += sizeof(rsn);
-  esp_wifi_80211_tx(WIFI_IF_AP, q, i, true);
+  return esp_wifi_80211_tx(WIFI_IF_AP, q, i, true);
 }
 
 // ---------- guardar ajustes ----------
@@ -189,6 +194,7 @@ String statusJson() {
   j += ",\"interval\":" + String(intervalo) + ",\"limit\":" + String(limite) + ",\"created\":" + String(criadas) + ",\"start\":" + String(inicio);
   j += ",\"power\":" + String(potencia);
   j += ",\"clients\":" + String(WiFi.softAPgetStationNum());
+  j += ",\"tx_per_sec\":" + String(envOkSeg) + ",\"tx_fail_per_sec\":" + String(envFalhaSeg);
   j += ",\"battery_present\":false,\"uptime\":" + String(millis() / 1000) + "}";
   return j;
 }
@@ -241,7 +247,7 @@ e.addEventListener('input',()=>{mexido[id]=1;$('sv').textContent='Salvando…';c
 e.addEventListener('change',()=>{clearTimeout(tmr[id]);mexido[id]=1;guardar(id)});}
 function por(id,v){if(document.activeElement!==$(id)&&!mexido[id])$(id).value=v}
 async function ver(){try{const d=await(await fetch('/api/status',{cache:'no-store'})).json();
-$('st').innerHTML='No ar: <b></b><br>'+(d.transmitting?'🟢 Transmitindo · '+d.networks_on_air+' no ar · já surgiram '+d.created:'⚪️ Parado')+'<br>Celulares conectados: '+d.clients+'<br>Versão '+d.version;
+$('st').innerHTML='No ar: <b></b><br>'+(d.transmitting?'🟢 Transmitindo · '+d.networks_on_air+' no ar · já surgiram '+d.created:'⚪️ Parado')+'<br>Anúncios: '+(d.tx_per_sec||0)+' por segundo · falhas: '+(d.tx_fail_per_sec||0)+'<br>Celulares conectados: '+d.clients+'<br>Versão '+d.version;
 $('st').querySelector('b').textContent=d.word||'—';por('q',d.count);por('p',d.power);por('iv',d.interval/1000);por('li',d.limit);por('ini',d.start)}catch(e){$('st').textContent='Sem resposta'}}
 ver();setInterval(ver,3000);
 </script></body></html>)HTML";
@@ -374,10 +380,27 @@ void loop() {
     unsigned long agora = millis();
     // enquanto estiver transmitindo, vai surgindo rede nova (o celular guarda as que já viu, e a lista cresce)
     if (intervalo > 0 && (limite == 0 || criadas < (uint32_t)limite) && agora - ultimaNova >= (unsigned long)intervalo) adicionarRede();
-    if (agora - ultimoEnvio >= 100) {          // cada rede é anunciada 10 vezes por segundo
-      ultimoEnvio = agora;
-      for (int k = 0; k < nRedes; k++) { enviarRede(redes[k]); delayMicroseconds(300); }
+    // cada rede é anunciada até 20 vezes por segundo, no total no máximo 400 anúncios por segundo
+    // (a placa aguenta uns 900; o resto fica livre para a CLARO_WIFI e para quem está conectado)
+    unsigned long us = micros();
+    if ((long)(us - proxEnvioUs) >= 0) {
+      if (proxEnvio >= nRedes) proxEnvio = 0;
+      esp_err_t r = enviarRede(redes[proxEnvio]);
+      unsigned long passo = max(2500UL, 1000000UL / (unsigned long)(nRedes * 20));
+      if (r == ESP_OK) {
+        envOk++; tentativas = 0; proxEnvio++;
+        proxEnvioUs = us + passo;
+      } else if (++tentativas < 3) {
+        proxEnvioUs = us + 4000;              // fila cheia: espera 4 ms e manda o mesmo de novo
+      } else {
+        envFalha++; tentativas = 0; proxEnvio++;
+        proxEnvioUs = us + passo;
+      }
     }
+  }
+  if (millis() - envJanela >= 1000) {         // contador para a página de controle
+    envJanela = millis();
+    envOkSeg = envOk; envFalhaSeg = envFalha; envOk = 0; envFalha = 0;
   }
   delay(1);
 }
