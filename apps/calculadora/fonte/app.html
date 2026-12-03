@@ -415,7 +415,7 @@ input[type=file]{display:none}
 const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
 const isStandalone=window.navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
 if(isStandalone)document.documentElement.classList.add('sa');
-const VER='Versão 1.7';
+const VER='Versão 1.8';
 const NAT=!!window.__NATIVE_APP__; /* dentro do app de iPhone (apps magicas) */
 function natMsg(n,v){try{webkit.messageHandlers[n].postMessage(v);}catch(_){}}
 function natCalc(cmd,args){try{return webkit.messageHandlers.calc.postMessage(Object.assign({cmd:cmd},args||{}));}catch(_){return Promise.reject();}}
