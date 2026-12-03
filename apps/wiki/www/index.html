@@ -38,6 +38,9 @@ html,body{height:100%;overflow:hidden;background:#000;font-family:-apple-system,
 #pop{position:fixed;z-index:60;background:#fff;color:#111;border-radius:16px;padding:14px 20px;font-size:21px;font-weight:600;box-shadow:0 8px 30px rgba(0,0,0,.4);display:none;max-width:86vw;text-align:center;word-break:break-word;line-height:1.3}
 #pop.on{display:block}
 #pop small{display:block;color:#888;font-size:13px;font-weight:400;margin-top:2px}
+#pop .pd{font-size:23px;font-weight:700}
+#pop .pl{display:block;font-size:14px;font-weight:400;color:#555;margin-top:6px}
+#pop .pl b{color:#111;font-weight:600}
 
 /* ---------- menu ---------- */
 #menu{position:fixed;inset:0;z-index:80;background:#0b0b0d;color:#fff;display:none;overflow:auto;padding:calc(env(safe-area-inset-top) + 24px) 16px 40px}
@@ -75,7 +78,7 @@ html,body{height:100%;overflow:hidden;background:#000;font-family:-apple-system,
 <div id="pop"></div>
 
 <div id="menu">
-  <h1>Wiki</h1><div class="v" id="ver">versão 1.0</div>
+  <h1>Wiki</h1><div class="v" id="ver">versão 1.3</div>
 
   <div class="sec">Geral</div>
   <div class="cx">
@@ -93,13 +96,19 @@ html,body{height:100%;overflow:hidden;background:#000;font-family:-apple-system,
     <div class="lin"><div class="t">Vibração ao receber</div><div class="ch" id="vib"></div></div>
   </div>
 
+  <div class="sec">Pop-up (segurar o Instagram)</div>
+  <div class="cx">
+    <div class="lin"><div class="t">Mostrar resultado<small>para onde a pesquisa levou (ex.: Países Baixos)</small></div><div class="ch" id="pRes"></div></div>
+    <div class="lin"><div class="t">Mostrar tentativas<small>o que escreveu antes, inclusive apagado</small></div><div class="ch" id="pTen"></div></div>
+  </div>
+
   <input type="file" id="arq" accept="image/*" style="display:none">
   <button class="ok" id="bOk">OK</button>
 </div>
 
 <div id="comoPop"><div id="comoBox">
   <h3>Como usar</h3>
-  2 toques no logo do site ligam a mágica. A bolinha <b>1</b> no Instagram mostra que conectou. Embaixo do Instagram aparece, ao vivo, o que a pessoa digita. Segure o Instagram para ver a palavra final inteira. Dois toques no Instagram mandam o site virar a Wikipédia verdadeira.
+  2 toques no logo do site ligam a mágica. A bolinha <b>1</b> no Instagram mostra que conectou. Embaixo do Instagram aparece, ao vivo, o que a pessoa digita. Segure o Instagram para ver o pop-up: em cima, grande, o que a pessoa pesquisou; embaixo, se ligados no menu, para onde a pesquisa levou (ex.: Holanda → Países Baixos) e as tentativas anteriores, inclusive apagadas. Com os dois desligados, segurar não abre nada. Dois toques no Instagram mandam o site virar a Wikipédia verdadeira.
   <button id="comoX">Entendi</button>
 </div></div>
 
@@ -267,14 +276,17 @@ const maiusc=t=>t?t.charAt(0).toUpperCase()+t.slice(1):t;
 /* ---------- ajustes guardados ---------- */
 const G=(k,p)=>{try{const v=localStorage.getItem('wk_'+k);return v===null?p:JSON.parse(v);}catch(_){return p;}};
 const S=(k,v)=>{try{localStorage.setItem('wk_'+k,JSON.stringify(v));}catch(_){}};
-let cfg={cod:G('cod','madu'),demo:G('demo','Orlando'),end:G('end',''),min:G('min',5),vib:G('vib',true),papel:G('papel','')};
+let cfg={cod:G('cod','madu'),demo:G('demo','Orlando'),end:G('end',''),min:G('min',5),vib:G('vib',true),papel:G('papel',''),pres:G('pres',true),pten:G('pten',true)};
 
 /* ---------- vibração ---------- */
 function vibrar(forte){ if(!cfg.vib)return; if(NAT){try{webkit.messageHandlers.wiki.postMessage({cmd:'vibrar',forte:!!forte});}catch(_){}} else {try{navigator.vibrate(forte?[30,80,30]:30);}catch(_){}} }
 
 /* ---------- estado da mágica (começa zerado a cada abertura) ---------- */
 let viva='';        /* o que a pessoa está digitando (ao vivo), embaixo do Instagram */
-let final='';       /* a palavra final completa (para o pop-up) */
+let final='';       /* para onde a pesquisa levou (título da Wikipédia que o site abriu) */
+let digitado='';    /* o que a pessoa digitou quando apertou a lupa */
+let tentativas=[];  /* o que ela escreveu antes, inclusive apagado (em ordem) */
+let ultimaTecla='', crescendo=false, ultimoN=0;
 let conectado=false;
 
 /* ---------- tela do Mosaico (peça pronta) ---------- */
@@ -312,18 +324,41 @@ async function conectar(){
   ably=L.createClient?L.createClient({key:ABLY_KEY,clientId:'wiki',echoMessages:false}):new L.Realtime({key:ABLY_KEY,clientId:'wiki',echoMessages:false});
   ch=ably.channels.get('relogio:wikipeido-'+(cfg.cod||'madu'),{params:{rewind:'2m'}});
   const recente=m=>!m.timestamp||Date.now()-m.timestamp<20000;
-  ch.subscribe('ligou',m=>{ conectado=true; viva=''; final=''; badge(true); redesenhar(); if(recente(m)){vibrar(false);mandarConfig();} });
-  ch.subscribe('tecla',m=>{ const t=(m.data&&m.data.txt)||''; viva=t; conectado=true; badge(true); redesenhar(); });
-  ch.subscribe('busca',m=>{ const d=m.data||{}; final=d.titulo||d.txt||final; viva=d.txt||viva; conectado=true; badge(true); redesenhar(); if(recente(m))vibrar(true); });
+  ch.subscribe('ligou',m=>{ conectado=true; viva=''; final=''; zerarTentativas(); badge(true); redesenhar(); if(recente(m)){vibrar(false);mandarConfig();} });
+  ch.subscribe('tecla',m=>{ const d=m.data||{}, t=d.txt||''; anotarTecla(t,d.n); viva=t; conectado=true; badge(true); redesenhar(); });
+  ch.subscribe('busca',m=>{ const d=m.data||{}; anotarBusca(d.txt||''); final=d.titulo||d.txt||final; viva=d.txt||viva; conectado=true; badge(true); redesenhar(); if(recente(m))vibrar(true); });
   ch.subscribe('pergunta',()=>{ try{ch.publish('ligado',{});}catch(_){} });
 }
 function mandarConfig(){ if(ch)ch.publish('config',{minutos:+cfg.min||5,demo:cfg.demo||'Orlando',endereco:cfg.end||''}).catch(()=>{}); }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&ably&&ably.connection&&ably.connection.state!=='connected'){try{ably.connect();}catch(_){}}});
 
+/* ---------- tentativas (o que a pessoa escreveu antes, inclusive apagado) ---------- */
+const igual=(a,b)=>String(a||'').trim().toLowerCase()===String(b||'').trim().toLowerCase();
+function zerarTentativas(){ tentativas=[]; digitado=''; ultimaTecla=''; crescendo=false; ultimoN=0; }
+function guardar(t){ t=String(t||'').trim(); if(t.length<2)return; if(tentativas.some(x=>igual(x,t)))return; tentativas.push(t); }
+/* cada vez que o texto para de crescer e começa a ser apagado, o que estava escrito vira uma tentativa */
+function anotarTecla(t,n){
+  if(n&&ultimoN&&n!==ultimoN&&crescendo) guardar(ultimaTecla);           /* começou outra palavra */
+  if(t.length<ultimaTecla.length){ if(crescendo) guardar(ultimaTecla); crescendo=false; }
+  else if(t.length>ultimaTecla.length) crescendo=true;
+  else if(!igual(t,ultimaTecla)&&crescendo) guardar(ultimaTecla);
+  ultimaTecla=t; if(n)ultimoN=n;
+}
+function anotarBusca(t){ if(digitado&&!igual(digitado,t)) guardar(digitado); digitado=t; ultimaTecla=t; crescendo=false; }
+function popLigado(){ return !!(cfg.pres||cfg.pten); }
+
 /* ---------- Instagram: segurar = pop-up; 2 toques = virar verdadeira ---------- */
 const hit=$('#hit'); let hold=0,hx=0,hy=0,toque=0,inicio=0,segurou=false;
-function mostrarPop(){ segurou=true; const p=$('#pop'); const txt=final||viva;
-  p.innerHTML=txt?(txt+(viva&&viva!==txt?'<small>digitando: '+esc(viva)+'</small>':'')):'<span style="color:#999">nada ainda</span>';
+function mostrarPop(){ if(!popLigado())return; segurou=true; const p=$('#pop');
+  const grande=digitado||viva; let h='';
+  if(!grande&&!tentativas.length){ h='<span style="color:#999">nada ainda</span>'; }
+  else {
+    h='<span class="pd">'+esc(maiusc(grande)||'…')+'</span>';
+    if(!digitado&&viva) h+='<small>ainda digitando</small>';
+    if(cfg.pres&&digitado&&final&&!igual(final,digitado)) h+='<span class="pl">Na Wikipédia: <b>'+esc(final)+'</b></span>';
+    if(cfg.pten){ const ts=tentativas.filter(x=>!igual(x,grande)); if(ts.length) h+='<span class="pl">Tentou antes: <b>'+ts.map(x=>esc(maiusc(x))).join(', ')+'</b></span>'; }
+  }
+  p.innerHTML=h;
   p.classList.add('on'); const r=hit.getBoundingClientRect(), pr=p.getBoundingClientRect();
   let left=r.left+r.width/2-pr.width/2; left=Math.max(10,Math.min(innerWidth-pr.width-10,left));
   p.style.left=left+'px'; p.style.top=Math.max(40,r.top-pr.height-12)+'px'; vibrar(false); }
@@ -345,18 +380,21 @@ function abrirMenu(){
   $('#cod').value=cfg.cod; $('#demo').value=cfg.demo; $('#end').value=cfg.end;
   document.querySelectorAll('#segMin button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+cfg.min));
   $('#vib').classList.toggle('on',!!cfg.vib);
+  $('#pRes').classList.toggle('on',!!cfg.pres); $('#pTen').classList.toggle('on',!!cfg.pten);
   $('#menu').classList.add('on'); $('#menu').scrollTop=0;
 }
 function fecharMenu(){
   const antes=cfg.cod;
   cfg.cod=($('#cod').value.trim().toLowerCase()||'madu'); cfg.demo=$('#demo').value.trim()||'Orlando'; cfg.end=$('#end').value.trim();
-  ['cod','demo','end','min','vib','papel'].forEach(k=>S(k,cfg[k]));
+  ['cod','demo','end','min','vib','papel','pres','pten'].forEach(k=>S(k,cfg[k]));
   $('#menu').classList.remove('on');
   if(cfg.cod!==antes){conectar().then(mandarConfig).catch(()=>{});} else mandarConfig();
 }
 $('#bOk').onclick=fecharMenu;
 $('#segMin').onclick=e=>{const b=e.target.closest('button');if(!b)return;cfg.min=+b.dataset.v;document.querySelectorAll('#segMin button').forEach(x=>x.classList.toggle('on',x===b));};
 $('#vib').onclick=()=>{cfg.vib=!cfg.vib;$('#vib').classList.toggle('on',cfg.vib);};
+$('#pRes').onclick=()=>{cfg.pres=!cfg.pres;$('#pRes').classList.toggle('on',cfg.pres);};
+$('#pTen').onclick=()=>{cfg.pten=!cfg.pten;$('#pTen').classList.toggle('on',cfg.pten);};
 $('#bComo').onclick=()=>$('#comoPop').classList.add('on');
 $('#comoX').onclick=()=>$('#comoPop').classList.remove('on');
 $('#bPapel').onclick=()=>$('#arq').click();
@@ -367,7 +405,7 @@ $('#arq').onchange=()=>{const f=$('#arq').files[0];if(!f)return;const img=new Im
   img.src=u;};
 
 /* ---------- começar ---------- */
-$('#ver').textContent='versão '+(window.VERSAO_APP||'1.0');
+$('#ver').textContent='versão '+(window.VERSAO_APP||'1.3');
 posicionar();
 requestAnimationFrame(()=>{ti.desenhar();posicionar();ti.acordarVidros();});
 conectar().catch(()=>{});

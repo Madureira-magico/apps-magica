@@ -9,6 +9,9 @@ html = ler('app.html', aqui)
 for peca in ('tela-inicio.css', 'tela-inicio.js'):
     html = html.replace('/*PECA:' + peca + '*/', ler(peca, telas))
 assert '/*PECA:' not in html, 'faltou peça'
+import re
+versao = re.search(r'VERSAO="([^"]+)"', ler('app.conf', os.path.join(aqui, '..'))).group(1)
+html = html.replace('__VERSAO__', versao)
 www = os.path.join(aqui, '..', 'www')
 os.makedirs(os.path.join(www, 'ini'), exist_ok=True)
 open(os.path.join(www, 'index.html'), 'w', encoding='utf-8').write(html)
