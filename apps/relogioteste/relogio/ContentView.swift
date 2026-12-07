@@ -32,6 +32,7 @@ final class Conexao: ObservableObject {
             .init(name: "v", value: "1.2"),
             .init(name: "key", value: key),
             .init(name: "channels", value: canal),
+            .init(name: "clientId", value: "relogio"),   // cliente identificado (exigido pela chave)
             .init(name: "rewind", value: "1")
         ]
         var req = URLRequest(url: comp.url!)
