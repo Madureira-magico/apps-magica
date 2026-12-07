@@ -172,8 +172,11 @@ Y
   <key>stripSwiftSymbols</key><true/>
 </dict></plist>
 P
+  # apps com relógio embutido NÃO passam -sdk iphoneos (senão o alvo watchOS seria compilado como iPhone);
+  # o -destination já basta e cada alvo compila para a sua plataforma
+  if [ "$RELOGIO" = "1" ]; then SDKARG=""; else SDKARG="-sdk iphoneos"; fi
   ( cd "$T" && xcodegen generate \
-    && xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos \
+    && xcodebuild -project App.xcodeproj -scheme App -configuration Release $SDKARG \
          -destination 'generic/platform=iOS' -archivePath "$T/App.xcarchive" archive \
     && xcodebuild -exportArchive -archivePath "$T/App.xcarchive" \
          -exportOptionsPlist "$T/ExportOptions.plist" -exportPath "$T/saida" )
