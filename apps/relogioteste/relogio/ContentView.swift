@@ -13,6 +13,7 @@ final class Conexao: ObservableObject {
     private var task: Task<Void, Never>? = nil
     private var ultima = Date.distantPast      // quando entrou a última palavra
     private var ouviSite = Date.distantPast    // quando ouvi o site pela última vez
+    private var temVida = false                // o site manda "sinal de vida"? (só então uso o tempo p/ voltar ao verde)
 
     func iniciar() {
         guard task == nil else { return }
@@ -58,10 +59,11 @@ final class Conexao: ObservableObject {
         if obj["message"] != nil { return }   // evento de erro: ignora
         let nome = obj["name"] as? String ?? ""
         if nome == "relogio" { return }        // a nossa própria batida: ignora
-        if nome == "voltar" { siteOuvido = false; palavra = ""; return }
+        if nome == "voltar" { siteOuvido = false; palavra = ""; temVida = false; return }
         // qualquer mensagem do site = site ligado
         siteOuvido = true
         ouviSite = Date()
+        if nome == "vida" { temVida = true }   // este site manda sinal de vida
         var dentro: [String: Any]? = obj["data"] as? [String: Any]
         if dentro == nil, let s = obj["data"] as? String, let sd = s.data(using: .utf8) {
             dentro = (try? JSONSerialization.jsonObject(with: sd)) as? [String: Any]
@@ -73,9 +75,10 @@ final class Conexao: ObservableObject {
     private func lacoVigia() async {
         while !Task.isCancelled {
             try? await Task.sleep(nanoseconds: 2_000_000_000)
-            if siteOuvido && Date().timeIntervalSince(ouviSite) > 15 {
+            if temVida && siteOuvido && Date().timeIntervalSince(ouviSite) > 15 {
                 siteOuvido = false
                 palavra = ""
+                temVida = false
             }
             if !palavra.isEmpty && Date().timeIntervalSince(ultima) > 60 {
                 palavra = ""
