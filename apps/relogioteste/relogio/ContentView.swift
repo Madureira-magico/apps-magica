@@ -6,6 +6,7 @@ import UIKit
 final class Conexao: ObservableObject {
     @Published var palavra: String = ""
     @Published var conectado: Bool = false
+    @Published var estado: String = "iniciando"
 
     private let key = "-WkBxA.FUModg:DGe6U1wyeEuOu4_3iuubjnS144Ol3ojOlTb9mmqgmv0"
     private let canal = "relogio:wikipeido-pesquisa"   // código fixo: "pesquisa"
@@ -18,26 +19,31 @@ final class Conexao: ObservableObject {
 
     private func laco() async {
         while !Task.isCancelled {
-            do { try await conectarUmaVez() } catch { }
+            do { try await conectarUmaVez() }
+            catch { estado = "erro: \(error.localizedDescription)" }
             conectado = false
             try? await Task.sleep(nanoseconds: 2_000_000_000)   // reconecta em 2s
         }
     }
 
     private func conectarUmaVez() async throws {
+        estado = "conectando"
         var comp = URLComponents(string: "https://realtime.ably.io/sse")!
         comp.queryItems = [
             .init(name: "v", value: "1.2"),
             .init(name: "key", value: key),
             .init(name: "channels", value: canal),
-            .init(name: "rewind", value: "2m")
+            .init(name: "rewind", value: "1")
         ]
         var req = URLRequest(url: comp.url!)
         req.setValue("text/event-stream", forHTTPHeaderField: "Accept")
-        req.timeoutInterval = 3600
+        req.timeoutInterval = 70
         let (bytes, resp) = try await URLSession.shared.bytes(for: req)
-        if let http = resp as? HTTPURLResponse, http.statusCode == 200 {
-            conectado = true
+        let code = (resp as? HTTPURLResponse)?.statusCode ?? -1
+        if code == 200 {
+            conectado = true; estado = "OK 200"
+        } else {
+            estado = "HTTP \(code)"
         }
         for try await linha in bytes.lines {
             if linha.hasPrefix("data:") {
@@ -45,6 +51,7 @@ final class Conexao: ObservableObject {
                 processar(corpo)
             }
         }
+        estado = "fim do stream"
     }
 
     private func processar(_ json: String) {
@@ -77,69 +84,77 @@ struct ContentView: View {
         GeometryReader { geo in
             let w = geo.size.width
             let h = geo.size.height
-            let D = w                 // lado do mostrador = largura da tela
-            let cx = w / 2
-            let cy = h * 0.47         // centro do mostrador
-            let bandTop = cy + D * 0.5
+            let D = w * 0.966          // diâmetro do mostrador (igual proporção do oficial)
+            let cx = w * 0.5
+            let cy = h * 0.496         // centro vertical (igual ao oficial)
+            let discBottom = cy + D * 0.5
 
             ZStack {
                 Color.black
 
-                // mostrador (números, círculos, caixa de data vazia)
                 if let dial = carregar("dial") {
                     Image(uiImage: dial).resizable().scaledToFit()
                         .frame(width: D, height: D)
                         .position(x: cx, y: cy)
                 }
 
-                // data
                 dataView(D: D).position(x: cx, y: cy + D * 0.1335)
 
-                // ponteiros girando pela hora
-                TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                // ponteiros com varredura suave (30x por segundo)
+                TimelineView(.periodic(from: .now, by: 1.0 / 30.0)) { ctx in
                     let (ha, ma, sa) = angulos(ctx.date)
                     ZStack {
-                        ponteiro("ph", frac: 0.857, ang: ha, D: D)
-                        ponteiro("pm", frac: 0.667, ang: ma, D: D)
-                        ponteiro("ps", frac: 0.875, ang: sa, D: D)
+                        ponteiro("ph", ang: ha, D: D, cx: cx, cy: cy)
+                        ponteiro("pm", ang: ma, D: D, cx: cx, cy: cy)
+                        ponteiro("ps", ang: sa, D: D, cx: cx, cy: cy)
                     }
-                    .position(x: cx, y: cy)
                 }
 
-                // palavra do espectador (faixa de baixo, maiúsculas, ajusta sozinha)
+                // palavra do espectador (faixa de baixo, MAIÚSCULAS, ajusta sozinha)
                 Text(con.palavra.uppercased())
                     .font(.system(size: 60, weight: .bold, design: .rounded))
                     .foregroundColor(Color(white: 0.66))
-                    .minimumScaleFactor(0.15)
+                    .minimumScaleFactor(0.12)
                     .lineLimit(1)
-                    .frame(width: w * 0.82, height: max(8, h - bandTop - 6))
-                    .position(x: cx, y: (bandTop + h) / 2)
+                    .frame(width: w * 0.82, height: max(8, h - discBottom - 4))
+                    .position(x: cx, y: (discBottom + h) / 2)
 
                 // pontinho de status (verde = conectado / vermelho = não)
                 Circle()
                     .fill(con.conectado ? Color.green : Color.red)
-                    .frame(width: w * 0.045, height: w * 0.045)
-                    .position(x: cx, y: h * 0.045)
+                    .frame(width: w * 0.043, height: w * 0.043)
+                    .position(x: cx, y: h * 0.040)
+
+                // DIAGNÓSTICO TEMPORÁRIO (remover quando a conexão estiver ok)
+                Text(con.estado)
+                    .font(.system(size: w * 0.055, weight: .medium))
+                    .foregroundColor(Color(white: 0.5))
+                    .lineLimit(1).minimumScaleFactor(0.4)
+                    .frame(width: w * 0.9)
+                    .position(x: cx, y: h * 0.975)
             }
             .ignoresSafeArea()
         }
+        .ignoresSafeArea()
+        .persistentSystemOverlays(.hidden)   // tentativa segura de esconder overlays do sistema
         .onAppear { con.iniciar() }
     }
 
     func angulos(_ date: Date) -> (Double, Double, Double) {
-        let c = Calendar.current.dateComponents([.hour, .minute, .second], from: date)
-        let hh = Double(c.hour ?? 0).truncatingRemainder(dividingBy: 12)
-        let mm = Double(c.minute ?? 0)
-        let ss = Double(c.second ?? 0)
-        return ((hh + mm / 60) * 30, (mm + ss / 60) * 6, ss * 6)
+        let c = Calendar.current.dateComponents([.hour, .minute, .second, .nanosecond], from: date)
+        let s = Double(c.second ?? 0) + Double(c.nanosecond ?? 0) / 1_000_000_000
+        let m = Double(c.minute ?? 0) + s / 60
+        let hh = Double((c.hour ?? 0) % 12) + m / 60
+        return (hh * 30, m * 6, s * 6)
     }
 
     @ViewBuilder
-    func ponteiro(_ nome: String, frac: CGFloat, ang: Double, D: CGFloat) -> some View {
+    func ponteiro(_ nome: String, ang: Double, D: CGFloat, cx: CGFloat, cy: CGFloat) -> some View {
         if let u = carregar(nome) {
             Image(uiImage: u).resizable().scaledToFit()
-                .frame(width: D * frac, height: D * frac)
+                .frame(width: D, height: D)
                 .rotationEffect(.degrees(ang))
+                .position(x: cx, y: cy)
         }
     }
 
