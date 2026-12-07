@@ -19,7 +19,7 @@ perfil_instalado(){
 
 for conf in apps/*/app.conf; do
   ID="$(basename "$(dirname "$conf")")"
-  NOME=""; BUNDLE=""; VERSAO="1.0"; ESCONDER_INDICADOR=0; MANTER_ACESA=0; SEGUNDO_PLANO=0; DEITAR=0; ADIAR_BAIXO=0; REDE_LOCAL=0; PERFIL=""; HOTSPOT=0
+  NOME=""; BUNDLE=""; VERSAO="1.0"; ESCONDER_INDICADOR=0; MANTER_ACESA=0; SEGUNDO_PLANO=0; DEITAR=0; ADIAR_BAIXO=0; REDE_LOCAL=0; PERFIL=""; HOTSPOT=0; RELOGIO=0
   source "$conf"
   echo "::group::Montando $NOME ($BUNDLE)"
   T="$RAIZ/build/$ID"; rm -rf "$T"; mkdir -p "$T/App/Assets.xcassets/AppIcon.appiconset"
@@ -34,6 +34,18 @@ J
   cat > "$T/App/Assets.xcassets/AppIcon.appiconset/Contents.json" <<J
 {"images":[{"filename":"icone.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}
 J
+  # app de Apple Watch embutido (quando o app tem a pasta relogio/ e RELOGIO=1)
+  if [ "$RELOGIO" = "1" ]; then
+    mkdir -p "$T/Relogio/Assets.xcassets/AppIcon.appiconset"
+    cp apps/"$ID"/relogio/*.swift "$T/Relogio/"
+    cp "apps/$ID/icone.png" "$T/Relogio/Assets.xcassets/AppIcon.appiconset/icone.png"
+    cat > "$T/Relogio/Assets.xcassets/Contents.json" <<J
+{"info":{"author":"xcode","version":1}}
+J
+    cat > "$T/Relogio/Assets.xcassets/AppIcon.appiconset/Contents.json" <<J
+{"images":[{"filename":"icone.png","idiom":"universal","platform":"watchos","size":"1024x1024"}],"info":{"author":"xcode","version":1}}
+J
+  fi
   if [ "$ESCONDER_INDICADOR" = "1" ]; then IND=true; else IND=false; fi
   if [ "$MANTER_ACESA" = "1" ]; then ACESA=true; else ACESA=false; fi
   if [ "$ADIAR_BAIXO" = "1" ]; then ADIAR=true; else ADIAR=false; fi
@@ -54,6 +66,44 @@ J
     echo "::warning::$NOME: perfil \"$PERFIL\" ainda não está em perfis/ — montando com o perfil de todos (sem Hotspot)"
   fi
   if [ "$SEGUNDO_PLANO" = "1" ]; then FUNDO="        UIBackgroundModes: [audio, bluetooth-central]"; else FUNDO=""; fi
+  # app de Apple Watch embutido: dependência no app de iPhone + alvo watchOS + entrada no ExportOptions
+  DEP=""; WATCH=""; EXPORT_WATCH=""
+  if [ "$RELOGIO" = "1" ]; then
+    DEP="    dependencies:
+      - target: Relogio
+        embed: true"
+    WATCH="  Relogio:
+    type: application
+    platform: watchOS
+    sources:
+      - path: Relogio
+    info:
+      path: Relogio/Info.plist
+      properties:
+        CFBundleDisplayName: \"Relógio\"
+        CFBundleShortVersionString: \"$VERSAO\"
+        CFBundleVersion: \"$NUM\"
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: \"$BUNDLE\"
+        UILaunchScreen: {}
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: \"$BUNDLE.watchkitapp\"
+        PRODUCT_NAME: Relogio
+        TARGETED_DEVICE_FAMILY: \"4\"
+        WATCHOS_DEPLOYMENT_TARGET: \"10.0\"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_VERSION: \"5.0\"
+        CURRENT_PROJECT_VERSION: \"$NUM\"
+        MARKETING_VERSION: \"$VERSAO\"
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_STYLE: Manual
+        DEVELOPMENT_TEAM: 5S5LGDW32A
+        CODE_SIGN_IDENTITY: \"Apple Distribution\"
+        PROVISIONING_PROFILE_SPECIFIER: \"Apps Magica AdHoc\""
+    EXPORT_WATCH="<key>$BUNDLE.watchkitapp</key><string>Apps Magica AdHoc</string>"
+  fi
   cat > "$T/project.yml" <<Y
 name: App
 options:
@@ -64,6 +114,7 @@ targets:
     type: application
     platform: iOS
     scheme: {}
+$DEP
     sources:
       - path: App
       - path: www
@@ -106,6 +157,7 @@ $ENTS
         DEVELOPMENT_TEAM: 5S5LGDW32A
         CODE_SIGN_IDENTITY: "Apple Distribution"
         PROVISIONING_PROFILE_SPECIFIER: "$USAR_PERFIL"
+$WATCH
 Y
   cat > "$T/ExportOptions.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
@@ -115,7 +167,7 @@ Y
   <key>teamID</key><string>5S5LGDW32A</string>
   <key>signingStyle</key><string>manual</string>
   <key>signingCertificate</key><string>Apple Distribution</string>
-  <key>provisioningProfiles</key><dict><key>$BUNDLE</key><string>$USAR_PERFIL</string></dict>
+  <key>provisioningProfiles</key><dict><key>$BUNDLE</key><string>$USAR_PERFIL</string>$EXPORT_WATCH</dict>
   <key>compileBitcode</key><false/>
   <key>stripSwiftSymbols</key><true/>
 </dict></plist>
