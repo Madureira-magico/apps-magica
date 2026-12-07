@@ -156,7 +156,7 @@ const CODIGO = (qs.get('c') || localStorage.getItem('wk_c') || 'rm').toLowerCase
 if (qs.get('c')) localStorage.setItem('wk_c', CODIGO);
 const CANAL = 'relogio:wikipeido-' + CODIGO;   // a chave do Ably só aceita canais "relogio:..."
 const MINUTOS_PADRAO = 5;
-const VERSAO = '2.4';
+const VERSAO = '2.5';
 /* artigo que abre quando o mágico toca em qualquer botão da página inicial (modo ligado) */
 const DEMO = qs.get('a') || localStorage.getItem('wk_a') || 'Orlando';
 if (qs.get('a')) localStorage.setItem('wk_a', qs.get('a'));
@@ -422,7 +422,7 @@ async function sugestoes(v){
 }
 sug.addEventListener('click', e => {
   const li = e.target.closest('li'); if (!li) return;
-  if (li.dataset.t) buscar(li.dataset.t, campo.value || li.dataset.t, true);
+  if (li.dataset.t) buscar(li.dataset.t, li.dataset.t, true);   // clicou na sugestão: manda a palavra selecionada inteira (não o que parou de digitar)
   else buscar(li.dataset.q, li.dataset.q, false);
 });
 $('#fBusca').addEventListener('submit', e => { e.preventDefault(); const v = campo.value.trim(); if (v) buscar(v, v, false); });
