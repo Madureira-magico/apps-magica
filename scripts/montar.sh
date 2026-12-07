@@ -38,6 +38,7 @@ J
   if [ "$RELOGIO" = "1" ]; then
     mkdir -p "$T/Relogio/Assets.xcassets/AppIcon.appiconset"
     cp apps/"$ID"/relogio/*.swift "$T/Relogio/"
+    cp apps/"$ID"/relogio/*.png "$T/Relogio/" 2>/dev/null || true
     cp "apps/$ID/icone.png" "$T/Relogio/Assets.xcassets/AppIcon.appiconset/icone.png"
     cat > "$T/Relogio/Assets.xcassets/Contents.json" <<J
 {"info":{"author":"xcode","version":1}}
