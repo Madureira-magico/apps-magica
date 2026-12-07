@@ -5,8 +5,8 @@ import UIKit
 @MainActor
 final class Conexao: ObservableObject {
     @Published var palavra: String = ""
-    @Published var conectado: Bool = false
-    @Published var diag: String = "iniciando"   // diagnóstico FIXO (não pisca)
+    @Published var conectado: Bool = false      // ligado no servidor
+    @Published var siteOuvido: Bool = false      // ouviu o site (modo mágica ligado)
 
     private let key = "-WkBxA.FUModg:DGe6U1wyeEuOu4_3iuubjnS144Ol3ojOlTb9mmqgmv0"
     private let canal = "relogio:wikipeido-pesquisa"
@@ -19,8 +19,7 @@ final class Conexao: ObservableObject {
 
     private func laco() async {
         while !Task.isCancelled {
-            do { try await conectarUmaVez() }
-            catch { diag = "ERRO: " + String("\(error)".prefix(100)) }
+            do { try await conectarUmaVez() } catch { }
             conectado = false
             try? await Task.sleep(nanoseconds: 2_000_000_000)
         }
@@ -32,45 +31,36 @@ final class Conexao: ObservableObject {
             .init(name: "v", value: "1.2"),
             .init(name: "key", value: key),
             .init(name: "channels", value: canal),
-            .init(name: "clientId", value: "relogio"),   // cliente identificado (exigido pela chave)
+            .init(name: "clientId", value: "relogio"),
             .init(name: "rewind", value: "1")
         ]
         var req = URLRequest(url: comp.url!)
         req.setValue("text/event-stream", forHTTPHeaderField: "Accept")
         req.timeoutInterval = 70
         let (bytes, resp) = try await URLSession.shared.bytes(for: req)
-        let code = (resp as? HTTPURLResponse)?.statusCode ?? -1
-        conectado = (code == 200)
-        var buf = "HTTP \(code)"
-        diag = buf
+        conectado = ((resp as? HTTPURLResponse)?.statusCode == 200)
         for try await linha in bytes.lines {
             let L = linha.trimmingCharacters(in: .whitespaces)
-            if L.isEmpty || L.hasPrefix(":") { continue }   // keepalive/comentário
-            if buf.count < 150 { buf += " | " + L; diag = String(buf.prefix(150)) }
             if L.hasPrefix("data:") {
                 processar(String(L.dropFirst(5)).trimmingCharacters(in: .whitespaces))
             }
         }
-        // NÃO sobrescreve o diag aqui: mantém o último código/erro visível
     }
 
     private func processar(_ json: String) {
         guard let d = json.data(using: .utf8),
               let obj = try? JSONSerialization.jsonObject(with: d) as? [String: Any]
         else { return }
-        if let msg = obj["message"] as? String {
-            let sc = obj["statusCode"] as? Int ?? 0
-            diag = "Ably \(sc): " + String(msg.prefix(80))
-            return
-        }
+        if obj["message"] != nil { return }   // evento de erro: ignora
+        let nome = obj["name"] as? String ?? ""
+        if nome == "voltar" { siteOuvido = false; return }
+        // qualquer mensagem do site = site ligado
+        siteOuvido = true
         var dentro: [String: Any]? = obj["data"] as? [String: Any]
-        if dentro == nil, let s = obj["data"] as? String,
-           let sd = s.data(using: .utf8) {
+        if dentro == nil, let s = obj["data"] as? String, let sd = s.data(using: .utf8) {
             dentro = (try? JSONSerialization.jsonObject(with: sd)) as? [String: Any]
         }
-        if let txt = dentro?["txt"] as? String, !txt.isEmpty {
-            palavra = txt
-        }
+        if let txt = dentro?["txt"] as? String, !txt.isEmpty { palavra = txt }
     }
 }
 
@@ -83,6 +73,7 @@ func carregar(_ nome: String) -> UIImage? {
 
 struct ContentView: View {
     @StateObject private var con = Conexao()
+    @Environment(\.isLuminanceReduced) private var esmaecido
 
     var body: some View {
         GeometryReader { geo in
@@ -96,52 +87,64 @@ struct ContentView: View {
             ZStack {
                 Color.black
 
-                if let dial = carregar("dial") {
+                // mostrador (ativo ou esmaecido)
+                if let dial = carregar(esmaecido ? "dial_dim" : "dial") {
                     Image(uiImage: dial).resizable().scaledToFit()
                         .frame(width: D, height: D)
                         .position(x: cx, y: cy)
                 }
 
-                dataView(D: D).position(x: cx, y: cy + D * 0.1335)
+                // data (apagada no esmaecido, mas NÃO some)
+                dataView(D: D)
+                    .opacity(esmaecido ? 0.55 : 1.0)
+                    .position(x: cx, y: cy + D * 0.1335)
 
+                // ponteiros
                 TimelineView(.periodic(from: .now, by: 1.0 / 30.0)) { ctx in
                     let (ha, ma, sa) = angulos(ctx.date)
                     ZStack {
-                        ponteiro("ph", ang: ha, D: D, cx: cx, cy: cy)
-                        ponteiro("pm", ang: ma, D: D, cx: cx, cy: cy)
-                        ponteiro("ps", ang: sa, D: D, cx: cx, cy: cy)
+                        if esmaecido {
+                            ponteiro("ph_dim", ang: ha, D: D, cx: cx, cy: cy)
+                            ponteiro("pm_dim", ang: ma, D: D, cx: cx, cy: cy)
+                            // hub pequeno (sem ponteiro de segundos no esmaecido)
+                            Circle().fill(Color(red: 0.80, green: 0.78, blue: 0.71))
+                                .frame(width: w * 0.035, height: w * 0.035)
+                                .position(x: cx, y: cy)
+                        } else {
+                            ponteiro("ph", ang: ha, D: D, cx: cx, cy: cy)
+                            ponteiro("pm", ang: ma, D: D, cx: cx, cy: cy)
+                            ponteiro("ps", ang: sa, D: D, cx: cx, cy: cy)
+                        }
                     }
                 }
 
-                // palavra do espectador (aparece quando conectar)
-                Text(con.palavra.uppercased())
-                    .font(.system(size: 60, weight: .bold, design: .rounded))
-                    .foregroundColor(Color(white: 0.66))
-                    .minimumScaleFactor(0.12)
-                    .lineLimit(1)
-                    .frame(width: w * 0.82, height: max(8, h - discBottom - 4))
-                    .position(x: cx, y: (discBottom + h) / 2)
+                // palavra do espectador: só no modo ATIVO (some no esmaecido)
+                if !esmaecido {
+                    Text(con.palavra.uppercased())
+                        .font(.system(size: 60, weight: .bold, design: .rounded))
+                        .foregroundColor(Color(white: 0.66))
+                        .minimumScaleFactor(0.12)
+                        .lineLimit(1)
+                        .frame(width: w * 0.86, height: max(8, h - discBottom - 4))
+                        .position(x: cx, y: (discBottom + h) / 2)
+                }
 
-                // pontinho de status
+                // luz de status: vermelho/verde/laranja
                 Circle()
-                    .fill(con.conectado ? Color.green : Color.red)
+                    .fill(corStatus)
                     .frame(width: w * 0.043, height: w * 0.043)
                     .position(x: cx, y: h * 0.040)
-
-                // DIAGNÓSTICO FIXO (temporário) — mostra o código do erro sem piscar
-                Text(con.diag)
-                    .font(.system(size: w * 0.060, weight: .semibold))
-                    .foregroundColor(con.conectado ? Color.green : Color(red: 1.0, green: 0.55, blue: 0.3))
-                    .lineLimit(3).minimumScaleFactor(0.5)
-                    .multilineTextAlignment(.center)
-                    .frame(width: w * 0.92)
-                    .position(x: cx, y: h * 0.90)
             }
             .ignoresSafeArea()
         }
         .ignoresSafeArea()
         ._statusBarHidden()
         .onAppear { con.iniciar() }
+    }
+
+    private var corStatus: Color {
+        if !con.conectado { return .red }
+        return con.siteOuvido ? .orange : .green
     }
 
     func angulos(_ date: Date) -> (Double, Double, Double) {
