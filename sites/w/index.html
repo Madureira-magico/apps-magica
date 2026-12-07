@@ -156,7 +156,7 @@ const CODIGO = (qs.get('c') || localStorage.getItem('wk_c') || 'rm').toLowerCase
 if (qs.get('c')) localStorage.setItem('wk_c', CODIGO);
 const CANAL = 'relogio:wikipeido-' + CODIGO;   // a chave do Ably só aceita canais "relogio:..."
 const MINUTOS_PADRAO = 5;
-const VERSAO = '2.3';
+const VERSAO = '2.4';
 /* artigo que abre quando o mágico toca em qualquer botão da página inicial (modo ligado) */
 const DEMO = qs.get('a') || localStorage.getItem('wk_a') || 'Orlando';
 if (qs.get('a')) localStorage.setItem('wk_a', qs.get('a'));
@@ -212,6 +212,7 @@ const magico = () => !!(est && est.on);
 
 /* =================== conexão ao vivo (Ably), só com o modo mágica ligado =================== */
 let ably = null, ch = null, carregandoAbly = null;
+const rel = { t: 0 };   // última vez que o relógio deu sinal de vida
 function carregarAbly(){
   if (window.AblyPubSub || window.Ably) return Promise.resolve();
   if (carregandoAbly) return carregandoAbly;
@@ -238,6 +239,7 @@ async function conectar(){
     gravarEstado(est);
   });
   ch.subscribe('pergunta', () => enviar('ligado', { buscas: est ? est.buscas : 0 }));
+  ch.subscribe('relogio', () => { rel.t = Date.now(); sinal(); });   // o relógio avisou que está ligado
   return ch;
 }
 function enviar(nome, dados){
@@ -289,7 +291,7 @@ if (navigator.getBattery) navigator.getBattery().then(b => {
 })();
 
 /* sinal discreto para o mágico: o traço do meio do menu fica mais curto */
-function sinal(){ $('#menuMeio').setAttribute('width', magico() ? '12' : '18'); $('#menuCima').setAttribute('width', magico() && est.conectado ? '12' : '18'); }
+function sinal(){ $('#menuMeio').setAttribute('width', magico() ? '12' : '18'); $('#menuCima').setAttribute('width', (magico() && (est.conectado || (Date.now() - rel.t < 18000))) ? '12' : '18'); }
 
 /* tempo esgotado ou botão do mágico: tudo vira a Wikipédia de verdade */
 function urlReal(){
@@ -302,6 +304,8 @@ function conferirTempo(){
   if (Date.now() - est.inicio > (est.minutos || MINUTOS_PADRAO) * 60000) voltarAoVerdadeiro();
 }
 setInterval(conferirTempo, 5000);
+setInterval(() => { if (magico()) enviar('vida', {}); }, 7000);   // sinal de vida p/ o relógio (mantém o laranja; some ao fechar)
+setInterval(() => { if (magico()) sinal(); }, 4000);             // atualiza o traço de cima conforme o relógio conecta/sai
 document.addEventListener('visibilitychange', () => { if (!document.hidden) conferirTempo(); });
 
 /* =================== rotas: #/  e  #/wiki/Título =================== */

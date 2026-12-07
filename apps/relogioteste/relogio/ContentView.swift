@@ -11,10 +11,14 @@ final class Conexao: ObservableObject {
     private let key = "-WkBxA.FUModg:DGe6U1wyeEuOu4_3iuubjnS144Ol3ojOlTb9mmqgmv0"
     private let canal = "relogio:wikipeido-pesquisa"
     private var task: Task<Void, Never>? = nil
+    private var ultima = Date.distantPast      // quando entrou a última palavra
+    private var ouviSite = Date.distantPast    // quando ouvi o site pela última vez
 
     func iniciar() {
         guard task == nil else { return }
         task = Task { await laco() }
+        Task { await lacoBatida() }
+        Task { await lacoVigia() }
     }
 
     private func laco() async {
@@ -32,7 +36,7 @@ final class Conexao: ObservableObject {
             .init(name: "key", value: key),
             .init(name: "channels", value: canal),
             .init(name: "clientId", value: "relogio"),
-            .init(name: "rewind", value: "1")
+            .init(name: "rewind", value: "100")
         ]
         var req = URLRequest(url: comp.url!)
         req.setValue("text/event-stream", forHTTPHeaderField: "Accept")
@@ -53,14 +57,49 @@ final class Conexao: ObservableObject {
         else { return }
         if obj["message"] != nil { return }   // evento de erro: ignora
         let nome = obj["name"] as? String ?? ""
-        if nome == "voltar" { siteOuvido = false; return }
+        if nome == "relogio" { return }        // a nossa própria batida: ignora
+        if nome == "voltar" { siteOuvido = false; palavra = ""; return }
         // qualquer mensagem do site = site ligado
         siteOuvido = true
+        ouviSite = Date()
         var dentro: [String: Any]? = obj["data"] as? [String: Any]
         if dentro == nil, let s = obj["data"] as? String, let sd = s.data(using: .utf8) {
             dentro = (try? JSONSerialization.jsonObject(with: sd)) as? [String: Any]
         }
-        if let txt = dentro?["txt"] as? String, !txt.isEmpty { palavra = txt }
+        if let txt = dentro?["txt"] as? String, !txt.isEmpty { palavra = txt; ultima = Date() }
+    }
+
+    // vigia: a palavra some 1 min após a última; volta ao verde se o site sumir (~15 s sem sinal)
+    private func lacoVigia() async {
+        while !Task.isCancelled {
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            if siteOuvido && Date().timeIntervalSince(ouviSite) > 15 {
+                siteOuvido = false
+                palavra = ""
+            }
+            if !palavra.isEmpty && Date().timeIntervalSince(ultima) > 60 {
+                palavra = ""
+            }
+        }
+    }
+
+    // avisa o site, de tempos em tempos, que o relógio está ligado (encolhe o traço de cima)
+    private func lacoBatida() async {
+        while !Task.isCancelled {
+            await baterRelogio()
+            try? await Task.sleep(nanoseconds: 8_000_000_000)
+        }
+    }
+    private func baterRelogio() async {
+        var cs = CharacterSet.alphanumerics; cs.insert(charactersIn: "-_")
+        let c = canal.addingPercentEncoding(withAllowedCharacters: cs) ?? canal
+        guard let url = URL(string: "https://rest.ably.io/channels/\(c)/messages") else { return }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("Basic \(Data(key.utf8).base64EncodedString())", forHTTPHeaderField: "Authorization")
+        req.httpBody = "{\"name\":\"relogio\",\"clientId\":\"relogio\",\"data\":\"\"}".data(using: .utf8)
+        _ = try? await URLSession.shared.data(for: req)
     }
 }
 
@@ -82,7 +121,7 @@ struct ContentView: View {
             let D = w * 0.966
             let cx = w * 0.5
             let cy = h * 0.496
-            let discBottom = cy + D * 0.5
+            let visBottom = cy + D * 0.436   // fundo visível do mostrador (p/ centralizar a palavra no espaço)
 
             ZStack {
                 Color.black
@@ -125,8 +164,8 @@ struct ContentView: View {
                         .foregroundColor(Color(white: 0.66))
                         .minimumScaleFactor(0.12)
                         .lineLimit(1)
-                        .frame(width: w * 0.86, height: max(8, h - discBottom - 4))
-                        .position(x: cx, y: (discBottom + h) / 2)
+                        .frame(width: w * 0.86, height: max(8, h - visBottom - 6))
+                        .position(x: cx, y: (visBottom + h) / 2)
                 }
 
                 // luz de status: vermelho/verde/laranja
