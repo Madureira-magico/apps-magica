@@ -28,7 +28,7 @@ final class Conexao: ObservableObject {
 
     private func conectarUmaVez() async throws {
         estado = "conectando"
-        var comp = URLComponents(string: "https://realtime.ably.io/sse")!
+        var comp = URLComponents(string: "https://main.realtime.ably.net/sse")!
         comp.queryItems = [
             .init(name: "v", value: "1.2"),
             .init(name: "key", value: key),
@@ -58,6 +58,12 @@ final class Conexao: ObservableObject {
         guard let d = json.data(using: .utf8),
               let obj = try? JSONSerialization.jsonObject(with: d) as? [String: Any]
         else { return }
+        // evento de erro do Ably (ex.: chave inválida, sem permissão)
+        if let msg = obj["message"] as? String {
+            let sc = obj["statusCode"] as? Int ?? 0
+            estado = "Ably \(sc): " + msg.prefix(40)
+            return
+        }
         var dentro: [String: Any]? = obj["data"] as? [String: Any]
         if dentro == nil, let s = obj["data"] as? String,
            let sd = s.data(using: .utf8) {
@@ -127,11 +133,11 @@ struct ContentView: View {
 
                 // DIAGNÓSTICO TEMPORÁRIO (remover quando a conexão estiver ok)
                 Text(con.estado)
-                    .font(.system(size: w * 0.055, weight: .medium))
-                    .foregroundColor(Color(white: 0.5))
+                    .font(.system(size: w * 0.075, weight: .semibold))
+                    .foregroundColor(con.conectado ? Color(white: 0.55) : Color(red: 0.9, green: 0.5, blue: 0.3))
                     .lineLimit(1).minimumScaleFactor(0.4)
-                    .frame(width: w * 0.9)
-                    .position(x: cx, y: h * 0.975)
+                    .frame(width: w * 0.92)
+                    .position(x: cx, y: h * 0.972)
             }
             .ignoresSafeArea()
         }
