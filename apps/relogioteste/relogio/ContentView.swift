@@ -160,7 +160,7 @@ struct ContentView: View {
                 // palavra do espectador: só no modo ATIVO (some no esmaecido)
                 if !esmaecido {
                     Text(con.palavra.uppercased())
-                        .font(.system(size: 60, weight: .bold, design: .rounded))
+                        .font(.system(size: 47, weight: .bold, design: .rounded))
                         .foregroundColor(Color(white: 0.66))
                         .minimumScaleFactor(0.12)
                         .lineLimit(1)
