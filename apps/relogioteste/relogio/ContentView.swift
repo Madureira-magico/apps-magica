@@ -106,7 +106,8 @@ final class Conexao: ObservableObject {
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("Basic \(Data(key.utf8).base64EncodedString())", forHTTPHeaderField: "Authorization")
-        req.httpBody = "{\"clientId\":\"relogio\"}".data(using: .utf8)
+        let ts = Int(Date().timeIntervalSince1970 * 1000)
+        req.httpBody = "{\"keyName\":\"\(keyName)\",\"timestamp\":\(ts),\"clientId\":\"relogio\"}".data(using: .utf8)
         do {
             let (d, resp) = try await URLSession.shared.data(for: req)
             let code = (resp as? HTTPURLResponse)?.statusCode ?? -1
