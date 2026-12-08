@@ -147,8 +147,9 @@ function render(){
     const img = L.querySelector('img') || document.createElement('img');
     if (!img.parentNode){ L.appendChild(img); }
     if (img.getAttribute('src') !== c.logo) img.src = c.logo;
-    img.style.maxWidth = (BOX.w*kk*c.logoEscala) + 'px';
-    img.style.maxHeight = (BOX.h*kk*c.logoEscala) + 'px';
+    img.style.width = (BOX.w*kk*c.logoEscala) + 'px';
+    img.style.height = (BOX.h*kk*c.logoEscala) + 'px';
+    img.style.objectFit = 'contain';
   } else { L.style.display = 'none'; }
   // texto
   const T = $('#elTexto');

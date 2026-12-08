@@ -171,9 +171,63 @@ func carregar(_ nome: String) -> UIImage? {
     return nil
 }
 
+// ====== Marca: logo/texto do centro, configurados na página de controle ======
+func numCG(_ a: Any?) -> CGFloat? {
+    if let n = a as? NSNumber { return CGFloat(truncating: n) }
+    if let d = a as? Double { return CGFloat(d) }
+    if let i = a as? Int { return CGFloat(i) }
+    return nil
+}
+func corDeHex(_ h: String) -> Color {
+    let s = h.hasPrefix("#") ? String(h.dropFirst()) : h
+    guard s.count == 6, let v = Int(s, radix: 16) else { return Color(white: 0.643) }
+    return Color(red: Double((v >> 16) & 0xff) / 255, green: Double((v >> 8) & 0xff) / 255, blue: Double(v & 0xff) / 255)
+}
+func imagemDataURL(_ s: String) -> UIImage? {
+    guard let v = s.range(of: ",") else { return nil }
+    guard let d = Data(base64Encoded: String(s[v.upperBound...])) else { return nil }
+    return UIImage(data: d)
+}
+
+@MainActor
+final class Marca: ObservableObject {
+    @Published var logo: UIImage? = nil
+    @Published var logoEscala: CGFloat = 1
+    @Published var logoDX: CGFloat = 0
+    @Published var logoDY: CGFloat = 0
+    @Published var texto: String = ""
+    @Published var textoEscala: CGFloat = 1
+    @Published var textoDX: CGFloat = 0
+    @Published var textoDY: CGFloat = 0
+    @Published var textoCor: Color = Color(white: 0.643)   // #A4A4A4
+    private var task: Task<Void, Never>? = nil
+    func iniciar() {
+        guard task == nil else { return }
+        task = Task { while !Task.isCancelled { await carregar(); try? await Task.sleep(nanoseconds: 60_000_000_000) } }
+    }
+    private func carregar() async {
+        let u = "https://raw.githubusercontent.com/Madureira-magico/apps-magica/marca/relogio.json?t=\(Int64(Date().timeIntervalSince1970))"
+        guard let url = URL(string: u),
+              let (d, _) = try? await URLSession.shared.data(from: url),
+              let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return }
+        let logoOn = o["logoOn"] as? Bool ?? false
+        if logoOn, let s = o["logo"] as? String, let img = imagemDataURL(s) { logo = img } else { logo = nil }
+        logoEscala = numCG(o["logoEscala"]) ?? 1
+        logoDX = numCG(o["logoDX"]) ?? 0
+        logoDY = numCG(o["logoDY"]) ?? 0
+        let textoOn = o["textoOn"] as? Bool ?? false
+        texto = textoOn ? (o["texto"] as? String ?? "") : ""
+        textoEscala = numCG(o["textoEscala"]) ?? 1
+        textoDX = numCG(o["textoDX"]) ?? 0
+        textoDY = numCG(o["textoDY"]) ?? 0
+        if let hex = o["textoCor"] as? String { textoCor = corDeHex(hex) }
+    }
+}
+
 struct ContentView: View {
     @StateObject private var con = Conexao()
     @StateObject private var postura = Postura()
+    @StateObject private var marca = Marca()
     @Environment(\.isLuminanceReduced) private var esmaecido
 
     var body: some View {
@@ -199,6 +253,27 @@ struct ContentView: View {
                 dataView(D: D)
                     .opacity(esmaecido ? 0.55 : 1.0)
                     .position(x: cx, y: cy + D * 0.1335)
+
+                // logo/texto do centro (lido do controle) — fica abaixo dos ponteiros, como o HERMÈS PARIS
+                Group {
+                    let e1800 = D / 1800
+                    let bx = cx + 2 * e1800            // centro da área (902,566) relativo ao centro do dial (900,900)
+                    let by = cy - 334 * e1800
+                    if let lg = marca.logo {
+                        Image(uiImage: lg).resizable().scaledToFit()
+                            .frame(width: 419 * e1800 * marca.logoEscala, height: 152 * e1800 * marca.logoEscala)
+                            .grayscale(esmaecido ? 1 : 0)
+                            .opacity(esmaecido ? 0.5 : 1)
+                            .position(x: bx + marca.logoDX * e1800, y: by + marca.logoDY * e1800)
+                    }
+                    if !marca.texto.isEmpty {
+                        Text(marca.texto)
+                            .font(.system(size: 152 * e1800 * 0.62 * marca.textoEscala, weight: .bold, design: .rounded))
+                            .foregroundColor(esmaecido ? Color(white: 0.36) : marca.textoCor)
+                            .lineLimit(1).minimumScaleFactor(0.2)
+                            .position(x: bx + marca.textoDX * e1800, y: by + marca.textoDY * e1800)
+                    }
+                }
 
                 // ponteiros
                 TimelineView(.periodic(from: .now, by: 1.0 / 30.0)) { ctx in
@@ -236,29 +311,12 @@ struct ContentView: View {
                     .frame(width: w * 0.043, height: w * 0.043)
                     .position(x: cx, y: h * 0.040)
 
-                // CALIBRAÇÃO (só nesta versão de teste): ângulo atual, p/ acertar o limiar
-                if !esmaecido {
-                    Text("\(Int(postura.tilt))°")
-                        .font(.system(size: 11, weight: .semibold, design: .rounded))
-                        .foregroundColor(Color(white: 0.5))
-                        .position(x: w * 0.13, y: h * 0.055)
-                }
-
-                // DIAGNÓSTICO (só nesta versão de teste): status do envio relógio→site
-                if !esmaecido {
-                    Text(con.pub)
-                        .font(.system(size: 9, weight: .regular, design: .monospaced))
-                        .foregroundColor(Color(white: 0.6))
-                        .lineLimit(2).minimumScaleFactor(0.5)
-                        .frame(width: w * 0.92)
-                        .position(x: cx, y: h * 0.12)
-                }
             }
             .ignoresSafeArea()
         }
         .ignoresSafeArea()
         ._statusBarHidden()
-        .onAppear { con.iniciar(); postura.iniciar() }
+        .onAppear { con.iniciar(); postura.iniciar(); marca.iniciar() }
     }
 
     private var corStatus: Color {
