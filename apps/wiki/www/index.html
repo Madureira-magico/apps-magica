@@ -78,7 +78,7 @@ html,body{height:100%;overflow:hidden;background:#000;font-family:-apple-system,
 <div id="pop"></div>
 
 <div id="menu">
-  <h1>Wiki</h1><div class="v" id="ver">versão 1.3</div>
+  <h1>Wiki</h1><div class="v" id="ver">versão 1.4</div>
 
   <div class="sec">Geral</div>
   <div class="cx">
@@ -100,6 +100,11 @@ html,body{height:100%;overflow:hidden;background:#000;font-family:-apple-system,
   <div class="cx">
     <div class="lin"><div class="t">Mostrar resultado<small>para onde a pesquisa levou (ex.: Países Baixos)</small></div><div class="ch" id="pRes"></div></div>
     <div class="lin"><div class="t">Mostrar tentativas<small>o que escreveu antes, inclusive apagado</small></div><div class="ch" id="pTen"></div></div>
+  </div>
+
+  <div class="sec">Relógio (Apple Watch)</div>
+  <div class="cx">
+    <button class="bt" id="bControle">Controle do relógio<small style="color:#8a8a93;font-size:12px;display:block;margin-top:2px">logo do centro, tamanho e tempo da palavra</small></button>
   </div>
 
   <input type="file" id="arq" accept="image/*" style="display:none">
@@ -396,6 +401,8 @@ $('#vib').onclick=()=>{cfg.vib=!cfg.vib;$('#vib').classList.toggle('on',cfg.vib)
 $('#pRes').onclick=()=>{cfg.pres=!cfg.pres;$('#pRes').classList.toggle('on',cfg.pres);};
 $('#pTen').onclick=()=>{cfg.pten=!cfg.pten;$('#pTen').classList.toggle('on',cfg.pten);};
 $('#bComo').onclick=()=>$('#comoPop').classList.add('on');
+$('#bControle').onclick=()=>{ const u='https://madureira-magico.github.io/apps-magica/relogio-controle/';
+  if(NAT){try{webkit.messageHandlers.wiki.postMessage({cmd:'abrir',url:u});return;}catch(_){}} window.open(u,'_blank'); };
 $('#comoX').onclick=()=>$('#comoPop').classList.remove('on');
 $('#bPapel').onclick=()=>$('#arq').click();
 $('#bPapelVolta').onclick=()=>{cfg.papel='';S('papel','');ti.papel(null);};
@@ -405,7 +412,7 @@ $('#arq').onchange=()=>{const f=$('#arq').files[0];if(!f)return;const img=new Im
   img.src=u;};
 
 /* ---------- começar ---------- */
-$('#ver').textContent='versão '+(window.VERSAO_APP||'1.3');
+$('#ver').textContent='versão '+(window.VERSAO_APP||'1.4');
 posicionar();
 requestAnimationFrame(()=>{ti.desenhar();posicionar();ti.acordarVidros();});
 conectar().catch(()=>{});

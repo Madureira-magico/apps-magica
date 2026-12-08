@@ -28,6 +28,12 @@ details{margin-top:8px;font-size:14px;color:#ccc}details ol{padding-left:20px}
 #elLogo,#elTexto{position:absolute;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap}
 #elLogo img{display:block}
 #elTexto{font-family:-apple-system,"SF Pro Rounded",system-ui,sans-serif;font-weight:700;letter-spacing:.5px}
+/* faixa preta embaixo do mostrador, onde a palavra do espectador aparece no relógio */
+#prevPalavra{margin-top:10px;background:#000;border-radius:10px;height:70px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#prevPalavra span{color:#a8a8a8;font-family:-apple-system,"SF Pro Rounded",system-ui,sans-serif;font-weight:700;letter-spacing:.5px;white-space:nowrap}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;height:40px;background:#3a3a42;border-radius:10px;font-size:15px}
+.seg button.on{background:#2a62c9}
 /* linhas de +/- e setas */
 .ctrl{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
 .ctrl .nm{font-size:14px;color:#ccc}
@@ -47,7 +53,7 @@ input[type=color]{width:60px;height:40px;border:0;border-radius:10px;background:
 </style>
 </head>
 <body>
-<h1>Controle do relógio <small style="font-size:13px;color:#888;font-weight:400;display:inline">versão 1.0</small></h1>
+<h1>Controle do relógio <small style="font-size:13px;color:#888;font-weight:400;display:inline">versão 1.1</small></h1>
 <div class="sub">A logo e/ou o texto que aparecem no centro do mostrador (onde ficava HERMÈS PARIS). Ajuste aqui e salve.</div>
 
 <div class="cx">
@@ -63,6 +69,7 @@ input[type=color]{width:60px;height:40px;border:0;border-radius:10px;background:
       <div id="caixa"></div>
     </div>
   </div>
+  <div id="prevPalavra"><span id="prevPal">PALAVRA</span></div>
   <div class="tog" style="margin-top:12px"><span>Mostrar a área (tracejado)</span><div class="ch" id="verCaixa"></div></div>
 </div>
 
@@ -100,6 +107,15 @@ input[type=color]{width:60px;height:40px;border:0;border-radius:10px;background:
   <button class="cinza larg" data-a="txtCentro" style="margin-top:12px">Centralizar o texto</button>
 </div>
 
+<div class="cx">
+  <h2>Palavra do espectador</h2>
+  <small style="margin:0 0 4px">É a palavra que a pessoa pesquisou, que aparece embaixo do mostrador quando você levanta o pulso. Veja o tamanho na faixa preta da prévia, lá em cima.</small>
+  <div class="ctrl"><span class="nm">Tamanho</span><div class="qq"><div class="q" data-a="palMenos">−</div><div class="q" data-a="palMais">+</div></div></div>
+  <div class="ctrl" style="margin-top:12px;display:block"><span class="nm">Quanto tempo fica (depois da última)</span>
+    <div class="seg" id="segTempo" style="margin-top:8px"><button data-v="30">30s</button><button data-v="60">1 min</button><button data-v="120">2 min</button></div>
+  </div>
+</div>
+
 <button class="verde larg" id="bSalvar">Salvar no relógio</button>
 <button class="cinza larg" id="bPadrao">Voltar tudo ao padrão (vazio)</button>
 <div id="msg"></div>
@@ -117,7 +133,8 @@ const RAMO = 'marca';   // guardo junto com a marca, no mesmo ramo
 const DIAL = 1800;
 const BOX = { cx: 902, cy: 566, w: 419, h: 152 };   // área da logo no quadro de 1800
 const PADRAO = { logoOn:false, logo:'', logoEscala:1, logoDX:0, logoDY:0,
-                 textoOn:false, texto:'', textoEscala:1, textoDX:0, textoDY:0, textoCor:'#A4A4A4' };
+                 textoOn:false, texto:'', textoEscala:1, textoDX:0, textoDY:0, textoCor:'#A4A4A4',
+                 palavraEscala:1, palavraTimeout:60 };
 let c = Object.assign({}, PADRAO);
 
 $('#chave').value = localStorage.getItem('wk_chave') || '';
@@ -160,6 +177,9 @@ function render(){
     T.style.color = c.textoCor;
     T.style.fontSize = (BOX.h * 0.62 * c.textoEscala * kk) + 'px';   // base ~ altura da area
   } else { T.style.display = 'none'; }
+  // palavra do espectador (faixa preta) — guia de tamanho
+  $('#prevPal').style.fontSize = (34 * (c.palavraEscala || 1)) + 'px';
+  document.querySelectorAll('#segTempo button').forEach(b => b.classList.toggle('on', +b.dataset.v === +(c.palavraTimeout || 60)));
 }
 
 function preencher(){
@@ -189,11 +209,14 @@ const acoes = {
   txtMais:()=>c.textoEscala=Math.min(4,c.textoEscala+PASSO_TXT),
   txtMenos:()=>c.textoEscala=Math.max(0.1,c.textoEscala-PASSO_TXT),
   txtCima:()=>c.textoDY-=PASSO, txtBaixo:()=>c.textoDY+=PASSO, txtEsq:()=>c.textoDX-=PASSO, txtDir:()=>c.textoDX+=PASSO,
-  txtCentro:()=>{c.textoDX=0;c.textoDY=0;}
+  txtCentro:()=>{c.textoDX=0;c.textoDY=0;},
+  palMais:()=>c.palavraEscala=Math.min(1.4,Math.round((c.palavraEscala+0.05)*100)/100),
+  palMenos:()=>c.palavraEscala=Math.max(0.5,Math.round((c.palavraEscala-0.05)*100)/100)
 };
 document.querySelectorAll('[data-a]').forEach(el => el.addEventListener('click', () => {
   const f = acoes[el.dataset.a]; if (f){ f(); render(); }
 }));
+$('#segTempo').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; c.palavraTimeout = +b.dataset.v; render(); });
 
 // logo: diminui para no máximo ~900x340 e guarda como PNG (leve)
 $('#bLogo').onclick = () => $('#arq').click();

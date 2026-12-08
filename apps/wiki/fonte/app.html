@@ -84,6 +84,11 @@ html,body{height:100%;overflow:hidden;background:#000;font-family:-apple-system,
     <div class="lin"><div class="t">Mostrar tentativas<small>o que escreveu antes, inclusive apagado</small></div><div class="ch" id="pTen"></div></div>
   </div>
 
+  <div class="sec">Relógio (Apple Watch)</div>
+  <div class="cx">
+    <button class="bt" id="bControle">Controle do relógio<small style="color:#8a8a93;font-size:12px;display:block;margin-top:2px">logo do centro, tamanho e tempo da palavra</small></button>
+  </div>
+
   <input type="file" id="arq" accept="image/*" style="display:none">
   <button class="ok" id="bOk">OK</button>
 </div>
@@ -234,6 +239,8 @@ $('#vib').onclick=()=>{cfg.vib=!cfg.vib;$('#vib').classList.toggle('on',cfg.vib)
 $('#pRes').onclick=()=>{cfg.pres=!cfg.pres;$('#pRes').classList.toggle('on',cfg.pres);};
 $('#pTen').onclick=()=>{cfg.pten=!cfg.pten;$('#pTen').classList.toggle('on',cfg.pten);};
 $('#bComo').onclick=()=>$('#comoPop').classList.add('on');
+$('#bControle').onclick=()=>{ const u='https://madureira-magico.github.io/apps-magica/relogio-controle/';
+  if(NAT){try{webkit.messageHandlers.wiki.postMessage({cmd:'abrir',url:u});return;}catch(_){}} window.open(u,'_blank'); };
 $('#comoX').onclick=()=>$('#comoPop').classList.remove('on');
 $('#bPapel').onclick=()=>$('#arq').click();
 $('#bPapelVolta').onclick=()=>{cfg.papel='';S('papel','');ti.papel(null);};
