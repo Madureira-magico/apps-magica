@@ -203,7 +203,7 @@ final class Marca: ObservableObject {
     private var task: Task<Void, Never>? = nil
     func iniciar() {
         guard task == nil else { return }
-        task = Task { while !Task.isCancelled { await carregar(); try? await Task.sleep(nanoseconds: 30_000_000_000) } }
+        task = Task { while !Task.isCancelled { await carregar(); try? await Task.sleep(nanoseconds: 10_000_000_000) } }
     }
     func recarregar() { Task { await carregar() } }   // re-checa na hora (ao levantar/abrir)
     private func carregar() async {
@@ -323,6 +323,7 @@ struct ContentView: View {
         ._statusBarHidden()
         .onAppear { con.iniciar(); postura.iniciar(); marca.iniciar() }
         .onChange(of: fase) { _, nova in if nova == .active { marca.recarregar() } }
+        .onChange(of: esmaecido) { _, dim in if !dim { marca.recarregar() } }   // re-busca assim que a tela acende (você olhou)
     }
 
     private var corStatus: Color {
