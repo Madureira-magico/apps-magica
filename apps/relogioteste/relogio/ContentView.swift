@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import CoreMotion
 
 // ====== Conexão ao vivo com o site (Ably via SSE) ======
 @MainActor
@@ -106,6 +107,26 @@ final class Conexao: ObservableObject {
     }
 }
 
+// ====== Postura: inclinação do relógio (palavra só na posição de olhar) ======
+final class Postura: ObservableObject {
+    @Published var tilt: Double = 0          // graus: 0 = deitado (face pra cima), 90 = em pé
+    @Published var olhando: Bool = false
+    var limiar: Double = 55                   // a partir deste ângulo conta como "posição de olhar"
+    private let mm = CMMotionManager()
+    func iniciar() {
+        guard mm.isDeviceMotionAvailable, !mm.isDeviceMotionActive else { return }
+        mm.deviceMotionUpdateInterval = 0.1
+        mm.startDeviceMotionUpdates(to: .main) { [weak self] m, _ in
+            guard let self = self, let g = m?.gravity else { return }
+            let t = acos(max(-1.0, min(1.0, -g.z))) * 180.0 / .pi
+            self.tilt = t
+            // histerese p/ não piscar: liga no limiar, desliga um pouco abaixo
+            if t >= self.limiar { self.olhando = true }
+            else if t <= self.limiar - 12 { self.olhando = false }
+        }
+    }
+}
+
 func carregar(_ nome: String) -> UIImage? {
     if let u = UIImage(named: nome) { return u }
     if let url = Bundle.main.url(forResource: nome, withExtension: "png"),
@@ -115,6 +136,7 @@ func carregar(_ nome: String) -> UIImage? {
 
 struct ContentView: View {
     @StateObject private var con = Conexao()
+    @StateObject private var postura = Postura()
     @Environment(\.isLuminanceReduced) private var esmaecido
 
     var body: some View {
@@ -160,8 +182,8 @@ struct ContentView: View {
                     }
                 }
 
-                // palavra do espectador: só no modo ATIVO (some no esmaecido)
-                if !esmaecido {
+                // palavra do espectador: só ativo E na posição de olhar (o dial não muda)
+                if !esmaecido && postura.olhando {
                     Text(con.palavra.uppercased())
                         .font(.system(size: 47, weight: .bold, design: .rounded))
                         .foregroundColor(Color(white: 0.66))
@@ -176,12 +198,20 @@ struct ContentView: View {
                     .fill(corStatus)
                     .frame(width: w * 0.043, height: w * 0.043)
                     .position(x: cx, y: h * 0.040)
+
+                // CALIBRAÇÃO (só nesta versão de teste): ângulo atual, p/ acertar o limiar
+                if !esmaecido {
+                    Text("\(Int(postura.tilt))°")
+                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                        .foregroundColor(Color(white: 0.5))
+                        .position(x: w * 0.13, y: h * 0.055)
+                }
             }
             .ignoresSafeArea()
         }
         .ignoresSafeArea()
         ._statusBarHidden()
-        .onAppear { con.iniciar() }
+        .onAppear { con.iniciar(); postura.iniciar() }
     }
 
     private var corStatus: Color {
