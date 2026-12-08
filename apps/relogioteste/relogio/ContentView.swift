@@ -203,12 +203,16 @@ final class Marca: ObservableObject {
     private var task: Task<Void, Never>? = nil
     func iniciar() {
         guard task == nil else { return }
-        task = Task { while !Task.isCancelled { await carregar(); try? await Task.sleep(nanoseconds: 60_000_000_000) } }
+        task = Task { while !Task.isCancelled { await carregar(); try? await Task.sleep(nanoseconds: 30_000_000_000) } }
     }
+    func recarregar() { Task { await carregar() } }   // re-checa na hora (ao levantar/abrir)
     private func carregar() async {
-        let u = "https://raw.githubusercontent.com/Madureira-magico/apps-magica/marca/relogio.json?t=\(Int64(Date().timeIntervalSince1970))"
-        guard let url = URL(string: u),
-              let (d, _) = try? await URLSession.shared.data(from: url),
+        let u = "https://raw.githubusercontent.com/Madureira-magico/apps-magica/marca/relogio.json?t=\(Int64(Date().timeIntervalSince1970 * 1000))"
+        guard let url = URL(string: u) else { return }
+        var req = URLRequest(url: url)
+        req.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+        req.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
+        guard let (d, _) = try? await URLSession.shared.data(for: req),
               let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return }
         let logoOn = o["logoOn"] as? Bool ?? false
         if logoOn, let s = o["logo"] as? String, let img = imagemDataURL(s) { logo = img } else { logo = nil }
@@ -229,6 +233,7 @@ struct ContentView: View {
     @StateObject private var postura = Postura()
     @StateObject private var marca = Marca()
     @Environment(\.isLuminanceReduced) private var esmaecido
+    @Environment(\.scenePhase) private var fase
 
     var body: some View {
         GeometryReader { geo in
@@ -317,6 +322,7 @@ struct ContentView: View {
         .ignoresSafeArea()
         ._statusBarHidden()
         .onAppear { con.iniciar(); postura.iniciar(); marca.iniciar() }
+        .onChange(of: fase) { _, nova in if nova == .active { marca.recarregar() } }
     }
 
     private var corStatus: Color {
