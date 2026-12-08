@@ -16,6 +16,8 @@ final class Conexao: ObservableObject {
     private var ultima = Date.distantPast      // quando entrou a última palavra
     private var ouviSite = Date.distantPast    // quando ouvi o site pela última vez
     private var temVida = false                // o site manda "sinal de vida"? (só então uso o tempo p/ voltar ao verde)
+    private var token = ""                       // "crachá" identificado p/ publicar (relógio→site)
+    private var tokenExp = Date.distantPast
 
     func iniciar() {
         guard task == nil else { return }
@@ -95,20 +97,46 @@ final class Conexao: ObservableObject {
             try? await Task.sleep(nanoseconds: 8_000_000_000)
         }
     }
+    // pega um "crachá" (token) identificado como clientId "relogio", usando a chave
+    private func garantirToken() async {
+        if !token.isEmpty && Date() < tokenExp.addingTimeInterval(-60) { return }
+        let keyName = String(key.split(separator: ":").first ?? "")
+        guard let url = URL(string: "https://rest.ably.io/keys/\(keyName)/requestToken") else { return }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("Basic \(Data(key.utf8).base64EncodedString())", forHTTPHeaderField: "Authorization")
+        req.httpBody = "{\"clientId\":\"relogio\"}".data(using: .utf8)
+        do {
+            let (d, resp) = try await URLSession.shared.data(for: req)
+            let code = (resp as? HTTPURLResponse)?.statusCode ?? -1
+            if code == 200 || code == 201,
+               let obj = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+               let t = obj["token"] as? String {
+                token = t
+                if let exp = obj["expires"] as? Double { tokenExp = Date(timeIntervalSince1970: exp / 1000) }
+                else { tokenExp = Date().addingTimeInterval(3600) }
+            } else {
+                pub = "tok\(code):" + (String(data: d, encoding: .utf8)?.replacingOccurrences(of: "\n", with: " ").prefix(60) ?? "")
+            }
+        } catch { pub = "tok:x " + error.localizedDescription.prefix(40) }
+    }
     private func baterRelogio() async {
+        await garantirToken()
+        if token.isEmpty { return }   // sem token, já reportei o erro no pub
         var cs = CharacterSet.alphanumerics; cs.insert(charactersIn: "-_")
         let c = canal.addingPercentEncoding(withAllowedCharacters: cs) ?? canal
         guard let url = URL(string: "https://rest.ably.io/channels/\(c)/messages") else { return }
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.setValue("Basic \(Data(key.utf8).base64EncodedString())", forHTTPHeaderField: "Authorization")
-        req.httpBody = "{\"name\":\"relogio\",\"data\":\"\"}".data(using: .utf8)
+        req.setValue("Bearer \(Data(token.utf8).base64EncodedString())", forHTTPHeaderField: "Authorization")
+        req.httpBody = "{\"name\":\"relogio\",\"clientId\":\"relogio\",\"data\":\"\"}".data(using: .utf8)
         do {
             let (d, resp) = try await URLSession.shared.data(for: req)
             let code = (resp as? HTTPURLResponse)?.statusCode ?? -1
             if code == 200 || code == 201 { pub = "pub:\(code) ok" }
-            else { pub = "\(code):" + (String(data: d, encoding: .utf8)?.replacingOccurrences(of: "\n", with: " ").prefix(70) ?? "") }
+            else { token = ""; pub = "\(code):" + (String(data: d, encoding: .utf8)?.replacingOccurrences(of: "\n", with: " ").prefix(70) ?? "") }
         } catch {
             pub = "pub:x " + error.localizedDescription.prefix(40)
         }
