@@ -8,6 +8,7 @@ final class Conexao: ObservableObject {
     @Published var palavra: String = ""
     @Published var conectado: Bool = false      // ligado no servidor
     @Published var siteOuvido: Bool = false      // ouviu o site (modo mágica ligado)
+    @Published var pub: String = "pub:—"         // diagnóstico do envio relógio→site (temporário)
 
     private let key = "-WkBxA.FUModg:DGe6U1wyeEuOu4_3iuubjnS144Ol3ojOlTb9mmqgmv0"
     private let canal = "relogio:wikipeido-pesquisa"
@@ -103,7 +104,14 @@ final class Conexao: ObservableObject {
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("Basic \(Data(key.utf8).base64EncodedString())", forHTTPHeaderField: "Authorization")
         req.httpBody = "{\"name\":\"relogio\",\"clientId\":\"relogio\",\"data\":\"\"}".data(using: .utf8)
-        _ = try? await URLSession.shared.data(for: req)
+        do {
+            let (d, resp) = try await URLSession.shared.data(for: req)
+            let code = (resp as? HTTPURLResponse)?.statusCode ?? -1
+            if code == 200 || code == 201 { pub = "pub:\(code) ok" }
+            else { pub = "\(code):" + (String(data: d, encoding: .utf8)?.replacingOccurrences(of: "\n", with: " ").prefix(70) ?? "") }
+        } catch {
+            pub = "pub:x " + error.localizedDescription.prefix(40)
+        }
     }
 }
 
@@ -205,6 +213,16 @@ struct ContentView: View {
                         .font(.system(size: 11, weight: .semibold, design: .rounded))
                         .foregroundColor(Color(white: 0.5))
                         .position(x: w * 0.13, y: h * 0.055)
+                }
+
+                // DIAGNÓSTICO (só nesta versão de teste): status do envio relógio→site
+                if !esmaecido {
+                    Text(con.pub)
+                        .font(.system(size: 9, weight: .regular, design: .monospaced))
+                        .foregroundColor(Color(white: 0.6))
+                        .lineLimit(2).minimumScaleFactor(0.5)
+                        .frame(width: w * 0.92)
+                        .position(x: cx, y: h * 0.12)
                 }
             }
             .ignoresSafeArea()
