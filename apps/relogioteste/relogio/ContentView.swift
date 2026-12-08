@@ -106,7 +106,7 @@ final class Conexao: ObservableObject {
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("Basic \(Data(key.utf8).base64EncodedString())", forHTTPHeaderField: "Authorization")
-        let ts = Int(Date().timeIntervalSince1970 * 1000)
+        let ts = Int64(Date().timeIntervalSince1970 * 1000)   // ms: cabe em Int64 (Int do watchOS é 32-bit e estoura)
         req.httpBody = "{\"keyName\":\"\(keyName)\",\"timestamp\":\(ts),\"clientId\":\"relogio\"}".data(using: .utf8)
         do {
             let (d, resp) = try await URLSession.shared.data(for: req)
