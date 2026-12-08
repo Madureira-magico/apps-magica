@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Controle do relógio</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#0f0f12;color:#fff;font:16px/1.45 system-ui,Roboto,sans-serif;padding:calc(18px + env(safe-area-inset-top)) 16px 50px}
+h1{font-size:22px;margin:0 0 2px}
+.sub{color:#999;font-size:13px;margin-bottom:16px}
+.cx{background:#1c1c21;border-radius:14px;padding:14px;margin-bottom:12px}
+.cx h2{font-size:13px;color:#9aa;text-transform:uppercase;letter-spacing:.5px;margin:0 0 10px}
+label{display:block;font-size:14px;color:#ccc;margin:10px 0 4px}
+input[type=text],input[type=password]{width:100%;height:44px;border-radius:10px;border:0;padding:0 12px;font-size:16px;background:#2c2c33;color:#fff}
+button{border:0;border-radius:12px;font-size:16px;font-weight:600;color:#fff;background:#2e2e36}
+.larg{width:100%;height:48px;margin-top:10px}
+.azul{background:#2a62c9}.verde{background:#1f8f4e}.cinza{background:#3a3a42}
+small{color:#888;font-size:12.5px;display:block;margin-top:6px;line-height:1.4}
+a{color:#8ab4ff}
+details{margin-top:8px;font-size:14px;color:#ccc}details ol{padding-left:20px}
+/* preview */
+#prevWrap{display:flex;justify-content:center;background:#000;border-radius:14px;padding:16px 0}
+#dial{position:relative;width:300px;height:300px}
+#dial img.face,#dial img.pt{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#caixa{position:absolute;border:1px dashed rgba(255,170,50,.7);pointer-events:none;display:none}
+#elLogo,#elTexto{position:absolute;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap}
+#elLogo img{display:block}
+#elTexto{font-family:-apple-system,"SF Pro Rounded",system-ui,sans-serif;font-weight:700;letter-spacing:.5px}
+/* linhas de +/- e setas */
+.ctrl{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+.ctrl .nm{font-size:14px;color:#ccc}
+.qq{display:flex;gap:8px}
+.q{width:46px;height:40px;border-radius:10px;background:#3a3a42;font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.q:active{background:#4a4a54}
+.setas{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:40px 40px;gap:6px;justify-content:center;margin-top:8px}
+.setas .q{width:46px}.setas .vazio{visibility:hidden}
+.tog{display:flex;align-items:center;justify-content:space-between;margin:2px 0 6px}
+.ch{width:50px;height:30px;border-radius:15px;background:#555;position:relative;flex:none}
+.ch::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.ch.on{background:#34c759}.ch.on::after{left:23px}
+#msg{min-height:22px;margin-top:10px;font-size:15px}
+.ok{color:#5fd38d}.erro{color:#ff7b7b}
+.cor{display:flex;align-items:center;gap:10px;margin-top:8px}
+input[type=color]{width:60px;height:40px;border:0;border-radius:10px;background:none;padding:0}
+</style>
+</head>
+<body>
+<h1>Controle do relógio <small style="font-size:13px;color:#888;font-weight:400;display:inline">versão 1.0</small></h1>
+<div class="sub">A logo e/ou o texto que aparecem no centro do mostrador (onde ficava HERMÈS PARIS). Ajuste aqui e salve.</div>
+
+<div class="cx">
+  <h2>Como vai ficar</h2>
+  <div id="prevWrap">
+    <div id="dial">
+      <img class="face" src="dial.png" alt="">
+      <img class="pt" id="ph" src="ph.png" alt="">
+      <img class="pt" id="pm" src="pm.png" alt="">
+      <img class="pt" id="ps" src="ps.png" alt="">
+      <div id="elLogo"></div>
+      <div id="elTexto"></div>
+      <div id="caixa"></div>
+    </div>
+  </div>
+  <div class="tog" style="margin-top:12px"><span>Mostrar a área (tracejado)</span><div class="ch" id="verCaixa"></div></div>
+</div>
+
+<div class="cx">
+  <h2>O que mostrar</h2>
+  <div class="tog"><span>Logo (imagem)</span><div class="ch" id="togLogo"></div></div>
+  <div class="tog"><span>Texto</span><div class="ch" id="togTexto"></div></div>
+</div>
+
+<div class="cx" id="boxLogo">
+  <h2>Logo</h2>
+  <button class="cinza larg" id="bLogo" style="margin-top:0">Escolher imagem</button>
+  <button class="cinza larg" id="bSemLogo">Tirar a logo</button>
+  <input type="file" id="arq" accept="image/*" style="display:none">
+  <small>Melhor PNG com fundo transparente. Ela se encaixa sozinha na área; depois você afina.</small>
+  <div class="ctrl"><span class="nm">Tamanho</span><div class="qq"><div class="q" data-a="logoMenos">−</div><div class="q" data-a="logoMais">+</div></div></div>
+  <div class="ctrl" style="margin-top:8px"><span class="nm">Posição</span></div>
+  <div class="setas">
+    <div class="vazio"></div><div class="q" data-a="logoCima">↑</div><div class="vazio"></div>
+    <div class="q" data-a="logoEsq">←</div><div class="q" data-a="logoBaixo">↓</div><div class="q" data-a="logoDir">→</div>
+  </div>
+  <button class="cinza larg" data-a="logoCentro" style="margin-top:12px">Centralizar a logo</button>
+</div>
+
+<div class="cx" id="boxTexto">
+  <h2>Texto</h2>
+  <input type="text" id="texto" placeholder="Ex.: nome do cliente / aniversariante">
+  <div class="cor"><span class="nm">Cor</span><input type="color" id="corTexto" value="#A4A4A4"><small style="margin:0">Padrão = cor dos números</small></div>
+  <div class="ctrl"><span class="nm">Tamanho</span><div class="qq"><div class="q" data-a="txtMenos">−</div><div class="q" data-a="txtMais">+</div></div></div>
+  <div class="ctrl" style="margin-top:8px"><span class="nm">Posição</span></div>
+  <div class="setas">
+    <div class="vazio"></div><div class="q" data-a="txtCima">↑</div><div class="vazio"></div>
+    <div class="q" data-a="txtEsq">←</div><div class="q" data-a="txtBaixo">↓</div><div class="q" data-a="txtDir">→</div>
+  </div>
+  <button class="cinza larg" data-a="txtCentro" style="margin-top:12px">Centralizar o texto</button>
+</div>
+
+<button class="verde larg" id="bSalvar">Salvar no relógio</button>
+<button class="cinza larg" id="bPadrao">Voltar tudo ao padrão (vazio)</button>
+<div id="msg"></div>
+
+<div class="cx" style="margin-top:16px">
+  <h2>Chave do GitHub (só uma vez)</h2>
+  <input type="password" id="chave" placeholder="cole aqui a chave (github_pat_…)" autocapitalize="off" autocorrect="off">
+  <small>Fica guardada só neste celular. É a mesma chave do controle do site (Contents: Read and write no apps-magica).</small>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const API = 'https://api.github.com/repos/Madureira-magico/apps-magica/contents/relogio.json';
+const RAMO = 'marca';   // guardo junto com a marca, no mesmo ramo
+const DIAL = 1800;
+const BOX = { cx: 902, cy: 566, w: 419, h: 152 };   // área da logo no quadro de 1800
+const PADRAO = { logoOn:false, logo:'', logoEscala:1, logoDX:0, logoDY:0,
+                 textoOn:false, texto:'', textoEscala:1, textoDX:0, textoDY:0, textoCor:'#A4A4A4' };
+let c = Object.assign({}, PADRAO);
+
+$('#chave').value = localStorage.getItem('wk_chave') || '';
+$('#chave').onchange = () => localStorage.setItem('wk_chave', $('#chave').value.trim());
+function msg(t, cl){ $('#msg').className = cl || ''; $('#msg').textContent = t; }
+function cab(){ const h = { Accept: 'application/vnd.github+json' }; const k = $('#chave').value.trim(); if (k) h.Authorization = 'Bearer ' + k; return h; }
+
+// ---- ponteiros em 10:10 e segundo no 6 ----
+$('#ph').style.transform = 'rotate(305deg)';
+$('#pm').style.transform = 'rotate(60deg)';
+$('#ps').style.transform = 'rotate(180deg)';
+
+const k = () => $('#dial').clientWidth / DIAL;   // escala preview
+function render(){
+  const kk = k();
+  const cx = BOX.cx * kk, cy = BOX.cy * kk;
+  // caixa tracejada
+  const cxEl = $('#caixa');
+  cxEl.style.display = $('#verCaixa').classList.contains('on') ? 'block' : 'none';
+  cxEl.style.left = (cx - BOX.w*kk/2) + 'px'; cxEl.style.top = (cy - BOX.h*kk/2) + 'px';
+  cxEl.style.width = (BOX.w*kk) + 'px'; cxEl.style.height = (BOX.h*kk) + 'px';
+  // logo
+  const L = $('#elLogo');
+  if (c.logoOn && c.logo){
+    L.style.display = 'block';
+    L.style.left = (cx + c.logoDX*kk) + 'px'; L.style.top = (cy + c.logoDY*kk) + 'px';
+    const img = L.querySelector('img') || document.createElement('img');
+    if (!img.parentNode){ L.appendChild(img); }
+    if (img.getAttribute('src') !== c.logo) img.src = c.logo;
+    img.style.maxWidth = (BOX.w*kk*c.logoEscala) + 'px';
+    img.style.maxHeight = (BOX.h*kk*c.logoEscala) + 'px';
+  } else { L.style.display = 'none'; }
+  // texto
+  const T = $('#elTexto');
+  if (c.textoOn && c.texto){
+    T.style.display = 'block';
+    T.textContent = c.texto;
+    T.style.left = (cx + c.textoDX*kk) + 'px'; T.style.top = (cy + c.textoDY*kk) + 'px';
+    T.style.color = c.textoCor;
+    T.style.fontSize = (BOX.h * 0.62 * c.textoEscala * kk) + 'px';   // base ~ altura da area
+  } else { T.style.display = 'none'; }
+}
+
+function preencher(){
+  $('#togLogo').classList.toggle('on', c.logoOn);
+  $('#togTexto').classList.toggle('on', c.textoOn);
+  $('#texto').value = c.texto || '';
+  $('#corTexto').value = c.textoCor || '#A4A4A4';
+  render();
+}
+
+// toggles
+$('#verCaixa').onclick = () => { $('#verCaixa').classList.toggle('on'); render(); };
+$('#togLogo').onclick = () => { c.logoOn = !c.logoOn; $('#togLogo').classList.toggle('on', c.logoOn); render(); };
+$('#togTexto').onclick = () => { c.textoOn = !c.textoOn; $('#togTexto').classList.toggle('on', c.textoOn); render(); };
+$('#texto').addEventListener('input', () => { c.texto = $('#texto').value; if (c.texto && !c.textoOn){ c.textoOn = true; $('#togTexto').classList.add('on'); } render(); });
+$('#corTexto').addEventListener('input', () => { c.textoCor = $('#corTexto').value; render(); });
+
+// passos (finos)
+const PASSO = 10;        // px no quadro de 1800 (posição)
+const PASSO_LOGO = 0.04; // tamanho da logo
+const PASSO_TXT = 0.05;  // tamanho do texto
+const acoes = {
+  logoMais:()=>c.logoEscala=Math.min(4,c.logoEscala+PASSO_LOGO),
+  logoMenos:()=>c.logoEscala=Math.max(0.1,c.logoEscala-PASSO_LOGO),
+  logoCima:()=>c.logoDY-=PASSO, logoBaixo:()=>c.logoDY+=PASSO, logoEsq:()=>c.logoDX-=PASSO, logoDir:()=>c.logoDX+=PASSO,
+  logoCentro:()=>{c.logoDX=0;c.logoDY=0;},
+  txtMais:()=>c.textoEscala=Math.min(4,c.textoEscala+PASSO_TXT),
+  txtMenos:()=>c.textoEscala=Math.max(0.1,c.textoEscala-PASSO_TXT),
+  txtCima:()=>c.textoDY-=PASSO, txtBaixo:()=>c.textoDY+=PASSO, txtEsq:()=>c.textoDX-=PASSO, txtDir:()=>c.textoDX+=PASSO,
+  txtCentro:()=>{c.textoDX=0;c.textoDY=0;}
+};
+document.querySelectorAll('[data-a]').forEach(el => el.addEventListener('click', () => {
+  const f = acoes[el.dataset.a]; if (f){ f(); render(); }
+}));
+
+// logo: diminui para no máximo ~900x340 e guarda como PNG (leve)
+$('#bLogo').onclick = () => $('#arq').click();
+$('#arq').onchange = () => {
+  const f = $('#arq').files[0]; if (!f) return;
+  const img = new Image(), u = URL.createObjectURL(f);
+  img.onload = () => {
+    const kk = Math.min(1, 900/img.width, 340/img.height), cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(img.width*kk)); cv.height = Math.max(1, Math.round(img.height*kk));
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    c.logo = cv.toDataURL('image/png'); c.logoOn = true; $('#togLogo').classList.add('on');
+    URL.revokeObjectURL(u); render(); msg('Logo escolhida. Ajuste e toque em "Salvar no relógio".');
+  };
+  img.src = u;
+};
+$('#bSemLogo').onclick = () => { c.logo = ''; c.logoOn = false; $('#togLogo').classList.remove('on'); render(); };
+
+// carregar / salvar
+async function carregar(){
+  try {
+    const r = await fetch(API + '?ref=' + RAMO + '&t=' + Date.now(), { headers: cab(), cache: 'no-store' });
+    if (r.ok){ const j = await r.json(); const txt = decodeURIComponent(escape(atob((j.content||'').replace(/\n/g,'')))); c = Object.assign({}, PADRAO, JSON.parse(txt||'{}')); }
+  } catch(e) {}
+  preencher();
+}
+async function salvar(){
+  const key = $('#chave').value.trim();
+  if (!key){ msg('Falta colar a chave do GitHub lá embaixo.', 'erro'); return; }
+  localStorage.setItem('wk_chave', key);
+  msg('Salvando…');
+  try {
+    let sha = null;
+    try { const at = await fetch(API + '?ref=' + RAMO + '&t=' + Date.now(), { headers: cab(), cache:'no-store' }).then(r=>r.ok?r.json():null); if (at && at.sha) sha = at.sha; } catch(_){}
+    const corpo = { message: 'Config do relogio', branch: RAMO, content: btoa(unescape(encodeURIComponent(JSON.stringify(c)))) };
+    if (sha) corpo.sha = sha;
+    const r = await fetch(API, { method:'PUT', headers: Object.assign(cab(), {'Content-Type':'application/json'}), body: JSON.stringify(corpo) });
+    if (r.status === 401 || r.status === 403) throw new Error('A chave não foi aceita (precisa de Contents: Read and write no apps-magica).');
+    if (!r.ok) throw new Error('O GitHub respondeu erro ' + r.status + '.');
+    msg('Salvo! O relógio pega a nova logo/texto quando você abrir.', 'ok');
+  } catch(e){ msg(e.message || 'Não consegui salvar.', 'erro'); }
+}
+$('#bSalvar').onclick = salvar;
+$('#bPadrao').onclick = () => { c = Object.assign({}, PADRAO); preencher(); salvar(); };
+
+window.addEventListener('resize', render);
+carregar();
+</script>
+</body>
+</html>
