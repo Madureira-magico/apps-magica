@@ -322,6 +322,9 @@ BOOL BQCoreInit(void) {
                                   withIntermediateDirectories:YES attributes:nil error:nil];
         if (gLogPath) [[NSFileManager defaultManager] createFileAtPath:gLogPath contents:nil attributes:nil];
         NSUserDefaults *defs = [NSUserDefaults standardUserDefaults];
+        // Sem app group (perfil curinga), o escape precisa do plano B class2-parent.
+        // Liga por padrao; o crash-guard abaixo o desliga sozinho se uma tentativa travar.
+        [defs registerDefaults:@{@"BQClass2ParentEnabled": @YES}];
         gClass2ParentEnabled = [defs boolForKey:@"BQClass2ParentEnabled"];
         if (gClass2ParentEnabled && [defs boolForKey:@"BQClass2ParentCrashGuard"]) {
             gClass2ParentEnabled = NO;
