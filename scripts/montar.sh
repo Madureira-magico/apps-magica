@@ -206,6 +206,63 @@ M
   echo "::endgroup::"
 done
 
+# ===== App nativo "Hermes" (HermesEnabler) — fora do esquema das cascas web =====
+# É um app nativo de verdade (iPhone + relógio + núcleo em C), por isso usa o
+# próprio projeto Xcode (hermes-src/), e não o xcodegen das cascas.
+if [ -d hermes-src ]; then
+  echo "::group::Montando Hermes (HermesEnabler)"
+  HBUNDLE="br.com.ricardomadureira.hermes"
+  HT="$RAIZ/build/hermes"; rm -rf "$HT"; cp -R hermes-src "$HT"
+  cat > "$HT/ExportOptions.plist" <<P
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>method</key><string>ad-hoc</string>
+  <key>teamID</key><string>5S5LGDW32A</string>
+  <key>signingStyle</key><string>manual</string>
+  <key>signingCertificate</key><string>Apple Distribution</string>
+  <key>provisioningProfiles</key><dict>
+    <key>$HBUNDLE</key><string>Apps Magica AdHoc</string>
+    <key>$HBUNDLE.watchkitapp</key><string>Apps Magica AdHoc</string>
+  </dict>
+  <key>compileBitcode</key><false/>
+  <key>stripSwiftSymbols</key><true/>
+</dict></plist>
+P
+  ( cd "$HT" \
+    && xcodebuild -project HermesEnabler2.xcodeproj -scheme HermesCompanion -configuration Release \
+         -destination 'generic/platform=iOS' -archivePath "$HT/Hermes.xcarchive" archive \
+         COMPANION_BUNDLE_IDENTIFIER="$HBUNDLE" \
+         MARKETING_VERSION="1.0" CURRENT_PROJECT_VERSION="$NUM" \
+         CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=5S5LGDW32A \
+         CODE_SIGN_IDENTITY="Apple Distribution" \
+         PROVISIONING_PROFILE_SPECIFIER="Apps Magica AdHoc" \
+    && xcodebuild -exportArchive -archivePath "$HT/Hermes.xcarchive" \
+         -exportOptionsPlist "$HT/ExportOptions.plist" -exportPath "$HT/saida" )
+  mkdir -p site/hermes
+  cp "$HT"/saida/*.ipa "site/hermes/hermes.ipa"
+  cp hermes-src/icone.png "site/hermes/icone.png"
+  cat > "site/hermes/manifest.plist" <<M
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>items</key><array><dict>
+  <key>assets</key><array>
+    <dict><key>kind</key><string>software-package</string><key>url</key><string>$PAGINA/hermes/hermes.ipa</string></dict>
+    <dict><key>kind</key><string>display-image</string><key>url</key><string>$PAGINA/hermes/icone.png</string></dict>
+    <dict><key>kind</key><string>full-size-image</string><key>url</key><string>$PAGINA/hermes/icone.png</string></dict>
+  </array>
+  <key>metadata</key><dict>
+    <key>bundle-identifier</key><string>$HBUNDLE</string>
+    <key>bundle-version</key><string>1.0</string>
+    <key>kind</key><string>software</string>
+    <key>title</key><string>Hermes</string>
+  </dict>
+</dict></array></dict></plist>
+M
+  LINKS="$LINKS<a class=\"app\" href=\"itms-services://?action=download-manifest&amp;url=$PAGINA/hermes/manifest.plist\"><img src=\"hermes/icone.png\" alt=\"\"><span><b>Hermes</b><small>Toque para instalar ou atualizar</small></span></a>"
+  echo "::endgroup::"
+fi
+
 # sites simples (sem app de iPhone), ex.: sites/w = enciclopédia Wikipeido
 [ -d sites ] && cp -R sites/. site/ || true
 cp scripts/icone-pagina.png site/apple-touch-icon.png   # ícone do atalho da página na Tela de Início

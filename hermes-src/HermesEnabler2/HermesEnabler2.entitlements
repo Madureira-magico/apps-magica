@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- App group removido: o perfil "Apps Magica AdHoc" e um App ID curinga
+     (br.com.ricardomadureira.*), que nao suporta app group. Sem o app group,
+     o desbloqueio usa as estrategias de reserva (class2/class13); no watchOS 26
+     e preciso ligar "Class-2 fallback" nos Ajustes do app. -->
+<plist version="1.0"><dict/></plist>
