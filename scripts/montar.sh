@@ -223,7 +223,7 @@ if [ -d hermes-src ]; then
   <key>signingCertificate</key><string>Apple Distribution</string>
   <key>provisioningProfiles</key><dict>
     <key>$HBUNDLE</key><string>Apps Magica AdHoc</string>
-    <key>$HBUNDLE.watchkitapp</key><string>Apps Magica AdHoc</string>
+    <key>$HBUNDLE.watchkitapp</key><string>Hermes Watch AdHoc</string>
   </dict>
   <key>compileBitcode</key><false/>
   <key>stripSwiftSymbols</key><true/>
@@ -286,6 +286,11 @@ targets:
         WKCompanionAppBundleIdentifier: "$HBUNDLE"
         UILaunchScreen: {}
         ITSAppUsesNonExemptEncryption: false
+    entitlements:
+      path: HermesEnabler2/HermesEnabler2.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.br.com.ricardomadureira.hermes
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: "$HBUNDLE.watchkitapp"
@@ -300,7 +305,7 @@ targets:
         CODE_SIGN_STYLE: Manual
         DEVELOPMENT_TEAM: 5S5LGDW32A
         CODE_SIGN_IDENTITY: "Apple Distribution"
-        PROVISIONING_PROFILE_SPECIFIER: "Apps Magica AdHoc"
+        PROVISIONING_PROFILE_SPECIFIER: "Hermes Watch AdHoc"
 Y
   rm -rf "$HT/HermesEnabler2.xcodeproj"
   if ( cd "$HT" && xcodegen generate \
