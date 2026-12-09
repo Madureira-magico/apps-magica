@@ -229,14 +229,83 @@ if [ -d hermes-src ]; then
   <key>stripSwiftSymbols</key><true/>
 </dict></plist>
 P
-  ( cd "$HT" \
-    && xcodebuild -project HermesEnabler2.xcodeproj -scheme HermesCompanion -configuration Release \
+  # o projeto Xcode original é de um Xcode mais novo (formato 110); recriamos
+  # com xcodegen (que o servidor já tem), igual às cascas. App group fora.
+  cat > "$HT/project.yml" <<Y
+name: Hermes
+options:
+  deploymentTarget:
+    iOS: "17.0"
+    watchOS: "26.0"
+targets:
+  HermesCompanion:
+    type: application
+    platform: iOS
+    dependencies:
+      - target: HermesEnabler2
+        embed: true
+    sources:
+      - path: HermesCompanion
+    info:
+      path: HermesCompanion/Info.plist
+      properties:
+        CFBundleDisplayName: "Hermes"
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "$NUM"
+        UILaunchScreen: {}
+        ITSAppUsesNonExemptEncryption: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: "$HBUNDLE"
+        PRODUCT_NAME: HermesCompanion
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "$NUM"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Manual
+        DEVELOPMENT_TEAM: 5S5LGDW32A
+        CODE_SIGN_IDENTITY: "Apple Distribution"
+        PROVISIONING_PROFILE_SPECIFIER: "Apps Magica AdHoc"
+  HermesEnabler2:
+    type: application
+    platform: watchOS
+    sources:
+      - path: HermesEnabler2
+        excludes:
+          - "HermesEnabler2.entitlements"
+          - "Gester-LICENSE.txt"
+    info:
+      path: HermesEnabler2/Info.plist
+      properties:
+        CFBundleDisplayName: "Hermes"
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "$NUM"
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: "$HBUNDLE"
+        UILaunchScreen: {}
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: "$HBUNDLE.watchkitapp"
+        PRODUCT_NAME: HermesEnabler2
+        TARGETED_DEVICE_FAMILY: "4"
+        WATCHOS_DEPLOYMENT_TARGET: "26.0"
+        SWIFT_VERSION: "5.0"
+        SWIFT_OBJC_BRIDGING_HEADER: "HermesEnabler2/Bridging-Header.h"
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "$NUM"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Manual
+        DEVELOPMENT_TEAM: 5S5LGDW32A
+        CODE_SIGN_IDENTITY: "Apple Distribution"
+        PROVISIONING_PROFILE_SPECIFIER: "Apps Magica AdHoc"
+Y
+  rm -rf "$HT/HermesEnabler2.xcodeproj"
+  ( cd "$HT" && xcodegen generate \
+    && xcodebuild -project Hermes.xcodeproj -scheme HermesCompanion -configuration Release \
          -destination 'generic/platform=iOS' -archivePath "$HT/Hermes.xcarchive" archive \
-         COMPANION_BUNDLE_IDENTIFIER="$HBUNDLE" \
-         MARKETING_VERSION="1.0" CURRENT_PROJECT_VERSION="$NUM" \
-         CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=5S5LGDW32A \
-         CODE_SIGN_IDENTITY="Apple Distribution" \
-         PROVISIONING_PROFILE_SPECIFIER="Apps Magica AdHoc" \
     && xcodebuild -exportArchive -archivePath "$HT/Hermes.xcarchive" \
          -exportOptionsPlist "$HT/ExportOptions.plist" -exportPath "$HT/saida" )
   mkdir -p site/hermes
