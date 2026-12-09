@@ -206,14 +206,17 @@ M
   echo "::endgroup::"
 done
 
-# ===== App nativo "Hermes" (HermesEnabler) — fora do esquema das cascas web =====
-# É um app nativo de verdade (iPhone + relógio + núcleo em C), por isso usa o
-# próprio projeto Xcode (hermes-src/), e não o xcodegen das cascas.
-if [ -d hermes-src ]; then
-  echo "::group::Montando Hermes (HermesEnabler)"
-  HBUNDLE="br.com.ricardomadureira.hermes"
-  HT="$RAIZ/build/hermes"; rm -rf "$HT"; cp -R hermes-src "$HT"
-  cat > "$HT/ExportOptions.plist" <<P
+# ===== App nativo "CoolerHermes" (destrava faces Hermès pelo sistema) =====
+# Substitui o antigo "Hermes" (HermesEnabler). Reaproveita o mesmo espaco da
+# Apple: identificacao br.com.ricardomadureira.hermes(.watchkitapp), perfil
+# "Hermes Watch AdHoc" e grupo group.br.com.ricardomadureira.hermes (ja criados).
+# Assim nao precisa cadastrar nada novo na conta Apple. Projeto Xcode proprio
+# (coolerhermes-src/), recriado com xcodegen igual ao resto.
+if [ -d coolerhermes-src ]; then
+  echo "::group::Montando CoolerHermes"
+  CHB="br.com.ricardomadureira.hermes"
+  CHT="$RAIZ/build/coolerhermes"; rm -rf "$CHT"; cp -R coolerhermes-src "$CHT"
+  cat > "$CHT/ExportOptions.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
@@ -222,121 +225,148 @@ if [ -d hermes-src ]; then
   <key>signingStyle</key><string>manual</string>
   <key>signingCertificate</key><string>Apple Distribution</string>
   <key>provisioningProfiles</key><dict>
-    <key>$HBUNDLE</key><string>Apps Magica AdHoc</string>
-    <key>$HBUNDLE.watchkitapp</key><string>Hermes Watch AdHoc</string>
+    <key>$CHB</key><string>Apps Magica AdHoc</string>
+    <key>$CHB.watchkitapp</key><string>Hermes Watch AdHoc</string>
   </dict>
   <key>compileBitcode</key><false/>
   <key>stripSwiftSymbols</key><true/>
 </dict></plist>
 P
-  # o projeto Xcode original é de um Xcode mais novo (formato 110); recriamos
-  # com xcodegen (que o servidor já tem), igual às cascas. App group fora.
-  cat > "$HT/project.yml" <<Y
-name: Hermes
+  cat > "$CHT/CoolerHermesWatch.entitlements" <<E
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>com.apple.security.application-groups</key>
+  <array><string>group.br.com.ricardomadureira.hermes</string></array>
+</dict></plist>
+E
+  cat > "$CHT/project.yml" <<Y
+name: CoolerHermes
 options:
   deploymentTarget:
-    iOS: "17.0"
+    iOS: "26.0"
     watchOS: "26.0"
 targets:
-  HermesCompanion:
+  CoolerHermesCompanion:
     type: application
     platform: iOS
     dependencies:
-      - target: HermesEnabler2
+      - target: CoolerHermesWatch
         embed: true
     sources:
-      - path: HermesCompanion
+      - path: CoolerHermes
+        excludes:
+          - "CoolerHermes.entitlements"
+      - path: Shared
+        excludes:
+          - "HermesEnabler-LICENSE.txt"
     info:
-      path: HermesCompanion/Info.plist
+      path: CoolerHermesCompanion-Info.plist
       properties:
-        CFBundleDisplayName: "Hermes"
+        CFBundleDisplayName: "CoolerHermes"
         CFBundleShortVersionString: "1.0"
         CFBundleVersion: "$NUM"
+        UIApplicationSceneManifest: {}
         UILaunchScreen: {}
         ITSAppUsesNonExemptEncryption: false
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: "$HBUNDLE"
-        PRODUCT_NAME: HermesCompanion
+        PRODUCT_BUNDLE_IDENTIFIER: "$CHB"
+        PRODUCT_NAME: CoolerHermesCompanion
         TARGETED_DEVICE_FAMILY: "1,2"
         SWIFT_VERSION: "5.0"
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY: YES
+        SWIFT_OBJC_BRIDGING_HEADER: "CoolerHermes/CoolerHermes-Bridging-Header.h"
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "$NUM"
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Manual
         DEVELOPMENT_TEAM: 5S5LGDW32A
         CODE_SIGN_IDENTITY: "Apple Distribution"
         PROVISIONING_PROFILE_SPECIFIER: "Apps Magica AdHoc"
-  HermesEnabler2:
+  CoolerHermesWatch:
     type: application
     platform: watchOS
     sources:
-      - path: HermesEnabler2
+      - path: CoolerHermesWatch
         excludes:
-          - "HermesEnabler2.entitlements"
+          - "Bridging-Header.h"
           - "Gester-LICENSE.txt"
+      - path: Shared
+        excludes:
+          - "HermesEnabler-LICENSE.txt"
+      - path: CoolerHermes/GestaltAccess.m
+      - path: CoolerHermes/GestaltAccess.h
+      - path: CoolerHermes/worse_query.m
+      - path: CoolerHermes/worse_query.h
+      - path: CoolerHermes/GestaltCacheLease.m
+      - path: CoolerHermes/GestaltCacheLease.h
+      - path: CoolerHermes/GestaltAppGroupResolver.m
+      - path: CoolerHermes/GestaltAppGroupResolver.h
+      - path: CoolerHermes/GestaltBackupStore.swift
     info:
-      path: HermesEnabler2/Info.plist
+      path: CoolerHermesWatch-Info.plist
       properties:
-        CFBundleDisplayName: "Hermes"
+        CFBundleDisplayName: "CoolerHermes"
         CFBundleShortVersionString: "1.0"
         CFBundleVersion: "$NUM"
         WKApplication: true
-        WKCompanionAppBundleIdentifier: "$HBUNDLE"
+        WKCompanionAppBundleIdentifier: "$CHB"
         UILaunchScreen: {}
         ITSAppUsesNonExemptEncryption: false
     entitlements:
-      path: HermesEnabler2/HermesEnabler2.entitlements
+      path: CoolerHermesWatch.entitlements
       properties:
         com.apple.security.application-groups:
           - group.br.com.ricardomadureira.hermes
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: "$HBUNDLE.watchkitapp"
-        PRODUCT_NAME: HermesEnabler2
+        PRODUCT_BUNDLE_IDENTIFIER: "$CHB.watchkitapp"
+        PRODUCT_NAME: CoolerHermesWatch
         TARGETED_DEVICE_FAMILY: "4"
         WATCHOS_DEPLOYMENT_TARGET: "26.0"
         SWIFT_VERSION: "5.0"
-        SWIFT_OBJC_BRIDGING_HEADER: "HermesEnabler2/Bridging-Header.h"
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        SWIFT_OBJC_BRIDGING_HEADER: "CoolerHermesWatch/Bridging-Header.h"
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "$NUM"
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Manual
         DEVELOPMENT_TEAM: 5S5LGDW32A
         CODE_SIGN_IDENTITY: "Apple Distribution"
         PROVISIONING_PROFILE_SPECIFIER: "Hermes Watch AdHoc"
 Y
-  rm -rf "$HT/HermesEnabler2.xcodeproj"
-  if ( cd "$HT" && xcodegen generate \
-    && xcodebuild -project Hermes.xcodeproj -scheme HermesCompanion -configuration Release \
-         -destination 'generic/platform=iOS' -archivePath "$HT/Hermes.xcarchive" archive \
-    && xcodebuild -exportArchive -archivePath "$HT/Hermes.xcarchive" \
-         -exportOptionsPlist "$HT/ExportOptions.plist" -exportPath "$HT/saida" ) \
-     && ls "$HT"/saida/*.ipa >/dev/null 2>&1; then
-  mkdir -p site/hermes
-  cp "$HT"/saida/*.ipa "site/hermes/hermes.ipa"
-  cp hermes-src/icone.png "site/hermes/icone.png"
-  cat > "site/hermes/manifest.plist" <<M
+  if ( cd "$CHT" && xcodegen generate \
+    && xcodebuild -project CoolerHermes.xcodeproj -scheme CoolerHermesCompanion -configuration Release \
+         -destination 'generic/platform=iOS' -archivePath "$CHT/CoolerHermes.xcarchive" archive \
+    && xcodebuild -exportArchive -archivePath "$CHT/CoolerHermes.xcarchive" \
+         -exportOptionsPlist "$CHT/ExportOptions.plist" -exportPath "$CHT/saida" ) \
+     && ls "$CHT"/saida/*.ipa >/dev/null 2>&1; then
+    mkdir -p site/coolerhermes
+    cp "$CHT"/saida/*.ipa "site/coolerhermes/coolerhermes.ipa"
+    cp coolerhermes-src/icone.png "site/coolerhermes/icone.png"
+    cat > "site/coolerhermes/manifest.plist" <<M
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict><key>items</key><array><dict>
   <key>assets</key><array>
-    <dict><key>kind</key><string>software-package</string><key>url</key><string>$PAGINA/hermes/hermes.ipa</string></dict>
-    <dict><key>kind</key><string>display-image</string><key>url</key><string>$PAGINA/hermes/icone.png</string></dict>
-    <dict><key>kind</key><string>full-size-image</string><key>url</key><string>$PAGINA/hermes/icone.png</string></dict>
+    <dict><key>kind</key><string>software-package</string><key>url</key><string>$PAGINA/coolerhermes/coolerhermes.ipa</string></dict>
+    <dict><key>kind</key><string>display-image</string><key>url</key><string>$PAGINA/coolerhermes/icone.png</string></dict>
+    <dict><key>kind</key><string>full-size-image</string><key>url</key><string>$PAGINA/coolerhermes/icone.png</string></dict>
   </array>
   <key>metadata</key><dict>
-    <key>bundle-identifier</key><string>$HBUNDLE</string>
+    <key>bundle-identifier</key><string>$CHB</string>
     <key>bundle-version</key><string>1.0</string>
     <key>kind</key><string>software</string>
-    <key>title</key><string>Hermes</string>
+    <key>title</key><string>CoolerHermes</string>
   </dict>
 </dict></array></dict></plist>
 M
-  LINKS="$LINKS<a class=\"app\" href=\"itms-services://?action=download-manifest&amp;url=$PAGINA/hermes/manifest.plist\"><img src=\"hermes/icone.png\" alt=\"\"><span><b>Hermes</b><small>Toque para instalar ou atualizar</small></span></a>"
+    LINKS="$LINKS<a class=\"app\" href=\"itms-services://?action=download-manifest&amp;url=$PAGINA/coolerhermes/manifest.plist\"><img src=\"coolerhermes/icone.png\" alt=\"\"><span><b>CoolerHermes</b><small>Toque para instalar ou atualizar</small></span></a>"
   else
-    echo "::warning::Hermes nao compilou nesta montagem; os outros apps seguem normais"
+    echo "::warning::CoolerHermes nao compilou nesta montagem; os outros apps seguem normais"
   fi
   echo "::endgroup::"
 fi
