@@ -385,6 +385,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: "$CBUNDLE"
         PRODUCT_NAME: ClockyCompanion
+        CLANG_ENABLE_OBJC_ARC: NO
         TARGETED_DEVICE_FAMILY: "1,2"
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "$NUM"
@@ -427,6 +428,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: "$CBUNDLE.watchkitapp"
         PRODUCT_NAME: Clocky
+        CLANG_ENABLE_OBJC_ARC: NO
         TARGETED_DEVICE_FAMILY: "4"
         WATCHOS_DEPLOYMENT_TARGET: "11.0"
         MARKETING_VERSION: "1.0"
