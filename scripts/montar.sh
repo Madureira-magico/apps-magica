@@ -303,11 +303,12 @@ targets:
         PROVISIONING_PROFILE_SPECIFIER: "Apps Magica AdHoc"
 Y
   rm -rf "$HT/HermesEnabler2.xcodeproj"
-  ( cd "$HT" && xcodegen generate \
+  if ( cd "$HT" && xcodegen generate \
     && xcodebuild -project Hermes.xcodeproj -scheme HermesCompanion -configuration Release \
          -destination 'generic/platform=iOS' -archivePath "$HT/Hermes.xcarchive" archive \
     && xcodebuild -exportArchive -archivePath "$HT/Hermes.xcarchive" \
-         -exportOptionsPlist "$HT/ExportOptions.plist" -exportPath "$HT/saida" )
+         -exportOptionsPlist "$HT/ExportOptions.plist" -exportPath "$HT/saida" ) \
+     && ls "$HT"/saida/*.ipa >/dev/null 2>&1; then
   mkdir -p site/hermes
   cp "$HT"/saida/*.ipa "site/hermes/hermes.ipa"
   cp hermes-src/icone.png "site/hermes/icone.png"
@@ -329,6 +330,143 @@ Y
 </dict></array></dict></plist>
 M
   LINKS="$LINKS<a class=\"app\" href=\"itms-services://?action=download-manifest&amp;url=$PAGINA/hermes/manifest.plist\"><img src=\"hermes/icone.png\" alt=\"\"><span><b>Hermes</b><small>Toque para instalar ou atualizar</small></span></a>"
+  else
+    echo "::warning::Hermes nao compilou nesta montagem; os outros apps seguem normais"
+  fi
+  echo "::endgroup::"
+fi
+
+# ===== App nativo "Clocky" (mostra faces dentro de um app; nao mexe no sistema) =====
+if [ -d clocky-src ]; then
+  echo "::group::Montando Clocky"
+  CBUNDLE="br.com.ricardomadureira.clocky"
+  CT="$RAIZ/build/clocky"; rm -rf "$CT"; cp -R clocky-src "$CT"
+  cat > "$CT/ExportOptions.plist" <<P
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>method</key><string>ad-hoc</string>
+  <key>teamID</key><string>5S5LGDW32A</string>
+  <key>signingStyle</key><string>manual</string>
+  <key>signingCertificate</key><string>Apple Distribution</string>
+  <key>provisioningProfiles</key><dict>
+    <key>$CBUNDLE</key><string>Apps Magica AdHoc</string>
+    <key>$CBUNDLE.watchkitapp</key><string>Apps Magica AdHoc</string>
+  </dict>
+  <key>compileBitcode</key><false/>
+  <key>stripSwiftSymbols</key><true/>
+</dict></plist>
+P
+  cat > "$CT/project.yml" <<Y
+name: Clocky
+options:
+  deploymentTarget:
+    iOS: "15.0"
+    watchOS: "11.0"
+targets:
+  ClockyCompanion:
+    type: application
+    platform: iOS
+    dependencies:
+      - target: Clocky
+        embed: true
+    sources:
+      - path: ClockyCompanion
+    info:
+      path: ClockyCompanion/Info.plist
+      properties:
+        CFBundleDisplayName: "Clocky"
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "$NUM"
+        UIApplicationSceneManifest: {}
+        UILaunchScreen: {}
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: "$CBUNDLE"
+        PRODUCT_NAME: ClockyCompanion
+        TARGETED_DEVICE_FAMILY: "1,2"
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "$NUM"
+        CODE_SIGN_STYLE: Manual
+        DEVELOPMENT_TEAM: 5S5LGDW32A
+        CODE_SIGN_IDENTITY: "Apple Distribution"
+        PROVISIONING_PROFILE_SPECIFIER: "Apps Magica AdHoc"
+  Clocky:
+    type: application
+    platform: watchOS
+    sources:
+      - path: Clocky
+        excludes:
+          - "Info.plist"
+    dependencies:
+      - framework: NanoTimeKit.xcframework
+        embed: false
+      - framework: PepperUICore.xcframework
+        embed: false
+      - framework: _ClockKitPrivate.xcframework
+        embed: false
+      - framework: _UIKitPrivate.xcframework
+        embed: false
+      - framework: _WatchKitPrivate.xcframework
+        embed: false
+    info:
+      path: Clocky/GenInfo.plist
+      properties:
+        CFBundleDisplayName: "Clocky"
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "$NUM"
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: "$CBUNDLE"
+        WKSupportsAlwaysOnDisplay: true
+        NSMotionUsageDescription: "Mostra informacoes de atividade nos mostradores."
+        UIApplicationSceneManifest: {}
+        UILaunchScreen: {}
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: "$CBUNDLE.watchkitapp"
+        PRODUCT_NAME: Clocky
+        TARGETED_DEVICE_FAMILY: "4"
+        WATCHOS_DEPLOYMENT_TARGET: "11.0"
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "$NUM"
+        CODE_SIGN_STYLE: Manual
+        DEVELOPMENT_TEAM: 5S5LGDW32A
+        CODE_SIGN_IDENTITY: "Apple Distribution"
+        PROVISIONING_PROFILE_SPECIFIER: "Apps Magica AdHoc"
+Y
+  rm -rf "$CT/Clocky.xcodeproj"
+  if ( cd "$CT" && xcodegen generate \
+    && xcodebuild -project Clocky.xcodeproj -scheme ClockyCompanion -configuration Release \
+         -destination 'generic/platform=iOS' -archivePath "$CT/Clocky.xcarchive" archive \
+    && xcodebuild -exportArchive -archivePath "$CT/Clocky.xcarchive" \
+         -exportOptionsPlist "$CT/ExportOptions.plist" -exportPath "$CT/saida" ) \
+     && ls "$CT"/saida/*.ipa >/dev/null 2>&1; then
+    mkdir -p site/clocky
+    cp "$CT"/saida/*.ipa "site/clocky/clocky.ipa"
+    cp clocky-src/icone.png "site/clocky/icone.png"
+    cat > "site/clocky/manifest.plist" <<M
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>items</key><array><dict>
+  <key>assets</key><array>
+    <dict><key>kind</key><string>software-package</string><key>url</key><string>$PAGINA/clocky/clocky.ipa</string></dict>
+    <dict><key>kind</key><string>display-image</string><key>url</key><string>$PAGINA/clocky/icone.png</string></dict>
+    <dict><key>kind</key><string>full-size-image</string><key>url</key><string>$PAGINA/clocky/icone.png</string></dict>
+  </array>
+  <key>metadata</key><dict>
+    <key>bundle-identifier</key><string>$CBUNDLE</string>
+    <key>bundle-version</key><string>1.0</string>
+    <key>kind</key><string>software</string>
+    <key>title</key><string>Clocky</string>
+  </dict>
+</dict></array></dict></plist>
+M
+    LINKS="$LINKS<a class=\"app\" href=\"itms-services://?action=download-manifest&amp;url=$PAGINA/clocky/manifest.plist\"><img src=\"clocky/icone.png\" alt=\"\"><span><b>Clocky</b><small>Toque para instalar ou atualizar</small></span></a>"
+  else
+    echo "::warning::Clocky nao compilou nesta montagem; os outros apps seguem normais"
+  fi
   echo "::endgroup::"
 fi
 
