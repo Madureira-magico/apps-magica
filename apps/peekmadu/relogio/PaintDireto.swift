@@ -12,6 +12,21 @@ import WatchKit
 // Só liga com os DOIS TOQUES na tela; desliga sozinho depois de 30 minutos sem cor.
 // Enquanto não tem espectador na página, confere a lista a cada 5 s e troca para a página nova.
 
+/// O paint.land, ao redirecionar (ex.: para a página de login), manda para "http://" (sem segurança).
+/// O relógio bloqueia isso (erro -1022); aqui o endereço volta a ser "https://" antes de seguir.
+final class RedirecionaHTTPS: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        var r = request
+        if let u = r.url, u.scheme?.lowercased() == "http", var c = URLComponents(url: u, resolvingAgainstBaseURL: false) {
+            c.scheme = "https"
+            if c.port == 80 { c.port = nil }
+            r.url = c.url
+        }
+        completionHandler(r)
+    }
+}
+
 struct DiretoCfg: Equatable {
     var on = false
     var email = ""
@@ -53,7 +68,7 @@ final class PaintDireto {
         c.urlCache = nil
         c.timeoutIntervalForRequest = 130
         c.waitsForConnectivity = false
-        return URLSession(configuration: c)
+        return URLSession(configuration: c, delegate: RedirecionaHTTPS(), delegateQueue: nil)
     }()
 
     // as 6 cores do paint.land (as mesmas chaves do app Paint)
@@ -331,16 +346,10 @@ final class PaintDireto {
 
     private var ultimoCod = 0
     private var ultimoErro = 0            // código do erro de rede (ex.: -1001 tempo esgotado)
-    private var usarComum = false         // a sessão própria falhou e a comum (URLSession.shared) funcionou
 
     private func buscar(_ r: URLRequest?) async -> (Int, String, URL?) {
         guard let r = r else { ultimoCod = -1; return (-1, "", nil) }
-        var res = await tentar(r, usarComum ? URLSession.shared : sessao)
-        // sem resposta pela sessão própria: tenta pela sessão comum do relógio (a mesma do Inject)
-        if res.0 < 0 && !usarComum && !Task.isCancelled {
-            let r2 = await tentar(r, URLSession.shared)
-            if r2.0 >= 0 { usarComum = true; res = r2 }
-        }
+        let res = await tentar(r, sessao)
         ultimoCod = res.0
         return res
     }
