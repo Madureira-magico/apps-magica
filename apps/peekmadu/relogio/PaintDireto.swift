@@ -309,26 +309,54 @@ final class PaintDireto {
         return s.addingPercentEncoding(withAllowedCharacters: cs) ?? s
     }
 
-    private func pedido(_ caminho: String, metodo: String = "GET", corpo: Data? = nil, tipo: String? = nil, tempo: Double = 20) -> URLRequest? {
+    private func pedido(_ caminho: String, metodo: String = "GET", corpo: Data? = nil, tipo: String? = nil, tempo: Double = 40) -> URLRequest? {
         guard let url = URL(string: base + caminho) else { return nil }
         var r = URLRequest(url: url)
         r.httpMethod = metodo
         r.timeoutInterval = tempo
         r.setValue(ua, forHTTPHeaderField: "User-Agent")
+        // cabeçalhos de navegador (alguns sites cortam a conexão de quem não parece um navegador)
+        r.setValue(metodo == "GET" && !caminho.hasPrefix("/message") ? "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" : "*/*",
+                   forHTTPHeaderField: "Accept")
+        r.setValue("pt-BR,pt;q=0.9,en;q=0.8", forHTTPHeaderField: "Accept-Language")
+        if caminho.hasPrefix("/message") { r.setValue("XMLHttpRequest", forHTTPHeaderField: "X-Requested-With") }
+        if metodo == "POST" {
+            r.setValue(base, forHTTPHeaderField: "Origin")
+            r.setValue(base + (caminho.hasPrefix("/message") ? "/PhoneSimulation" : caminho), forHTTPHeaderField: "Referer")
+        }
         if let t = tipo { r.setValue(t, forHTTPHeaderField: "Content-Type") }
         r.httpBody = corpo
         return r
     }
 
     private var ultimoCod = 0
+    private var ultimoErro = 0            // código do erro de rede (ex.: -1001 tempo esgotado)
+    private var usarComum = false         // a sessão própria falhou e a comum (URLSession.shared) funcionou
+
     private func buscar(_ r: URLRequest?) async -> (Int, String, URL?) {
-        guard let r = r, let (d, resp) = try? await sessao.data(for: r) else { ultimoCod = -1; return (-1, "", nil) }
-        let h = resp as? HTTPURLResponse
-        ultimoCod = h?.statusCode ?? -1
-        return (h?.statusCode ?? -1, String(data: d, encoding: .utf8) ?? "", h?.url)
+        guard let r = r else { ultimoCod = -1; return (-1, "", nil) }
+        var res = await tentar(r, usarComum ? URLSession.shared : sessao)
+        // sem resposta pela sessão própria: tenta pela sessão comum do relógio (a mesma do Inject)
+        if res.0 < 0 && !usarComum && !Task.isCancelled {
+            let r2 = await tentar(r, URLSession.shared)
+            if r2.0 >= 0 { usarComum = true; res = r2 }
+        }
+        ultimoCod = res.0
+        return res
     }
 
-    private func numero(_ c: Int) -> String { c < 0 ? "SEM RESPOSTA" : "ERRO \(c)" }
+    private func tentar(_ r: URLRequest, _ s: URLSession) async -> (Int, String, URL?) {
+        do {
+            let (d, resp) = try await s.data(for: r)
+            let h = resp as? HTTPURLResponse
+            return (h?.statusCode ?? -1, String(data: d, encoding: .utf8) ?? "", h?.url)
+        } catch {
+            ultimoErro = (error as? URLError)?.code.rawValue ?? (error as NSError).code
+            return (-1, "", nil)
+        }
+    }
+
+    private func numero(_ c: Int) -> String { c < 0 ? "SEM RESPOSTA \(ultimoErro)" : "ERRO \(c)" }
 
     /// o paint.land pede para aceitar os cookies (aviso no rodapé); o relógio aceita, como o navegador
     private func aceitarCookies() {
