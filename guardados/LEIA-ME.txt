@@ -1,0 +1,10 @@
+APPS GUARDADOS (fora da página de instalação)
+
+Estes apps não são mais montados nem aparecem na página de instalação,
+mas o código continua guardado aqui para voltar se precisar.
+
+  relogioteste/       app "Relógio Teste"  (para voltar: mover para apps/relogioteste)
+  clocky-src/         app "Clocky"         (para voltar: mover para a raiz como clocky-src)
+  coolerhermes-src/   app "CoolerHermes"   (para voltar: mover para a raiz como coolerhermes-src)
+
+Guardados em 10/12/2026.
