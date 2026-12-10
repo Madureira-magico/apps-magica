@@ -38,6 +38,7 @@ final class PaintDireto {
     private var invId = 0
     private var entradas: [String: String] = [:]   // invocationId -> página pedida (JoinGroup)
     private var numeroMostrado = false    // já mostrou o número desde os dois toques
+    private var motivo = ""               // DETETIVE (teste): por que não conectou
 
     private let base = "https://paint.land"
     private let ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
@@ -102,11 +103,17 @@ final class PaintDireto {
         con?.diretoConectou(v)
     }
 
+    /// DETETIVE (teste): mostra embaixo do mostrador em que etapa está / por que parou
+    private func aviso(_ t: String, segundos: Double = 20) {
+        con?.diretoAviso(t, segundos: segundos)
+    }
+
     /// 3 batidinhas rápidas: não conseguiu entrar
     private func falhou(_ g: Int) {
         guard g == geracao else { return }
         ativo = false
         marcarConectado(false)
+        aviso(motivo.isEmpty ? "NÃO CONECTOU" : motivo, segundos: 60)
         Task {
             for i in 0..<3 {
                 WKInterfaceDevice.current().play(.click)
@@ -119,6 +126,9 @@ final class PaintDireto {
 
     private func rodar(_ g: Int) async {
         var primeira = true
+        motivo = ""
+        aceitarCookies()
+        aviso("ENTRANDO…")
         while vivo(g) {
             let achou = await acharPagina()
             guard vivo(g) else { return }
@@ -127,14 +137,18 @@ final class PaintDireto {
                 falhou(g); return
             case .semRede:
                 if primeira { falhou(g); return }
+                aviso(motivo)
                 await dormir(5); continue
             case .vazia:
+                aviso("SEM PÁGINA NA LISTA")
                 primeira = false
                 await dormir(5); continue          // ainda não tem página na lista
             case .ok(let p):
                 primeira = false
+                if !conectado && motivo.isEmpty { aviso("CONECTANDO \(p)…") }
                 await conversar(g, pagina: p)      // volta quando a conexão cai
                 guard vivo(g) else { return }
+                if !conectado && !motivo.isEmpty { aviso(motivo, segundos: 30) }
                 marcarConectado(false)
                 await dormir(2)
             }
@@ -148,8 +162,13 @@ final class PaintDireto {
         connToken = tk
         entradas = [:]
         // 1º pedido: o servidor termina de preparar a conexão e responde na hora
-        _ = await perguntar(tempo: 20)
-        guard vivo(g), await mandar("{\"protocol\":\"json\",\"version\":1}") else { return }
+        let (c1, _) = await perguntar(tempo: 20)
+        if c1 != 200 { motivo = "CONEXÃO 2: \(numero(c1))" }
+        guard vivo(g) else { return }
+        guard await mandar("{\"protocol\":\"json\",\"version\":1}") else {
+            if motivo.isEmpty || c1 == 200 { motivo = "CONEXÃO 3: \(numero(ultimoCod))" }
+            return
+        }
         entrar(p, trocando: false)
 
         await withTaskGroup(of: Void.self) { grupo in
@@ -216,6 +235,7 @@ final class PaintDireto {
 
     private func entrou(_ p: String) {
         let mudou = p != pagina
+        motivo = ""
         pagina = p
         espectador = false
         marcarConectado(true)
@@ -236,7 +256,7 @@ final class PaintDireto {
             let tipo = (o["type"] as? NSNumber)?.intValue ?? 0
             switch tipo {
             case 0:
-                if o["error"] != nil { return false }        // aperto de mão recusado
+                if o["error"] != nil { motivo = "CONEXÃO RECUSADA"; return false }   // aperto de mão recusado
             case 1:
                 guard (o["target"] as? String) == "ClientSendData",
                       let args = o["arguments"] as? [Any], let a = args.first else { continue }
@@ -249,6 +269,7 @@ final class PaintDireto {
             case 3:
                 if let id = o["invocationId"] as? String, let p = entradas.removeValue(forKey: id) {
                     if o["error"] == nil { entrou(p) }
+                    else { aviso("PÁGINA \(p) RECUSADA", segundos: 30) }
                 }
             case 7:
                 return false
@@ -299,18 +320,33 @@ final class PaintDireto {
         return r
     }
 
+    private var ultimoCod = 0
     private func buscar(_ r: URLRequest?) async -> (Int, String, URL?) {
-        guard let r = r, let (d, resp) = try? await sessao.data(for: r) else { return (-1, "", nil) }
+        guard let r = r, let (d, resp) = try? await sessao.data(for: r) else { ultimoCod = -1; return (-1, "", nil) }
         let h = resp as? HTTPURLResponse
+        ultimoCod = h?.statusCode ?? -1
         return (h?.statusCode ?? -1, String(data: d, encoding: .utf8) ?? "", h?.url)
+    }
+
+    private func numero(_ c: Int) -> String { c < 0 ? "SEM RESPOSTA" : "ERRO \(c)" }
+
+    /// o paint.land pede para aceitar os cookies (aviso no rodapé); o relógio aceita, como o navegador
+    private func aceitarCookies() {
+        guard let u = URL(string: base) else { return }
+        let props: [HTTPCookiePropertyKey: Any] = [.name: ".AspNet.Consent", .value: "yes", .domain: "paint.land",
+                                                   .path: "/", .secure: "TRUE", .expires: Date().addingTimeInterval(3600 * 24 * 365)]
+        if let ck = HTTPCookie(properties: props) { HTTPCookieStorage.shared.setCookies([ck], for: u, mainDocumentURL: nil) }
     }
 
     private func negociar() async -> String? {
         let r = pedido("/message/negotiate?user=\(q(user))&negotiateVersion=1", metodo: "POST",
                        corpo: Data(), tipo: "text/plain;charset=UTF-8")
-        let (cod, txt, _) = await buscar(r)
+        let (cod, txt, u) = await buscar(r)
         guard cod == 200, let d = txt.data(using: .utf8),
-              let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return nil }
+              let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else {
+            motivo = cod == 200 ? (ehLogin(u) ? "CONEXÃO PEDIU LOGIN" : "CONEXÃO 1: RESPOSTA ESTRANHA") : "CONEXÃO 1: \(numero(cod))"
+            return nil
+        }
         return (o["connectionToken"] as? String) ?? (o["connectionId"] as? String)
     }
 
@@ -341,9 +377,9 @@ final class PaintDireto {
         if cod == 200 && ehLogin(url) {
             guard await fazerLogin() else { return .semLogin }
             (cod, html, url) = await buscar(pedido("/PhoneSimulation"))
-            if ehLogin(url) { return .semLogin }
+            if ehLogin(url) { motivo = "LOGIN NÃO FICOU"; return .semLogin }
         }
-        guard cod == 200 else { return .semRede }
+        guard cod == 200 else { motivo = "SITE: \(numero(cod))"; return .semRede }
         if let e = pegar(html, "id=\"loginId\"[^>]*>\\s*([^<\\s]+)\\s*<"), !e.isEmpty { user = e }
         else if user.isEmpty { user = cfg.email }
         if !cfg.fixa.isEmpty { return .ok(cfg.fixa) }
@@ -368,10 +404,10 @@ final class PaintDireto {
 
     private func fazerLogin() async -> Bool {
         let email = cfg.email.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !email.isEmpty, !cfg.senha.isEmpty else { return false }
+        guard !email.isEmpty, !cfg.senha.isEmpty else { motivo = "FALTA E-MAIL OU SENHA"; return false }
         let caminho = "/Identity/Account/Login?ReturnUrl=%2FPhoneSimulation"
         let (cod, html, _) = await buscar(pedido(caminho))
-        guard cod == 200 else { return false }
+        guard cod == 200 else { motivo = "LOGIN 1: \(numero(cod))"; return false }
         let input = pegar(html, "(<input[^>]*name=\"__RequestVerificationToken\"[^>]*>)") ?? ""
         let token = pegar(input, "value=\"([^\"]*)\"") ?? ""
         func f(_ s: String) -> String {
@@ -387,7 +423,9 @@ final class PaintDireto {
         if !token.isEmpty { campos += "&__RequestVerificationToken=\(f(token))" }
         let (c2, _, u2) = await buscar(pedido(caminho, metodo: "POST", corpo: campos.data(using: .utf8),
                                               tipo: "application/x-www-form-urlencoded"))
-        return c2 == 200 && !ehLogin(u2)
+        if c2 != 200 { motivo = "LOGIN 2: \(numero(c2))"; return false }
+        if ehLogin(u2) { motivo = token.isEmpty ? "SENHA RECUSADA (SEM TOKEN)" : "SENHA RECUSADA"; return false }
+        return true
     }
 
     private func pegar(_ texto: String, _ padrao: String) -> String? {

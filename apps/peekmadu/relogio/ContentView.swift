@@ -186,6 +186,14 @@ final class Conexao: ObservableObject {
         else { paintVivo = false; paintCor = nil }
     }
 
+    /// DETETIVE (teste): etapa / motivo do paint.land direto, embaixo do mostrador (some na 1ª cor)
+    func diretoAviso(_ t: String, segundos: Double) {
+        palavra = t
+        ultima = Date()
+        limiteAtual = segundos
+        mostrandoNumero = true
+    }
+
     /// entrou numa página: o número aparece embaixo por 10 s (até a 1ª cor)
     func diretoNaPagina(_ p: String, mostrarNumero: Bool, mudou: Bool) {
         if mudou { paintCor = nil }
