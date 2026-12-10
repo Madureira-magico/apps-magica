@@ -109,8 +109,8 @@ final class PonteExtra: NSObject, ExtraDoApp, WKScriptMessageHandlerWithReply, W
             DispatchQueue.main.async { self.imprimir(img, responder) }
         case "relogio":
             // avisa o relógio PeekMadu (conectou / cor que chegou), pelo mesmo "correio" (Ably) do Wiki
-            // devolve à página o resultado ("ok" ou o motivo do erro), para o aviso de teste do menu
-            PonteExtra.mandarRelogio(d["dados"] as? String ?? "{}") { responder($0) }
+            PonteExtra.mandarRelogio(d["dados"] as? String ?? "{}")
+            responder(true)
         default:
             responder(false)
         }
@@ -119,24 +119,58 @@ final class PonteExtra: NSObject, ExtraDoApp, WKScriptMessageHandlerWithReply, W
     // MARK: relógio PeekMadu (Ably, canal relogio:paint-pesquisa; a chave só aceita canais "relogio:...")
     private static let ablyChave = "-WkBxA.FUModg:DGe6U1wyeEuOu4_3iuubjnS144Ol3ojOlTb9mmqgmv0"
     private static let ablyCanal = "relogio%3Apaint-pesquisa"
-    static func mandarRelogio(_ dados: String, fim: ((String) -> Void)? = nil) {
-        guard let url = URL(string: "https://rest.ably.io/channels/\(ablyCanal)/messages") else { fim?("endereço inválido"); return }
-        var req = URLRequest(url: url)
-        req.httpMethod = "POST"
-        req.timeoutInterval = 8
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.setValue("Basic \(Data(ablyChave.utf8).base64EncodedString())", forHTTPHeaderField: "Authorization")
-        let corpo: [String: Any] = ["name": "paint", "data": dados]
-        req.httpBody = try? JSONSerialization.data(withJSONObject: corpo)
-        URLSession.shared.dataTask(with: req) { dados, resp, erro in
-            if let erro = erro { fim?("sem internet (\(erro.localizedDescription))"); return }
-            let cod = (resp as? HTTPURLResponse)?.statusCode ?? 0
-            if (200..<300).contains(cod) { fim?("ok"); return }
-            var motivo = ""
-            if let d = dados, let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
-               let e = o["error"] as? [String: Any], let m = e["message"] as? String { motivo = ": " + m }
-            fim?("recusado \(cod)" + String(motivo.prefix(140)))
-        }.resume()
+    // a central só aceita recado de quem se identifica: o Paint pega um "crachá" (token) com o nome "paint",
+    // do mesmo jeito que o relógio faz, e manda o recado com ele (sem crachá a central recusa com erro 401)
+    private static let filaRelogio = DispatchQueue(label: "paint.relogio")
+    private static var ablyToken = ""
+    private static var ablyTokenFim = Date.distantPast
+
+    private static func pegarCracha(_ pronto: @escaping (String?) -> Void) {
+        filaRelogio.async {
+            if !ablyToken.isEmpty && Date() < ablyTokenFim.addingTimeInterval(-60) { return pronto(ablyToken) }
+            let keyName = String(ablyChave.split(separator: ":").first ?? "")
+            guard let url = URL(string: "https://rest.ably.io/keys/\(keyName)/requestToken") else { return pronto(nil) }
+            var req = URLRequest(url: url)
+            req.httpMethod = "POST"
+            req.timeoutInterval = 8
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            req.setValue("Basic \(Data(ablyChave.utf8).base64EncodedString())", forHTTPHeaderField: "Authorization")
+            let ts = Int64(Date().timeIntervalSince1970 * 1000)
+            req.httpBody = "{\"keyName\":\"\(keyName)\",\"timestamp\":\(ts),\"clientId\":\"paint\"}".data(using: .utf8)
+            URLSession.shared.dataTask(with: req) { d, resp, _ in
+                let cod = (resp as? HTTPURLResponse)?.statusCode ?? -1
+                guard cod == 200 || cod == 201, let d = d,
+                      let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+                      let t = o["token"] as? String else { return pronto(nil) }
+                filaRelogio.async {
+                    ablyToken = t
+                    if let exp = (o["expires"] as? NSNumber)?.doubleValue { ablyTokenFim = Date(timeIntervalSince1970: exp / 1000) }
+                    else { ablyTokenFim = Date().addingTimeInterval(3600) }
+                    pronto(t)
+                }
+            }.resume()
+        }
+    }
+
+    static func mandarRelogio(_ dados: String, tentativa: Int = 1) {
+        pegarCracha { token in
+            guard let token = token,
+                  let url = URL(string: "https://rest.ably.io/channels/\(ablyCanal)/messages") else { return }
+            var req = URLRequest(url: url)
+            req.httpMethod = "POST"
+            req.timeoutInterval = 8
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            req.setValue("Bearer \(Data(token.utf8).base64EncodedString())", forHTTPHeaderField: "Authorization")
+            let corpo: [String: Any] = ["name": "paint", "clientId": "paint", "data": dados]
+            req.httpBody = try? JSONSerialization.data(withJSONObject: corpo)
+            URLSession.shared.dataTask(with: req) { _, resp, _ in
+                let cod = (resp as? HTTPURLResponse)?.statusCode ?? -1
+                // crachá vencido ou recusado: joga fora, pega outro e tenta mais uma vez
+                if (cod == 401 || cod == 403) && tentativa < 2 {
+                    filaRelogio.async { ablyToken = "" ; mandarRelogio(dados, tentativa: tentativa + 1) }
+                }
+            }.resume()
+        }
     }
 
     private func avisar(_ o: [String: Any]) {
