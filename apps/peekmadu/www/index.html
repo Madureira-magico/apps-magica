@@ -8,7 +8,8 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 input{-webkit-user-select:text;user-select:text}
 html,body{margin:0;background:#000;color:#fff;font:16px/1.4 -apple-system,system-ui,sans-serif}
-body{padding:calc(10px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+html{height:100%;overflow:hidden}
+body{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding:calc(10px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
 h1{font-size:30px;margin:4px 0 2px;font-weight:800}
 #ver{color:#777;font-size:13px;font-weight:500;margin-left:6px}
 #status{display:flex;align-items:center;gap:8px;font-size:14px;color:#bbb;margin:4px 0 12px;min-height:20px}
@@ -68,7 +69,7 @@ input[type=color]{width:56px;height:38px;border:0;border-radius:10px;background:
 </style>
 </head>
 <body>
-<h1>PeekMadu<span id="ver">versão 1.0</span></h1>
+<h1>PeekMadu<span id="ver">versão 1.1</span></h1>
 <div id="status"><span class="bola" id="stBola"></span><span id="stTxt">Procurando o relógio…</span></div>
 
 <div id="abas">
@@ -255,7 +256,7 @@ setInterval(lerEstado, 4000);
 document.querySelectorAll('#abas div').forEach(a => a.onclick = () => {
   document.querySelectorAll('#abas div').forEach(x => x.classList.toggle('on', x === a));
   document.querySelectorAll('.aba').forEach(x => x.classList.toggle('on', x.id === 'aba-' + a.dataset.a));
-  window.scrollTo(0, 0);
+  document.body.scrollTop = 0;
 });
 
 /* ---------- prévia da face ---------- */
