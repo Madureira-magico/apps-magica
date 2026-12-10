@@ -107,9 +107,28 @@ final class PonteExtra: NSObject, ExtraDoApp, WKScriptMessageHandlerWithReply, W
         case "imprimir":
             guard let img = imagem(d["png"]) else { return responder("erro") }
             DispatchQueue.main.async { self.imprimir(img, responder) }
+        case "relogio":
+            // avisa o relógio PeekMadu (conectou / cor que chegou), pelo mesmo "correio" (Ably) do Wiki
+            PonteExtra.mandarRelogio(d["dados"] as? String ?? "{}")
+            responder(true)
         default:
             responder(false)
         }
+    }
+
+    // MARK: relógio PeekMadu (Ably, canal relogio:paint-pesquisa; a chave só aceita canais "relogio:...")
+    private static let ablyChave = "-WkBxA.FUModg:DGe6U1wyeEuOu4_3iuubjnS144Ol3ojOlTb9mmqgmv0"
+    private static let ablyCanal = "relogio%3Apaint-pesquisa"
+    static func mandarRelogio(_ dados: String) {
+        guard let url = URL(string: "https://rest.ably.io/channels/\(ablyCanal)/messages") else { return }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.timeoutInterval = 8
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("Basic \(Data(ablyChave.utf8).base64EncodedString())", forHTTPHeaderField: "Authorization")
+        let corpo: [String: Any] = ["name": "paint", "data": dados]
+        req.httpBody = try? JSONSerialization.data(withJSONObject: corpo)
+        URLSession.shared.dataTask(with: req) { _, _, _ in }.resume()
     }
 
     private func avisar(_ o: [String: Any]) {

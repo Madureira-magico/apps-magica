@@ -19,7 +19,7 @@ perfil_instalado(){
 
 for conf in apps/*/app.conf; do
   ID="$(basename "$(dirname "$conf")")"
-  NOME=""; BUNDLE=""; VERSAO="1.0"; ESCONDER_INDICADOR=0; MANTER_ACESA=0; SEGUNDO_PLANO=0; DEITAR=0; ADIAR_BAIXO=0; REDE_LOCAL=0; PERFIL=""; HOTSPOT=0; RELOGIO=0
+  NOME=""; BUNDLE=""; VERSAO="1.0"; ESCONDER_INDICADOR=0; MANTER_ACESA=0; SEGUNDO_PLANO=0; DEITAR=0; ADIAR_BAIXO=0; REDE_LOCAL=0; PERFIL=""; HOTSPOT=0; RELOGIO=0; RELOGIO_NOME="Relógio"
   source "$conf"
   echo "::group::Montando $NOME ($BUNDLE)"
   T="$RAIZ/build/$ID"; rm -rf "$T"; mkdir -p "$T/App/Assets.xcassets/AppIcon.appiconset"
@@ -81,7 +81,7 @@ J
     info:
       path: Relogio/Info.plist
       properties:
-        CFBundleDisplayName: \"Relógio\"
+        CFBundleDisplayName: \"$RELOGIO_NOME\"
         CFBundleShortVersionString: \"$VERSAO\"
         CFBundleVersion: \"$NUM\"
         WKApplication: true
@@ -176,11 +176,16 @@ P
   # apps com relógio embutido NÃO passam -sdk iphoneos (senão o alvo watchOS seria compilado como iPhone);
   # o -destination já basta e cada alvo compila para a sua plataforma
   if [ "$RELOGIO" = "1" ]; then SDKARG=""; else SDKARG="-sdk iphoneos"; fi
-  ( cd "$T" && xcodegen generate \
+  # um app que não compila não derruba os outros: fica de fora desta montagem (com aviso)
+  if ! ( cd "$T" && xcodegen generate \
     && xcodebuild -project App.xcodeproj -scheme App -configuration Release $SDKARG \
          -destination 'generic/platform=iOS' -archivePath "$T/App.xcarchive" archive \
     && xcodebuild -exportArchive -archivePath "$T/App.xcarchive" \
-         -exportOptionsPlist "$T/ExportOptions.plist" -exportPath "$T/saida" )
+         -exportOptionsPlist "$T/ExportOptions.plist" -exportPath "$T/saida" ); then
+    echo "::warning::$NOME não compilou nesta montagem; os outros apps seguem normais"
+    echo "::endgroup::"
+    continue
+  fi
   mkdir -p "site/$ID"
   cp "$T/saida/App.ipa" "site/$ID/$ID.ipa"
   cp "apps/$ID/icone.png" "site/$ID/icone.png"

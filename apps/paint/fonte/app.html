@@ -148,6 +148,12 @@ input[type=file]{display:none}
     </div>
   </div>
 
+  <div class="sec">Relógio (PeekMadu)</div>
+  <div class="grupo">
+    <div class="lin"><div>Mandar a cor para o relógio<br><small>O pontinho do PeekMadu fica cinza ao conectar e depois na cor que chegar</small></div><div class="sw" data-k="relogio"></div></div>
+  </div>
+  <div class="dica">As frases e as vibrações do relógio são ajustadas no app PeekMadu.</div>
+
   <div class="sec">Tela de bloqueio</div>
   <div class="grupo">
     <div class="lin col">Mostrar a cor
@@ -214,7 +220,8 @@ const CORES = [
 const PADRAO = {
   cores:{azul:{t:'Short', v:4}, amarelo:{t:'Sapato', v:5}, vermelho:{t:'Balão', v:1}, verde:{t:'Camiseta', v:3}, laranja:{t:'Cabelo', v:2}, preto:{t:'', v:0}},
   vibrar:true, forca:100, tutu:true, rep:'1', tipo:'classica',
-  l1:'Riccardo', l2:'Madureira', maleta:true, letra:'normal', peso:'500', mostrarCor:'nome', folhas:'1', barraCima:true, operadora:'Claro BR', sinal:'3', fixa:''
+  l1:'Riccardo', l2:'Madureira', maleta:true, letra:'normal', peso:'500', mostrarCor:'nome', folhas:'1', barraCima:true, operadora:'Claro BR', sinal:'3', fixa:'',
+  relogio:true
 };
 let A = JSON.parse(JSON.stringify(PADRAO));
 try{
@@ -455,9 +462,25 @@ function chegouTexto(texto){
   aplicarCor();
   setUltima(nomeCor + ' → ' + (c.t.trim() || '(nada)') + ' · ' + c.v + ' vibr.' + (bruto ? '  [site: "' + bruto + '"]' : ''));
   vibrarCor(id, false);
+  relogio({tipo:'cor', cor:id});
 }
+/* ---------- relógio PeekMadu: avisa a conexão (pontinho cinza) e cada cor que chega ---------- */
+function relogio(o){
+  if(!A.relogio) return;
+  nat('relogio', {dados: JSON.stringify(o)}).catch(() => {});
+  if(window.__teste) (window.__teste.relogio = window.__teste.relogio || []).push(o);
+}
+function mudouConexao(antes){
+  if(conectado && !antes) relogio({tipo:'on', reset:true});   // conectou agora: relógio volta ao cinza
+  else if(!conectado && antes) relogio({tipo:'off'});           // caiu: some o pontinho
+}
+setInterval(() => { if(conectado) relogio({tipo:'on'}); }, 10000);   // "estou ligado" a cada 10 s
 window.paintRx = function(d){
   if(!d || !d.tipo) return;
+  const antes = conectado;
+  try{ rx(d); } finally { mudouConexao(antes); }
+};
+function rx(d){
   switch(d.tipo){
     case 'estado':
       conectado = !!d.conectado;

@@ -39,6 +39,10 @@ https://madureira-magico.github.io/apps-magica/lousa/assistente.html
                     que se transforma na carta; manda a carta ao aparelho EXPLODE SYSTEM (192.168.4.1)
   invasao/extras/   parte do iPhone só do Invasão (pedidos HTTP ao aparelho na rede local, vibração)
 
+  peekmadu/www/      o app PeekMadu do iPhone: ajustes do relógio (Face, paint.land, Inject) e cópia (exportar/importar)
+  peekmadu/relogio/  o relógio PeekMadu (mostrador Hermès) que recebe do Wiki e do Paint (Ably) e do Inject (11z.co)
+  peekmadu/extras/   parte do iPhone só do PeekMadu (leva os ajustes para o relógio, exportar/importar)
+
 sites/w/          o site da enciclopédia Wikipeido (efeito tipo WikiTest), vai para o ar em
                   https://madureira-magico.github.io/apps-magica/w/
                   2 toques no logo = liga o modo mágica (o traço do meio do menu fica curto)

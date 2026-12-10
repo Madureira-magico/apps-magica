@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>PeekMadu</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+input{-webkit-user-select:text;user-select:text}
+html,body{margin:0;background:#000;color:#fff;font:16px/1.4 -apple-system,system-ui,sans-serif}
+body{padding:calc(10px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+h1{font-size:30px;margin:4px 0 2px;font-weight:800}
+#ver{color:#777;font-size:13px;font-weight:500;margin-left:6px}
+#status{display:flex;align-items:center;gap:8px;font-size:14px;color:#bbb;margin:4px 0 12px;min-height:20px}
+#status .bola{width:10px;height:10px;border-radius:50%;background:#666;flex:none}
+#status .bola.ok{background:#30d158}#status .bola.meio{background:#ffd60a}#status .bola.mal{background:#ff453a}
+#abas{display:flex;background:#1c1c1e;border-radius:10px;padding:3px;gap:3px;margin-bottom:14px;position:sticky;top:0;z-index:5}
+#abas div{flex:1;text-align:center;padding:8px 0;border-radius:8px;font-size:14px;font-weight:600;color:#aaa}
+#abas div.on{background:#3a3a3c;color:#fff}
+.aba{display:none}.aba.on{display:block}
+.cx{background:#1c1c1e;border-radius:14px;padding:14px;margin-bottom:12px}
+.cx h2{font-size:13px;color:#8e8e93;text-transform:uppercase;letter-spacing:.4px;margin:0 0 10px;font-weight:600}
+small,.dica{color:#8e8e93;font-size:12.5px;display:block;line-height:1.4}
+.dica{margin:-4px 4px 14px}
+input[type=text]{width:100%;height:42px;border-radius:10px;border:0;padding:0 12px;font-size:16px;background:#2c2c2e;color:#fff;outline:none}
+button{border:0;border-radius:12px;font-size:16px;font-weight:600;color:#fff;background:#2c2c2e;font-family:inherit}
+.larg{width:100%;height:46px;margin-top:10px}
+.azul{background:#0a84ff}.verm{background:#3a1c1c;color:#ff6b6b}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 8px}
+.tog>span{font-size:15px}
+.ch{width:51px;height:31px;border-radius:16px;background:#39393d;position:relative;flex:none;transition:background .2s}
+.ch::after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:left .2s}
+.ch.on{background:#30d158}.ch.on::after{left:22px}
+.ctrl{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+.ctrl .nm{font-size:15px;color:#ddd}
+.qq{display:flex;gap:8px}
+.q{width:46px;height:40px;border-radius:10px;background:#3a3a3c;font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.q:active{background:#555}
+.setas{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:40px 40px;gap:6px;justify-content:center;margin-top:8px}
+.setas .vazio{visibility:hidden}
+.seg{display:flex;gap:6px;margin-top:8px}
+.seg button{flex:1;height:38px;background:#3a3a3c;border-radius:10px;font-size:14px}
+.seg button.on{background:#0a84ff}
+/* prévia */
+#prevWrap{display:flex;justify-content:center;background:#000;border-radius:14px;padding:12px 0;border:1px solid #222}
+#dial{position:relative;width:280px;height:280px}
+#dial img.face,#dial img.pt{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#caixa{position:absolute;border:1px dashed rgba(255,170,50,.8);pointer-events:none;display:none}
+#elLogo,#elTexto{position:absolute;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap}
+#elLogo img{display:block}
+#elTexto{font-family:-apple-system,"SF Pro Rounded",system-ui,sans-serif;font-weight:700}
+#ponto{position:absolute;left:50%;top:-6px;width:12px;height:12px;border-radius:50%;transform:translateX(-50%);background:#ccc}
+#prevPalavra{margin-top:10px;background:#000;border:1px solid #222;border-radius:10px;height:64px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#prevPalavra span{color:#a8a8a8;font-family:-apple-system,"SF Pro Rounded",system-ui,sans-serif;font-weight:700;white-space:nowrap}
+.cor{display:flex;align-items:center;gap:10px;margin-top:10px}
+input[type=color]{width:56px;height:38px;border:0;border-radius:10px;background:none;padding:0}
+/* cores do paint.land */
+.linCor{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #2c2c2e}
+.linCor:first-of-type{border-top:0}
+.linCor .b{width:26px;height:26px;border-radius:50%;flex:none;border:1px solid #444}
+.linCor .n{width:72px;font-size:14px;color:#ddd;flex:none}
+.linCor input{height:38px;font-size:15px;flex:1;min-width:0}
+.linCor .vb{display:flex;align-items:center;gap:6px;flex:none}
+.linCor .vb .q{width:34px;height:34px;font-size:20px}
+.linCor .vb b{min-width:16px;text-align:center}
+#msg{min-height:22px;margin:10px 4px;font-size:14px}
+.ok{color:#30d158}.erro{color:#ff6b6b}
+</style>
+</head>
+<body>
+<h1>PeekMadu<span id="ver">versão 1.0</span></h1>
+<div id="status"><span class="bola" id="stBola"></span><span id="stTxt">Procurando o relógio…</span></div>
+
+<div id="abas">
+  <div data-a="face" class="on">Face</div>
+  <div data-a="paint">paint.land</div>
+  <div data-a="inject">Inject</div>
+  <div data-a="mais">Cópia</div>
+</div>
+
+<!-- ================= FACE ================= -->
+<div class="aba on" id="aba-face">
+  <div class="cx">
+    <h2>Como vai ficar</h2>
+    <div id="prevWrap">
+      <div id="dial">
+        <img class="face" src="dial.png" alt="">
+        <img class="pt" id="ph" src="ph.png" alt="">
+        <img class="pt" id="pm" src="pm.png" alt="">
+        <img class="pt" id="ps" src="ps.png" alt="">
+        <div id="elLogo"></div>
+        <div id="elTexto"></div>
+        <div id="caixa"></div>
+      </div>
+    </div>
+    <div id="prevPalavra"><span id="prevPal">PALAVRA</span></div>
+    <div class="tog" style="margin-top:12px"><span>Mostrar a área (tracejado)</span><div class="ch" id="verCaixa"></div></div>
+  </div>
+
+  <div class="cx">
+    <h2>O que mostrar no centro</h2>
+    <div class="tog"><span>Logo (imagem)</span><div class="ch" data-k="logoOn"></div></div>
+    <div class="tog"><span>Texto</span><div class="ch" data-k="textoOn"></div></div>
+  </div>
+
+  <div class="cx">
+    <h2>Logo</h2>
+    <button class="larg" id="bLogo" style="margin-top:0">Escolher imagem</button>
+    <button class="larg" id="bSemLogo">Tirar a logo</button>
+    <input type="file" id="arq" accept="image/*" style="display:none">
+    <small style="margin-top:8px">Melhor PNG com fundo transparente. Ela se encaixa sozinha na área; depois você afina.</small>
+    <div class="ctrl"><span class="nm">Tamanho</span><div class="qq"><div class="q" data-a="logoMenos">−</div><div class="q" data-a="logoMais">+</div></div></div>
+    <div class="ctrl" style="margin-top:8px"><span class="nm">Posição</span></div>
+    <div class="setas">
+      <div class="vazio"></div><div class="q" data-a="logoCima">↑</div><div class="vazio"></div>
+      <div class="q" data-a="logoEsq">←</div><div class="q" data-a="logoBaixo">↓</div><div class="q" data-a="logoDir">→</div>
+    </div>
+    <button class="larg" data-a="logoCentro" style="margin-top:12px">Centralizar a logo</button>
+  </div>
+
+  <div class="cx">
+    <h2>Texto</h2>
+    <input type="text" id="texto" placeholder="Ex.: nome do cliente / aniversariante" autocomplete="off" autocorrect="off" spellcheck="false">
+    <div class="cor"><span class="ctrl nm" style="margin:0">Cor</span><input type="color" id="corTexto" value="#A4A4A4"><small>Padrão = cor dos números</small></div>
+    <div class="ctrl"><span class="nm">Tamanho</span><div class="qq"><div class="q" data-a="txtMenos">−</div><div class="q" data-a="txtMais">+</div></div></div>
+    <div class="ctrl" style="margin-top:8px"><span class="nm">Posição</span></div>
+    <div class="setas">
+      <div class="vazio"></div><div class="q" data-a="txtCima">↑</div><div class="vazio"></div>
+      <div class="q" data-a="txtEsq">←</div><div class="q" data-a="txtBaixo">↓</div><div class="q" data-a="txtDir">→</div>
+    </div>
+    <button class="larg" data-a="txtCentro" style="margin-top:12px">Centralizar o texto</button>
+  </div>
+
+  <div class="cx">
+    <h2>Palavra embaixo</h2>
+    <small>A palavra do Wiki, o nome do Inject ou a frase da cor do paint.land. Só aparece com o pulso levantado. Veja o tamanho na faixa preta da prévia.</small>
+    <div class="ctrl"><span class="nm">Tamanho</span><div class="qq"><div class="q" data-a="palMenos">−</div><div class="q" data-a="palMais">+</div></div></div>
+    <div class="ctrl" style="display:block;margin-top:12px"><span class="nm">Quanto tempo fica (depois da última)</span>
+      <div class="seg" id="segTempo"><button data-v="30">30 s</button><button data-v="60">1 min</button><button data-v="120">2 min</button><button data-v="300">5 min</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= PAINT.LAND ================= -->
+<div class="aba" id="aba-paint">
+  <div class="cx">
+    <h2>Quando chegar uma cor</h2>
+    <div class="tog"><span>Mostrar a frase embaixo</span><div class="ch" data-p="frase"></div></div>
+    <div class="tog"><span>Vibrar no relógio</span><div class="ch" data-p="vibrar"></div></div>
+    <div class="ctrl" style="display:block"><span class="nm">Força da vibração</span>
+      <div class="seg" id="segForca"><button data-v="leve">Leve</button><button data-v="forte">Forte</button></div>
+    </div>
+  </div>
+  <div class="cx" id="cores"><h2>Cores — frase e vibrações</h2></div>
+  <div class="dica">O pontinho no alto do relógio fica <b>cinza</b> quando o app Paint conecta ao paint.land e depois muda para a <b>cor</b> que o espectador escolheu. O app Paint precisa estar aberto no iPhone, com "Mandar a cor para o relógio" ligado. Deixe o relógio no modo silencioso.</div>
+</div>
+
+<!-- ================= INJECT ================= -->
+<div class="aba" id="aba-inject">
+  <div class="cx">
+    <h2>Inject</h2>
+    <input type="text" id="injId" placeholder="Seu Inject ID" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+    <small style="margin-top:8px">O mesmo Inject ID que você usa no Mosaic e no Listas. Vazio = o relógio não escuta o Inject.</small>
+  </div>
+  <div class="dica">Quando o espectador digita no Inject, o nome aparece embaixo do mostrador (sem pontinho e sem vibração). O relógio pergunta ao Inject a cada segundo enquanto o PeekMadu está aberto nele.</div>
+  <div class="cx">
+    <h2>Wiki</h2>
+    <small>O relógio escuta o Wiki sempre (código "pesquisa"). Quando o espectador abre o Wiki falso, o pontinho fica <b style="color:#ff9f0a">laranja</b>; a palavra pesquisada aparece embaixo.</small>
+  </div>
+</div>
+
+<!-- ================= CÓPIA ================= -->
+<div class="aba" id="aba-mais">
+  <div class="cx">
+    <h2>Cópia dos ajustes</h2>
+    <small>Guarda tudo (logo, textos, cores, Inject ID) num arquivo, para reinstalar o app sem perder nada.</small>
+    <button class="larg azul" id="bExportar">Exportar</button>
+    <button class="larg" id="bImportar">Importar</button>
+  </div>
+  <div class="cx">
+    <h2>Relógio</h2>
+    <button class="larg" id="bReenviar" style="margin-top:0">Mandar de novo para o relógio</button>
+    <button class="larg verm" id="bPadrao">Voltar tudo ao padrão</button>
+  </div>
+</div>
+
+<div id="msg"></div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const NATIVO = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.peek);
+function nat(cmd, args){
+  if(!NATIVO) return Promise.reject(new Error('fora do app'));
+  try{ return window.webkit.messageHandlers.peek.postMessage(Object.assign({cmd}, args || {})); }catch(e){ return Promise.reject(e); }
+}
+try{ window.webkit.messageHandlers.barra.postMessage(false); window.webkit.messageHandlers.estilo.postMessage('claro'); }catch(e){}
+
+/* ---------- ajustes ---------- */
+const CORES = [
+  {id:'vermelho', nome:'Vermelho', css:'#D80000'},
+  {id:'laranja',  nome:'Laranja',  css:'#F9802A'},
+  {id:'verde',    nome:'Verde',    css:'#29BA27'},
+  {id:'azul',     nome:'Azul',     css:'#1E5BFF'},
+  {id:'amarelo',  nome:'Amarelo',  css:'#F9F622'},
+  {id:'preto',    nome:'Preto',    css:'#1F202F'}
+];
+const PADRAO = {
+  v:1,
+  logoOn:false, logo:'', logoEscala:1, logoDX:0, logoDY:0,
+  textoOn:false, texto:'', textoEscala:1, textoDX:0, textoDY:0, textoCor:'#A4A4A4',
+  palavraEscala:1, palavraTimeout:60,
+  injectId:'',
+  paint:{frase:true, vibrar:true, forte:false,
+    cores:{vermelho:{t:'Balão',v:1}, laranja:{t:'Cabelo',v:2}, verde:{t:'Camisa',v:3}, azul:{t:'Short',v:4}, amarelo:{t:'Sapatos',v:5}, preto:{t:'',v:0}}}
+};
+const copia = o => JSON.parse(JSON.stringify(o));
+function juntar(s){
+  const c = Object.assign(copia(PADRAO), s || {});
+  c.paint = Object.assign(copia(PADRAO.paint), (s && s.paint) || {});
+  c.paint.cores = Object.assign(copia(PADRAO.paint.cores), ((s && s.paint) || {}).cores || {});
+  return c;
+}
+let c = juntar(null);
+try{ c = juntar(JSON.parse(localStorage.getItem('pm-ajustes') || 'null')); }catch(e){}
+
+function msg(t, cl){ $('#msg').className = cl || ''; $('#msg').textContent = t; }
+
+/* ---------- guardar e mandar para o relógio (sozinho, a cada mudança) ---------- */
+let envioT = null;
+function mudou(){
+  try{ localStorage.setItem('pm-ajustes', JSON.stringify(c)); }catch(e){}
+  clearTimeout(envioT);
+  envioT = setTimeout(enviar, 500);
+}
+function enviar(){
+  return nat('enviar', {ajustes: JSON.stringify(c)}).then(r => {
+    mostrarEstado(r);
+    if(r && r.ok) msg('Enviado ao relógio ✓', 'ok');
+    else msg('Guardado. Vai para o relógio assim que ele estiver por perto.', '');
+  }).catch(() => { if(NATIVO) msg('Não consegui mandar para o relógio.', 'erro'); });
+}
+function mostrarEstado(e){
+  const b = $('#stBola'), t = $('#stTxt');
+  if(!e){ b.className = 'bola'; t.textContent = NATIVO ? 'Procurando o relógio…' : 'Abra pelo app PeekMadu'; return; }
+  if(!e.pareado){ b.className = 'bola mal'; t.textContent = 'Nenhum Apple Watch ligado a este iPhone'; }
+  else if(!e.instalado){ b.className = 'bola meio'; t.textContent = 'Instale o PeekMadu no relógio (app Watch do iPhone)'; }
+  else if(e.alcance){ b.className = 'bola ok'; t.textContent = 'Relógio com o PeekMadu aberto'; }
+  else { b.className = 'bola ok'; t.textContent = 'Relógio pronto'; }
+}
+function lerEstado(){ nat('estado').then(mostrarEstado).catch(() => mostrarEstado(null)); }
+setInterval(lerEstado, 4000);
+
+/* ---------- abas ---------- */
+document.querySelectorAll('#abas div').forEach(a => a.onclick = () => {
+  document.querySelectorAll('#abas div').forEach(x => x.classList.toggle('on', x === a));
+  document.querySelectorAll('.aba').forEach(x => x.classList.toggle('on', x.id === 'aba-' + a.dataset.a));
+  window.scrollTo(0, 0);
+});
+
+/* ---------- prévia da face ---------- */
+const DIAL = 1800, BOX = {cx:902, cy:566, w:419, h:152};   // área da logo no quadro de 1800
+$('#ph').style.transform = 'rotate(305deg)';
+$('#pm').style.transform = 'rotate(60deg)';
+$('#ps').style.transform = 'rotate(180deg)';
+const kPrev = () => $('#dial').clientWidth / DIAL;
+function render(){
+  const kk = kPrev(), cx = BOX.cx * kk, cy = BOX.cy * kk;
+  const cxEl = $('#caixa');
+  cxEl.style.display = $('#verCaixa').classList.contains('on') ? 'block' : 'none';
+  cxEl.style.left = (cx - BOX.w*kk/2) + 'px'; cxEl.style.top = (cy - BOX.h*kk/2) + 'px';
+  cxEl.style.width = (BOX.w*kk) + 'px'; cxEl.style.height = (BOX.h*kk) + 'px';
+  const L = $('#elLogo');
+  if(c.logoOn && c.logo){
+    L.style.display = 'block';
+    L.style.left = (cx + c.logoDX*kk) + 'px'; L.style.top = (cy + c.logoDY*kk) + 'px';
+    let img = L.querySelector('img'); if(!img){ img = document.createElement('img'); L.appendChild(img); }
+    if(img.getAttribute('src') !== c.logo) img.src = c.logo;
+    img.style.width = (BOX.w*kk*c.logoEscala) + 'px'; img.style.height = (BOX.h*kk*c.logoEscala) + 'px';
+    img.style.objectFit = 'contain';
+  } else L.style.display = 'none';
+  const T = $('#elTexto');
+  if(c.textoOn && c.texto){
+    T.style.display = 'block'; T.textContent = c.texto;
+    T.style.left = (cx + c.textoDX*kk) + 'px'; T.style.top = (cy + c.textoDY*kk) + 'px';
+    T.style.color = c.textoCor; T.style.fontSize = (BOX.h * 0.62 * c.textoEscala * kk) + 'px';
+  } else T.style.display = 'none';
+  $('#prevPal').style.fontSize = (32 * (c.palavraEscala || 1)) + 'px';
+  document.querySelectorAll('#segTempo button').forEach(b => b.classList.toggle('on', +b.dataset.v === +c.palavraTimeout));
+  document.querySelectorAll('.ch[data-k]').forEach(s => s.classList.toggle('on', !!c[s.dataset.k]));
+  document.querySelectorAll('.ch[data-p]').forEach(s => s.classList.toggle('on', !!c.paint[s.dataset.p]));
+  document.querySelectorAll('#segForca button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'forte') === !!c.paint.forte));
+}
+function preencher(){
+  $('#texto').value = c.texto || '';
+  $('#corTexto').value = c.textoCor || '#A4A4A4';
+  $('#injId').value = c.injectId || '';
+  montarCores();
+  render();
+}
+
+/* ---------- controles da face ---------- */
+$('#verCaixa').onclick = () => { $('#verCaixa').classList.toggle('on'); render(); };
+document.querySelectorAll('.ch[data-k]').forEach(s => s.onclick = () => { c[s.dataset.k] = !c[s.dataset.k]; render(); mudou(); });
+$('#texto').addEventListener('input', () => { c.texto = $('#texto').value; if(c.texto && !c.textoOn) c.textoOn = true; render(); mudou(); });
+$('#corTexto').addEventListener('input', () => { c.textoCor = $('#corTexto').value; render(); mudou(); });
+const PASSO = 10, PASSO_LOGO = 0.04, PASSO_TXT = 0.05;
+const r2 = x => Math.round(x * 100) / 100;
+const acoes = {
+  logoMais:()=>c.logoEscala=Math.min(4,r2(c.logoEscala+PASSO_LOGO)),
+  logoMenos:()=>c.logoEscala=Math.max(0.1,r2(c.logoEscala-PASSO_LOGO)),
+  logoCima:()=>c.logoDY-=PASSO, logoBaixo:()=>c.logoDY+=PASSO, logoEsq:()=>c.logoDX-=PASSO, logoDir:()=>c.logoDX+=PASSO,
+  logoCentro:()=>{c.logoDX=0;c.logoDY=0;},
+  txtMais:()=>c.textoEscala=Math.min(4,r2(c.textoEscala+PASSO_TXT)),
+  txtMenos:()=>c.textoEscala=Math.max(0.1,r2(c.textoEscala-PASSO_TXT)),
+  txtCima:()=>c.textoDY-=PASSO, txtBaixo:()=>c.textoDY+=PASSO, txtEsq:()=>c.textoDX-=PASSO, txtDir:()=>c.textoDX+=PASSO,
+  txtCentro:()=>{c.textoDX=0;c.textoDY=0;},
+  palMais:()=>c.palavraEscala=Math.min(1.4,r2(c.palavraEscala+0.05)),
+  palMenos:()=>c.palavraEscala=Math.max(0.5,r2(c.palavraEscala-0.05))
+};
+document.querySelectorAll('[data-a]').forEach(el => {
+  if(el.parentNode && el.parentNode.id === 'abas') return;
+  el.addEventListener('click', () => { const f = acoes[el.dataset.a]; if(f){ f(); render(); mudou(); } });
+});
+$('#segTempo').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; c.palavraTimeout = +b.dataset.v; render(); mudou(); });
+
+/* logo: diminui (fica leve para ir ao relógio) e guarda como PNG */
+$('#bLogo').onclick = () => $('#arq').click();
+$('#arq').onchange = () => {
+  const f = $('#arq').files[0]; if(!f) return;
+  const img = new Image(), u = URL.createObjectURL(f);
+  img.onload = () => {
+    let larg = 420, alt = 152, dado = '';
+    for(let i = 0; i < 4; i++){
+      const kk = Math.min(1, larg/img.width, alt/img.height), cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(img.width*kk)); cv.height = Math.max(1, Math.round(img.height*kk));
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      dado = cv.toDataURL('image/png');
+      if(dado.length < 38000) break;
+      larg = Math.round(larg * 0.75); alt = Math.round(alt * 0.75);
+    }
+    c.logo = dado; c.logoOn = true;
+    URL.revokeObjectURL(u); $('#arq').value = '';
+    render(); mudou(); msg('Logo escolhida. Ajuste o tamanho e a posição.', 'ok');
+  };
+  img.onerror = () => { URL.revokeObjectURL(u); msg('Não consegui abrir essa imagem.', 'erro'); };
+  img.src = u;
+};
+$('#bSemLogo').onclick = () => { c.logo = ''; c.logoOn = false; render(); mudou(); };
+
+/* ---------- paint.land ---------- */
+function montarCores(){
+  const box = $('#cores');
+  box.querySelectorAll('.linCor').forEach(x => x.remove());
+  CORES.forEach(k => {
+    const a = c.paint.cores[k.id];
+    const lin = document.createElement('div'); lin.className = 'linCor';
+    lin.innerHTML = '<div class="b"></div><div class="n"></div><input type="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="(nada)"><div class="vb"><div class="q" data-d="-1">−</div><b></b><div class="q" data-d="1">+</div></div>';
+    lin.querySelector('.b').style.background = k.css;
+    lin.querySelector('.n').textContent = k.nome;
+    const inp = lin.querySelector('input'), num = lin.querySelector('b');
+    inp.value = a.t; num.textContent = a.v;
+    inp.oninput = () => { a.t = inp.value; mudou(); };
+    lin.querySelectorAll('.vb .q').forEach(q => q.onclick = () => {
+      a.v = Math.max(0, Math.min(5, a.v + +q.dataset.d)); num.textContent = a.v; mudou();
+    });
+    box.appendChild(lin);
+  });
+}
+document.querySelectorAll('.ch[data-p]').forEach(s => s.onclick = () => { c.paint[s.dataset.p] = !c.paint[s.dataset.p]; render(); mudou(); });
+$('#segForca').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; c.paint.forte = b.dataset.v === 'forte'; render(); mudou(); });
+
+/* ---------- Inject ---------- */
+$('#injId').addEventListener('input', () => { c.injectId = $('#injId').value.trim(); mudou(); });
+
+/* ---------- cópia ---------- */
+function hoje(){ const d = new Date(), z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth()+1) + '-' + z(d.getDate()); }
+$('#bExportar').onclick = () => {
+  const dados = JSON.stringify({tipo:'peekmadu-ajustes', v:1, ajustes:c});
+  nat('exportar', {dados, nome:'PeekMadu-ajustes-' + hoje() + '.json'})
+    .then(ok => msg(ok ? 'Cópia guardada ✓' : 'Cópia não guardada.', ok ? 'ok' : ''))
+    .catch(() => msg('Não consegui exportar.', 'erro'));
+};
+$('#bImportar').onclick = () => {
+  nat('importar').then(txt => {
+    if(txt == null) return;
+    let o; try{ o = JSON.parse(txt); }catch(e){ o = null; }
+    if(!o || o.tipo !== 'peekmadu-ajustes' || !o.ajustes) return msg('Esse arquivo não é uma cópia do PeekMadu.', 'erro');
+    c = juntar(o.ajustes); preencher(); mudou(); msg('Ajustes importados ✓', 'ok');
+  }).catch(() => msg('Não consegui importar.', 'erro'));
+};
+$('#bReenviar').onclick = () => { msg('Mandando…'); enviar(); };
+$('#bPadrao').onclick = () => {
+  if(!confirm('Voltar todos os ajustes ao padrão? (logo, texto, frases, vibrações e Inject ID)')) return;
+  c = juntar(null); preencher(); mudou(); msg('Tudo voltou ao padrão.', 'ok');
+};
+
+window.addEventListener('resize', render);
+preencher();
+lerEstado();
+enviar();   // ao abrir, garante que o relógio está com os ajustes deste iPhone
+</script>
+</body>
+</html>
