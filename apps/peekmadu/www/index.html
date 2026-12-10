@@ -43,6 +43,11 @@ button{border:0;border-radius:12px;font-size:16px;font-weight:600;color:#fff;bac
 .seg button{flex:1;height:38px;background:#3a3a3c;border-radius:10px;font-size:14px}
 .seg button.on{background:#0a84ff}
 /* prévia */
+.fr{display:flex;gap:8px;margin-bottom:8px}
+.fr input{flex:1}
+.fr button{width:42px;height:42px;flex:none;background:#3a1c1c;color:#ff6b6b;font-size:20px}
+#testeRes{margin-top:8px;font-size:15px;color:#ddd;min-height:22px}
+#testeRes b{color:#fff}
 #prevWrap{display:flex;justify-content:center;background:#000;border-radius:14px;padding:12px 0;border:1px solid #222}
 #dial{position:relative;width:280px;height:280px}
 #dial img.face,#dial img.pt{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
@@ -69,7 +74,7 @@ input[type=color]{width:56px;height:38px;border:0;border-radius:10px;background:
 </style>
 </head>
 <body>
-<h1>PeekMadu<span id="ver">versão 1.1</span></h1>
+<h1>PeekMadu<span id="ver">versão 1.2</span></h1>
 <div id="status"><span class="bola" id="stBola"></span><span id="stTxt">Procurando o relógio…</span></div>
 
 <div id="abas">
@@ -163,6 +168,17 @@ input[type=color]{width:56px;height:38px;border:0;border-radius:10px;background:
     <input type="text" id="injId" placeholder="Seu Inject ID" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
     <small style="margin-top:8px">O mesmo Inject ID que você usa no Mosaic e no Listas. Vazio = o relógio não escuta o Inject.</small>
   </div>
+  <div class="cx">
+    <h2>Frases para apagar</h2>
+    <small style="margin-bottom:10px">As frases que você usa antes da palavra no Inject. O relógio apaga a frase do começo e mostra só o que vem depois. Maiúsculas e acentos não importam.</small>
+    <div id="frases"></div>
+    <button class="larg" id="bFrase">+ Adicionar frase</button>
+  </div>
+  <div class="cx">
+    <h2>Testar</h2>
+    <input type="text" id="teste" placeholder="Ex.: imagens de torre eiffel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+    <div id="testeRes"></div>
+  </div>
   <div class="dica">Quando o espectador digita no Inject, o nome aparece embaixo do mostrador (sem pontinho e sem vibração). O relógio pergunta ao Inject a cada segundo enquanto o PeekMadu está aberto nele.</div>
   <div class="cx">
     <h2>Wiki</h2>
@@ -211,7 +227,7 @@ const PADRAO = {
   logoOn:false, logo:'', logoEscala:1, logoDX:0, logoDY:0,
   textoOn:false, texto:'', textoEscala:1, textoDX:0, textoDY:0, textoCor:'#A4A4A4',
   palavraEscala:1, palavraTimeout:60,
-  injectId:'',
+  injectId:'', injectApagar:['desenhos simples de','desenhos de','imagens de'],
   paint:{frase:true, vibrar:true, forte:false,
     cores:{vermelho:{t:'Balão',v:1}, laranja:{t:'Cabelo',v:2}, verde:{t:'Camisa',v:3}, azul:{t:'Short',v:4}, amarelo:{t:'Sapatos',v:5}, preto:{t:'',v:0}}}
 };
@@ -296,6 +312,7 @@ function preencher(){
   $('#texto').value = c.texto || '';
   $('#corTexto').value = c.textoCor || '#A4A4A4';
   $('#injId').value = c.injectId || '';
+  montarFrases();
   montarCores();
   render();
 }
@@ -373,6 +390,43 @@ $('#segForca').addEventListener('click', e => { const b = e.target.closest('butt
 
 /* ---------- Inject ---------- */
 $('#injId').addEventListener('input', () => { c.injectId = $('#injId').value.trim(); mudou(); });
+
+/* frases para apagar (a mesma regra do relógio) */
+const norm = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function semFrase(txt){
+  const pal = txt.trim().split(/\s+/).filter(Boolean);
+  const frases = (c.injectApagar || []).map(f => norm(f).trim().split(/\s+/).filter(Boolean)).filter(f => f.length)
+    .sort((a, b) => b.length - a.length);
+  for(const f of frases){
+    if(f.length < pal.length && f.every((w, i) => norm(pal[i]) === w)) return pal.slice(f.length).join(' ');
+  }
+  return pal.join(' ');
+}
+function testar(){
+  const t = $('#teste').value.trim();
+  $('#testeRes').innerHTML = '';
+  if(!t) return;
+  $('#testeRes').append('No relógio: ');
+  const b = document.createElement('b'); b.textContent = semFrase(t).toUpperCase(); $('#testeRes').append(b);
+}
+function montarFrases(){
+  const box = $('#frases'); box.innerHTML = '';
+  if(!Array.isArray(c.injectApagar)) c.injectApagar = [];
+  c.injectApagar.forEach((f, i) => {
+    const row = document.createElement('div'); row.className = 'fr';
+    const inp = document.createElement('input'); inp.type = 'text'; inp.value = f; inp.placeholder = 'Ex.: imagens de';
+    inp.autocomplete = 'off'; inp.setAttribute('autocorrect', 'off'); inp.autocapitalize = 'off'; inp.spellcheck = false;
+    inp.addEventListener('input', () => { c.injectApagar[i] = inp.value; mudou(); testar(); });
+    const x = document.createElement('button'); x.textContent = '×';
+    x.onclick = () => { c.injectApagar.splice(i, 1); montarFrases(); mudou(); testar(); };
+    row.append(inp, x); box.append(row);
+  });
+}
+$('#bFrase').onclick = () => {
+  c.injectApagar.push(''); montarFrases();
+  const ins = document.querySelectorAll('#frases input'); ins[ins.length - 1].focus();
+};
+$('#teste').addEventListener('input', testar);
 
 /* ---------- cópia ---------- */
 function hoje(){ const d = new Date(), z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth()+1) + '-' + z(d.getDate()); }

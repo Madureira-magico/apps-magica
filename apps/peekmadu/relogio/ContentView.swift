@@ -39,6 +39,7 @@ final class Ajustes: NSObject, ObservableObject, WCSessionDelegate {
     @Published var palavraEscala: CGFloat = 1
     @Published var palavraTimeout: Double = 60
     @Published var injectId: String = ""
+    @Published var injectApagar: [String] = ["desenhos simples de", "desenhos de", "imagens de"]
     @Published var paintFrase: Bool = true
     @Published var paintVibrar: Bool = true
     @Published var paintForte: Bool = false
@@ -95,6 +96,7 @@ final class Ajustes: NSObject, ObservableObject, WCSessionDelegate {
         palavraEscala = numCG(o["palavraEscala"]) ?? 1
         palavraTimeout = Double(numCG(o["palavraTimeout"]) ?? 60)
         injectId = (o["injectId"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if let fs = o["injectApagar"] as? [Any] { injectApagar = fs.compactMap { $0 as? String } }
         if let p = o["paint"] as? [String: Any] {
             paintFrase = p["frase"] as? Bool ?? true
             paintVibrar = p["vibrar"] as? Bool ?? true
@@ -131,6 +133,7 @@ final class Conexao: ObservableObject {
     private var paintVida = Date.distantPast   // último "estou ligado" do Paint
     var limite: Double = 60                     // segundos até a palavra sumir (ajustes)
     var injectId: String = ""                  // vem dos ajustes
+    var injectApagar: [String] = []            // frases que saem do começo do que vem do Inject
     private var token = ""
     private var tokenExp = Date.distantPast
     private var vibracao: Task<Void, Never>? = nil
@@ -278,12 +281,28 @@ final class Conexao: ObservableObject {
                         if let s = o["value"] as? String { bruto = s }
                         else if let n = o["value"] as? NSNumber { bruto = n.stringValue }
                         let v = bruto.trimmingCharacters(in: .whitespacesAndNewlines)
-                        if !v.isEmpty { mostrar(v) }
+                        if !v.isEmpty { mostrar(semFrase(v)) }
                     }
                 }
             }
             try? await Task.sleep(nanoseconds: 1_000_000_000)
         }
+    }
+
+    /// tira do começo uma das frases escolhidas ("imagens de gato" -> "gato"); maiúsculas e acentos não importam
+    func semFrase(_ txt: String) -> String {
+        let norm: (String) -> String = { $0.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "pt_BR")) }
+        let pal = txt.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        let frases = injectApagar
+            .map { norm($0).split(whereSeparator: { $0.isWhitespace }).map(String.init) }
+            .filter { !$0.isEmpty }
+            .sorted { $0.count > $1.count }
+        for f in frases where f.count < pal.count {
+            if zip(f, pal).allSatisfy({ $0 == norm($1) }) {
+                return pal.dropFirst(f.count).joined(separator: " ")
+            }
+        }
+        return pal.joined(separator: " ")
     }
 
     /// n batidinhas no pulso (uma cor nova corta a vibração que ainda estava tocando)
@@ -482,10 +501,11 @@ struct ContentView: View {
         ._statusBarHidden()
         .onAppear {
             aj.iniciar(); con.iniciar(); postura.iniciar()
-            con.limite = aj.palavraTimeout; con.injectId = aj.injectId
+            con.limite = aj.palavraTimeout; con.injectId = aj.injectId; con.injectApagar = aj.injectApagar
         }
         .onChange(of: aj.palavraTimeout) { _, v in con.limite = v }
         .onChange(of: aj.injectId) { _, v in con.injectId = v }
+        .onChange(of: aj.injectApagar) { _, v in con.injectApagar = v }
         .onChange(of: con.paintEvento) { _, _ in chegouCor() }
     }
 
