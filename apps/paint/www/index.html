@@ -13,6 +13,8 @@ input{-webkit-user-select:text;user-select:text;font-family:inherit}
 /* ---------- MENU (mesmo estilo do Timeline) ---------- */
 #menu{background:#000;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 30px)}
 #menu h1{font-size:34px;font-weight:700;margin:6px 4px 14px}
+#menu h1 .ver{color:#777;font-size:14px;font-weight:500;margin-left:8px}
+#relSt.bom{color:#30d158}#relSt.mau{color:#ff453a}
 #ok{display:block;width:100%;padding:16px;border-radius:14px;background:#0a84ff;color:#fff;font-size:19px;font-weight:600;text-align:center;margin-bottom:22px}
 .sec{font-size:13px;color:#8e8e93;text-transform:uppercase;margin:0 16px 7px}
 .grupo{background:#1c1c1e;border-radius:12px;margin-bottom:24px;overflow:hidden}
@@ -122,7 +124,7 @@ input[type=file]{display:none}
 
 <!-- ================= MENU ================= -->
 <div id="menu" class="tela">
-  <h1>Paint</h1>
+  <h1>Paint<span class="ver">versão 1.8</span></h1>
   <div id="ok">OK</div>
 
   <div class="sec">Conexão com o paint.land</div>
@@ -158,6 +160,7 @@ input[type=file]{display:none}
   <div class="sec">Relógio (PeekMadu)</div>
   <div class="grupo">
     <div class="lin"><div>Mandar a cor para o relógio<br><small>O pontinho do PeekMadu fica cinza ao conectar e depois na cor que chegar</small></div><div class="sw" data-k="relogio"></div></div>
+    <div class="lin col"><small>Último envio ao relógio (teste)</small><div id="relSt">ainda não mandou nada</div></div>
   </div>
   <div class="dica">As frases e as vibrações do relógio são ajustadas no app PeekMadu.</div>
 
@@ -703,7 +706,12 @@ function chegouTexto(texto){
 /* ---------- relógio PeekMadu: avisa a conexão (pontinho cinza) e cada cor que chega ---------- */
 function relogio(o){
   if(!A.relogio) return;
-  nat('relogio', {dados: JSON.stringify(o)}).catch(() => {});
+  const qual = o.tipo === 'cor' ? 'cor ' + o.cor : o.tipo === 'on' ? 'conectado' : 'desconectou';
+  const hora = new Date().toTimeString().slice(0, 8);
+  const mostra = (ok, t) => { const e = $('relSt'); e.className = ok ? 'bom' : 'mau'; e.textContent = (ok ? '✓ ' : '✗ ') + hora + ' · ' + qual + (t ? ' · ' + t : ''); };
+  nat('relogio', {dados: JSON.stringify(o)})
+    .then(r => { r = String(r == null ? '' : r); if(r === 'ok') mostra(true, ''); else mostra(false, r === 'true' ? 'app sem o envio novo' : r); })
+    .catch(e => mostra(false, 'o app não respondeu'));
   if(window.__teste) (window.__teste.relogio = window.__teste.relogio || []).push(o);
 }
 function mudouConexao(antes){
