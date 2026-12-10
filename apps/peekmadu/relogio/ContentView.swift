@@ -7,6 +7,7 @@ import WatchConnectivity
 // PeekMadu — o mostrador Hermès que recebe de três lugares:
 //   Wiki      -> pelo Ably (canal relogio:wikipeido-pesquisa), como o relógio do Wiki
 //   paint.land -> o app Paint do iPhone manda pelo Ably (canal relogio:paint-pesquisa): conectou / cor
+//                 ou DIRETO no relógio (PaintDireto.swift), ligado com dois toques na tela
 //   Inject    -> o próprio relógio pergunta ao Inject (11z.co) a cada segundo
 // Os ajustes (logo, texto, palavra, frases e vibrações das cores, Inject ID) vêm do app PeekMadu do iPhone.
 
@@ -43,6 +44,7 @@ final class Ajustes: NSObject, ObservableObject, WCSessionDelegate {
     @Published var paintFrase: Bool = true
     @Published var paintVibrar: Bool = true
     @Published var paintForte: Bool = false
+    @Published var direto = DiretoCfg()
     @Published var cores: [String: CorAjuste] = [
         "vermelho": CorAjuste(t: "Balão", v: 1),
         "laranja": CorAjuste(t: "Cabelo", v: 2),
@@ -101,6 +103,12 @@ final class Ajustes: NSObject, ObservableObject, WCSessionDelegate {
             paintFrase = p["frase"] as? Bool ?? true
             paintVibrar = p["vibrar"] as? Bool ?? true
             paintForte = p["forte"] as? Bool ?? false
+            if let d = p["direto"] as? [String: Any] {
+                direto = DiretoCfg(on: d["on"] as? Bool ?? false,
+                                   email: (d["email"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines),
+                                   senha: d["senha"] as? String ?? "",
+                                   fixa: (d["fixa"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines))
+            } else { direto = DiretoCfg() }
             if let cs = p["cores"] as? [String: Any] {
                 var novo = cores
                 for (id, v) in cs {
@@ -137,9 +145,16 @@ final class Conexao: ObservableObject {
     private var token = ""
     private var tokenExp = Date.distantPast
     private var vibracao: Task<Void, Never>? = nil
+    let direto = PaintDireto()                 // paint.land direto no relógio
+    private var limiteAtual: Double = 60       // tempo da palavra que está na tela (o número da página: 10 s)
+    private(set) var mostrandoNumero = false   // o que está embaixo é o número da página
+    private var ultimaCorId = ""
+    private var ultimaCorEm = Date.distantPast
+    private var ultimaCorOrigem = ""
 
     func iniciar() {
         guard task == nil else { return }
+        direto.con = self
         task = Task { await laco() }
         Task { await lacoBatida() }
         Task { await lacoVigia() }
@@ -150,6 +165,36 @@ final class Conexao: ObservableObject {
     func mostrar(_ txt: String, em: Date = Date()) {
         palavra = txt
         ultima = em
+        limiteAtual = limite
+        mostrandoNumero = false
+    }
+
+    // ---- paint.land: a mesma cor pode chegar pelo app Paint e pelo direto; a repetida é ignorada ----
+    func novaCor(_ id: String, origem: String) {
+        let agora = Date()
+        if id == ultimaCorId && origem != ultimaCorOrigem && agora.timeIntervalSince(ultimaCorEm) < 6 { return }
+        ultimaCorId = id; ultimaCorEm = agora; ultimaCorOrigem = origem
+        if mostrandoNumero { palavra = ""; mostrandoNumero = false }   // 1ª cor: o número da página some
+        paintVida = agora; paintVivo = true
+        paintCor = id
+        paintEvento += 1
+    }
+
+    /// o direto conectou (pontinho cinza) ou caiu
+    func diretoConectou(_ v: Bool) {
+        if v { paintVivo = true; paintVida = Date() }
+        else { paintVivo = false; paintCor = nil }
+    }
+
+    /// entrou numa página: o número aparece embaixo por 10 s (até a 1ª cor)
+    func diretoNaPagina(_ p: String, mostrarNumero: Bool, mudou: Bool) {
+        if mudou { paintCor = nil }
+        paintVivo = true; paintVida = Date()
+        guard mostrarNumero else { return }
+        palavra = p
+        ultima = Date()
+        limiteAtual = 10
+        mostrandoNumero = true
     }
 
     private func laco() async {
@@ -207,11 +252,9 @@ final class Conexao: ObservableObject {
                 paintVida = Date(); paintVivo = true
                 if (p["reset"] as? Bool) == true { paintCor = nil }
             } else if tipo == "off" {
-                paintVivo = false; paintCor = nil; paintVida = .distantPast
+                if !direto.conectado { paintVivo = false; paintCor = nil; paintVida = .distantPast }
             } else if tipo == "cor", let c = p["cor"] as? String {
-                paintVida = Date(); paintVivo = true
-                paintCor = c
-                paintEvento += 1
+                novaCor(c, origem: "app")
             }
             return
         }
@@ -240,12 +283,14 @@ final class Conexao: ObservableObject {
                 siteOuvido = false
                 temVida = false
             }
-            if paintVivo && Date().timeIntervalSince(paintVida) > 30 {
+            direto.vigiar()
+            if paintVivo && !direto.conectado && Date().timeIntervalSince(paintVida) > 30 {
                 paintVivo = false
                 paintCor = nil
             }
-            if !palavra.isEmpty && Date().timeIntervalSince(ultima) > limite {
+            if !palavra.isEmpty && Date().timeIntervalSince(ultima) > limiteAtual {
                 palavra = ""
+                mostrandoNumero = false
             }
         }
     }
@@ -496,13 +541,17 @@ struct ContentView: View {
                 }
             }
             .ignoresSafeArea()
+            .contentShape(Rectangle())
+            .onTapGesture(count: 2) { con.direto.doisToques() }   // liga o paint.land direto / busca a página mais nova
         }
         .ignoresSafeArea()
         ._statusBarHidden()
         .onAppear {
             aj.iniciar(); con.iniciar(); postura.iniciar()
             con.limite = aj.palavraTimeout; con.injectId = aj.injectId; con.injectApagar = aj.injectApagar
+            con.direto.cfg = aj.direto
         }
+        .onChange(of: aj.direto) { _, v in con.direto.cfg = v }
         .onChange(of: aj.palavraTimeout) { _, v in con.limite = v }
         .onChange(of: aj.injectId) { _, v in con.injectId = v }
         .onChange(of: aj.injectApagar) { _, v in con.injectApagar = v }

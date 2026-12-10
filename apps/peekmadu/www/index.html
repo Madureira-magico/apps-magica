@@ -23,7 +23,7 @@ h1{font-size:30px;margin:4px 0 2px;font-weight:800}
 .cx h2{font-size:13px;color:#8e8e93;text-transform:uppercase;letter-spacing:.4px;margin:0 0 10px;font-weight:600}
 small,.dica{color:#8e8e93;font-size:12.5px;display:block;line-height:1.4}
 .dica{margin:-4px 4px 14px}
-input[type=text]{width:100%;height:42px;border-radius:10px;border:0;padding:0 12px;font-size:16px;background:#2c2c2e;color:#fff;outline:none}
+input[type=text],input[type=password],input[type=email]{width:100%;height:42px;border-radius:10px;border:0;padding:0 12px;font-size:16px;background:#2c2c2e;color:#fff;outline:none}
 button{border:0;border-radius:12px;font-size:16px;font-weight:600;color:#fff;background:#2c2c2e;font-family:inherit}
 .larg{width:100%;height:46px;margin-top:10px}
 .azul{background:#0a84ff}.verm{background:#3a1c1c;color:#ff6b6b}
@@ -74,7 +74,7 @@ input[type=color]{width:56px;height:38px;border:0;border-radius:10px;background:
 </style>
 </head>
 <body>
-<h1>PeekMadu<span id="ver">versão 1.2</span></h1>
+<h1>PeekMadu<span id="ver">versão 1.3</span></h1>
 <div id="status"><span class="bola" id="stBola"></span><span id="stTxt">Procurando o relógio…</span></div>
 
 <div id="abas">
@@ -158,6 +158,19 @@ input[type=color]{width:56px;height:38px;border:0;border-radius:10px;background:
     </div>
   </div>
   <div class="cx" id="cores"><h2>Cores — frase e vibrações</h2></div>
+  <div class="cx">
+    <h2>Direto no relógio (sem o app Paint)</h2>
+    <div class="tog"><span>Receber direto no relógio</span><div class="ch" id="chDireto"></div></div>
+    <div id="diretoCampos">
+      <small style="margin:6px 0 6px">E-mail do paint.land</small>
+      <input type="email" id="dEmail" placeholder="seu e-mail do paint.land" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      <small style="margin:10px 0 6px">Senha do paint.land</small>
+      <input type="password" id="dSenha" placeholder="senha" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      <small style="margin:10px 0 6px">Página fixa (deixe vazio para pegar a mais nova)</small>
+      <input type="text" id="dFixa" inputmode="numeric" placeholder="ex.: 1108" autocomplete="off">
+    </div>
+  </div>
+  <div class="dica"><b>Como usar o direto:</b> no relógio, dê <b>dois toques na tela</b>. Um toquinho confirma, o pontinho fica <b>cinza</b> e aparece o número da página por 10 segundos. Enquanto não tiver espectador na página, o relógio confere a cada 5 segundos se abriu uma página nova e troca sozinho. Dois toques de novo buscam a mais nova na hora. <b>3 batidinhas</b> = não conseguiu entrar (confira e-mail e senha). Desliga sozinho depois de 30 minutos sem cor (o pontinho some). A senha fica só no iPhone e no relógio, e não vai na Cópia.</div>
   <div class="dica">O pontinho no alto do relógio fica <b>cinza</b> quando o app Paint conecta ao paint.land e depois muda para a <b>cor</b> que o espectador escolheu. O app Paint precisa estar aberto no iPhone, com "Mandar a cor para o relógio" ligado. Deixe o relógio no modo silencioso.</div>
 </div>
 
@@ -228,7 +241,7 @@ const PADRAO = {
   textoOn:false, texto:'', textoEscala:1, textoDX:0, textoDY:0, textoCor:'#A4A4A4',
   palavraEscala:1, palavraTimeout:60,
   injectId:'', injectApagar:['desenhos simples de','desenhos de','imagens de'],
-  paint:{frase:true, vibrar:true, forte:false,
+  paint:{frase:true, vibrar:true, forte:false, direto:{on:false, email:'', senha:'', fixa:''},
     cores:{vermelho:{t:'Balão',v:1}, laranja:{t:'Cabelo',v:2}, verde:{t:'Camisa',v:3}, azul:{t:'Short',v:4}, amarelo:{t:'Sapatos',v:5}, preto:{t:'',v:0}}}
 };
 const copia = o => JSON.parse(JSON.stringify(o));
@@ -236,6 +249,7 @@ function juntar(s){
   const c = Object.assign(copia(PADRAO), s || {});
   c.paint = Object.assign(copia(PADRAO.paint), (s && s.paint) || {});
   c.paint.cores = Object.assign(copia(PADRAO.paint.cores), ((s && s.paint) || {}).cores || {});
+  c.paint.direto = Object.assign(copia(PADRAO.paint.direto), ((s && s.paint) || {}).direto || {});
   return c;
 }
 let c = juntar(null);
@@ -306,12 +320,17 @@ function render(){
   document.querySelectorAll('#segTempo button').forEach(b => b.classList.toggle('on', +b.dataset.v === +c.palavraTimeout));
   document.querySelectorAll('.ch[data-k]').forEach(s => s.classList.toggle('on', !!c[s.dataset.k]));
   document.querySelectorAll('.ch[data-p]').forEach(s => s.classList.toggle('on', !!c.paint[s.dataset.p]));
+  $('#chDireto').classList.toggle('on', !!c.paint.direto.on);
+  $('#diretoCampos').style.display = c.paint.direto.on ? 'block' : 'none';
   document.querySelectorAll('#segForca button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'forte') === !!c.paint.forte));
 }
 function preencher(){
   $('#texto').value = c.texto || '';
   $('#corTexto').value = c.textoCor || '#A4A4A4';
   $('#injId').value = c.injectId || '';
+  $('#dEmail').value = c.paint.direto.email || '';
+  $('#dSenha').value = c.paint.direto.senha || '';
+  $('#dFixa').value = c.paint.direto.fixa || '';
   montarFrases();
   montarCores();
   render();
@@ -386,6 +405,10 @@ function montarCores(){
   });
 }
 document.querySelectorAll('.ch[data-p]').forEach(s => s.onclick = () => { c.paint[s.dataset.p] = !c.paint[s.dataset.p]; render(); mudou(); });
+$('#chDireto').onclick = () => { c.paint.direto.on = !c.paint.direto.on; render(); mudou(); };
+$('#dEmail').addEventListener('input', () => { c.paint.direto.email = $('#dEmail').value.trim(); mudou(); });
+$('#dSenha').addEventListener('input', () => { c.paint.direto.senha = $('#dSenha').value; mudou(); });
+$('#dFixa').addEventListener('input', () => { c.paint.direto.fixa = $('#dFixa').value.replace(/\D/g, ''); $('#dFixa').value = c.paint.direto.fixa; mudou(); });
 $('#segForca').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; c.paint.forte = b.dataset.v === 'forte'; render(); mudou(); });
 
 /* ---------- Inject ---------- */
@@ -431,7 +454,8 @@ $('#teste').addEventListener('input', testar);
 /* ---------- cópia ---------- */
 function hoje(){ const d = new Date(), z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth()+1) + '-' + z(d.getDate()); }
 $('#bExportar').onclick = () => {
-  const dados = JSON.stringify({tipo:'peekmadu-ajustes', v:1, ajustes:c});
+  const sem = copia(c); sem.paint.direto.senha = '';      // a senha não vai na cópia
+  const dados = JSON.stringify({tipo:'peekmadu-ajustes', v:1, ajustes:sem});
   nat('exportar', {dados, nome:'PeekMadu-ajustes-' + hoje() + '.json'})
     .then(ok => msg(ok ? 'Cópia guardada ✓' : 'Cópia não guardada.', ok ? 'ok' : ''))
     .catch(() => msg('Não consegui exportar.', 'erro'));
@@ -441,7 +465,10 @@ $('#bImportar').onclick = () => {
     if(txt == null) return;
     let o; try{ o = JSON.parse(txt); }catch(e){ o = null; }
     if(!o || o.tipo !== 'peekmadu-ajustes' || !o.ajustes) return msg('Esse arquivo não é uma cópia do PeekMadu.', 'erro');
-    c = juntar(o.ajustes); preencher(); mudou(); msg('Ajustes importados ✓', 'ok');
+    const senha = c.paint.direto.senha;
+    c = juntar(o.ajustes);
+    if(!c.paint.direto.senha) c.paint.direto.senha = senha;   // a cópia não traz a senha: fica a que já estava
+    preencher(); mudou(); msg('Ajustes importados ✓', 'ok');
   }).catch(() => msg('Não consegui importar.', 'erro'));
 };
 $('#bReenviar').onclick = () => { msg('Mandando…'); enviar(); };
