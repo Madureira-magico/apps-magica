@@ -79,7 +79,7 @@ input[type=color]{width:56px;height:38px;border:0;border-radius:10px;background:
 </style>
 </head>
 <body>
-<h1>PeekMadu<span id="ver">versão 1.7</span></h1>
+<h1>PeekMadu<span id="ver">versão 1.8</span></h1>
 <div id="status"><span class="bola" id="stBola"></span><span id="stTxt">Procurando o relógio…</span></div>
 
 <div id="abas">
@@ -152,6 +152,7 @@ input[type=color]{width:56px;height:38px;border:0;border-radius:10px;background:
     <h2>Palavra embaixo</h2>
     <small>A palavra do Wiki, o nome do Inject ou a frase da cor do paint.land. Só aparece com o pulso levantado. Veja o tamanho na faixa preta da prévia.</small>
     <div class="ctrl"><span class="nm">Tamanho</span><div class="qq"><div class="q" data-a="palMenos">−</div><div class="q" data-a="palMais">+</div></div></div>
+    <small id="palNota" style="margin-top:6px"></small>
     <div class="ctrl" style="display:block;margin-top:12px"><span class="nm">Quanto tempo fica (depois da última)</span>
       <div class="seg" id="segTempo"><button data-v="30">30 s</button><button data-v="60">1 min</button><button data-v="120">2 min</button><button data-v="300">5 min</button></div>
     </div>
@@ -251,7 +252,7 @@ const PADRAO = {
   mostrador:'classico',
   logoOn:false, logo:'', logoEscala:1, logoDX:0, logoDY:0,
   textoOn:false, texto:'', textoEscala:1, textoDX:0, textoDY:0, textoCor:'#A4A4A4',
-  palavraEscala:1, palavraTimeout:60,
+  palavraEscala:1, palavraEscalaBi:1, palavraTimeout:60,
   injectId:'', injectApagar:['desenhos simples de','desenhos de','imagens de'],
   paint:{frase:true, vibrar:true, forte:false, direto:{on:false, email:'', senha:'', fixa:''},
     cores:{vermelho:{t:'Balão',v:1}, laranja:{t:'Cabelo',v:2}, verde:{t:'Camisa',v:3}, azul:{t:'Short',v:4}, amarelo:{t:'Sapatos',v:5}, preto:{t:'',v:0}}}
@@ -339,7 +340,9 @@ function render(){
     T.style.left = (cx + c.textoDX*kk) + 'px'; T.style.top = (cy + c.textoDY*kk) + 'px';
     T.style.color = bi ? '#FE7700' : c.textoCor; T.style.fontSize = (BOX.h * 0.62 * c.textoEscala * kk) + 'px';
   } else T.style.display = 'none';
-  $('#prevPal').style.fontSize = (32 * (c.palavraEscala || 1)) + 'px';
+  // tamanho da palavra: cada mostrador tem o seu (o Bicolor ocupa o lugar do 7, 6 e 5, bem maior)
+  $('#prevPal').style.fontSize = (bi ? 44 * (c.palavraEscalaBi || 1) : 32 * (c.palavraEscala || 1)) + 'px';
+  $('#palNota').textContent = bi ? 'Ajustando o tamanho do Bicolor (no relógio o 7, 6 e 5 somem e a palavra entra grande no lugar).' : 'Ajustando o tamanho do Clássico.';
   $('#prevPal').style.color = bi ? '#FE7700' : '';
   $('#corNota').textContent = bi ? 'No Bicolor o texto e a logo ficam sempre na cor dos números (laranja)' : 'Padrão = cor dos números';
   document.querySelectorAll('#segTempo button').forEach(b => b.classList.toggle('on', +b.dataset.v === +c.palavraTimeout));
@@ -377,8 +380,8 @@ const acoes = {
   txtMenos:()=>c.textoEscala=Math.max(0.1,r2(c.textoEscala-PASSO_TXT)),
   txtCima:()=>c.textoDY-=PASSO, txtBaixo:()=>c.textoDY+=PASSO, txtEsq:()=>c.textoDX-=PASSO, txtDir:()=>c.textoDX+=PASSO,
   txtCentro:()=>{c.textoDX=0;c.textoDY=0;},
-  palMais:()=>c.palavraEscala=Math.min(1.4,r2(c.palavraEscala+0.05)),
-  palMenos:()=>c.palavraEscala=Math.max(0.5,r2(c.palavraEscala-0.05))
+  palMais:()=>{ if(c.mostrador==='bicolor') c.palavraEscalaBi=Math.min(1.4,r2((c.palavraEscalaBi||1)+0.05)); else c.palavraEscala=Math.min(1.4,r2(c.palavraEscala+0.05)); },
+  palMenos:()=>{ if(c.mostrador==='bicolor') c.palavraEscalaBi=Math.max(0.3,r2((c.palavraEscalaBi||1)-0.05)); else c.palavraEscala=Math.max(0.5,r2(c.palavraEscala-0.05)); }
 };
 document.querySelectorAll('[data-a]').forEach(el => {
   if(el.parentNode && el.parentNode.id === 'abas') return;

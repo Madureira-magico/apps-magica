@@ -38,6 +38,7 @@ final class Ajustes: NSObject, ObservableObject, WCSessionDelegate {
     @Published var textoDY: CGFloat = 0
     @Published var textoCor: Color = Color(white: 0.643)   // #A4A4A4
     @Published var palavraEscala: CGFloat = 1
+    @Published var palavraEscalaBi: CGFloat = 1        // tamanho da palavra no Bicolor (separado do Clássico)
     @Published var palavraTimeout: Double = 60
     @Published var injectId: String = ""
     @Published var injectApagar: [String] = ["desenhos simples de", "desenhos de", "imagens de"]
@@ -98,6 +99,7 @@ final class Ajustes: NSObject, ObservableObject, WCSessionDelegate {
         textoCor = corDeHex(o["textoCor"] as? String ?? "#A4A4A4")
         mostrador = (o["mostrador"] as? String) == "bicolor" ? "bicolor" : "classico"
         palavraEscala = numCG(o["palavraEscala"]) ?? 1
+        palavraEscalaBi = numCG(o["palavraEscalaBi"]) ?? 1
         palavraTimeout = Double(numCG(o["palavraTimeout"]) ?? 60)
         injectId = (o["injectId"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         if let fs = o["injectApagar"] as? [Any] { injectApagar = fs.compactMap { $0 as? String } }

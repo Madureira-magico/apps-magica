@@ -121,6 +121,8 @@ struct MostradorBicolor: View {
             let m = Double(c.minute ?? 0) + Double(c.second ?? 0) / 60
             let ma = m * 6
             let ha = (Double((c.hour ?? 0) % 12) + m / 60) * 30
+            // com palavra para mostrar (pulso levantado): o 7, o 6 e o 5 somem e a palavra entra grande no lugar
+            let palavraGrande = !esmaecido && postura.olhando && !con.palavra.isEmpty
             ZStack {
                 // fundo
                 if esmaecido { Color.black } else {
@@ -129,7 +131,7 @@ struct MostradorBicolor: View {
 
                 // números, data, lua e logo/texto (no apagado, mais escuros)
                 Group {
-                    if let u = carregar("bi_numeros") {
+                    if let u = carregar(palavraGrande ? "bi_numeros_sem567" : "bi_numeros") {
                         Image(uiImage: u).resizable().frame(width: w, height: h).position(x: w / 2, y: h / 2)
                     }
                     DataBicolor(k: k, dia: c.day ?? 1)
@@ -153,15 +155,15 @@ struct MostradorBicolor: View {
                 ponteiro(esmaecido ? "bi_pm_dim" : "bi_pm", ang: ma, k: k, cx: cx, cy: cy)
                 ponteiro(esmaecido ? "bi_eixo_dim" : "bi_eixo", ang: 0, k: k, cx: cx, cy: cy)
 
-                // palavra (Wiki, Inject ou frase da cor): laranja, embaixo, só ativo e olhando
-                if !esmaecido && postura.olhando {
+                // palavra (Wiki, Inject ou frase da cor): laranja e grande, no lugar do 7, 6 e 5
+                if palavraGrande {
                     Text(con.palavra.uppercased())
-                        .font(.system(size: 115 * k * aj.palavraEscala, weight: .bold, design: .rounded))
+                        .font(.system(size: 330 * k * aj.palavraEscalaBi, weight: .bold, design: .rounded))
                         .foregroundColor(BI_LARANJA)
-                        .minimumScaleFactor(0.12)
+                        .minimumScaleFactor(0.1)
                         .lineLimit(1)
-                        .frame(width: 1150 * k, height: 170 * ky)
-                        .position(x: cx, y: 2098 * ky)
+                        .frame(width: 1480 * k, height: 440 * ky)
+                        .position(x: cx, y: 1910 * ky)
                 }
 
                 // pontinho de cima (mesmo lugar dos avisos do relógio)
