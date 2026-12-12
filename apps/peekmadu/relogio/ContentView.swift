@@ -491,7 +491,7 @@ struct ContentView: View {
             Group {
                 if bicolor {
                     MostradorBicolor(con: con, postura: postura, aj: aj, esmaecido: esmaecido,
-                                     corPonto: corPonto, w: w, h: h)
+                                     corPonto: corPontoBicolor, w: w, h: h)
                 } else {
                 ZStack {
                     Color.black
@@ -615,6 +615,16 @@ struct ContentView: View {
         if aj.paintFrase && !frase.isEmpty { con.mostrar(frase) }
         else { con.apagarPalavra() }        // cor sem frase: apaga o que estava embaixo
         if aj.paintVibrar { con.vibrar(c.v, forte: aj.paintForte) }
+    }
+
+    /// no Bicolor: Wiki no laranja dos ponteiros e o vermelho do paint.land no vermelho da notificação do relógio
+    private var corPontoBicolor: Color? {
+        if con.paintVivo {
+            if con.paintCor == "vermelho" { return Color(red: 233 / 255, green: 112 / 255, blue: 99 / 255) }   // #E97063
+            return corPonto
+        }
+        if con.siteOuvido { return BI_LARANJA }
+        return nil
     }
 
     private var corPonto: Color? {

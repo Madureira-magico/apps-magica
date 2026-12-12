@@ -169,9 +169,9 @@ struct MostradorBicolor: View {
                 // pontinho de cima (mesmo lugar dos avisos do relógio)
                 if let cor = corPonto {
                     Circle().fill(cor)
-                        .frame(width: 44 * k, height: 44 * k)
+                        .frame(width: 86 * k, height: 86 * k)          // medida do ponto de aviso do relógio
                         .opacity(esmaecido ? 0.6 : 1)
-                        .position(x: cx, y: 82 * ky)
+                        .position(x: cx, y: 79 * ky)
                 }
             }
         }
