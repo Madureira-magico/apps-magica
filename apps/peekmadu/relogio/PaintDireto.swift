@@ -53,6 +53,9 @@ final class PaintDireto {
     private var invId = 0
     private var entradas: [String: String] = [:]   // invocationId -> página pedida (JoinGroup)
     private var numeroMostrado = false    // já mostrou o número desde os dois toques
+    private var inicio = Date()           // quando foram os dois toques
+    private var recebeuCor = false        // já chegou cor desde os dois toques
+    private var preferida = ""            // ao reconectar (pulso levantado), volta para esta página
     private var motivo = ""               // DETETIVE (teste): por que não conectou
 
     private let base = "https://paint.land"
@@ -92,8 +95,21 @@ final class PaintDireto {
         ativo = true
         atividade = Date()
         numeroMostrado = false
+        inicio = Date()
+        recebeuCor = false
+        preferida = ""
         let g = geracao
         tarefa = Task { [weak self] in await self?.rodar(g) }
+    }
+
+    /// levantou o pulso: o relógio pode ter "dormido" e a conexão caído — reconecta na hora, na mesma página
+    func acordou() {
+        guard cfg.on, ativo else { return }
+        tarefa?.cancel()
+        geracao += 1
+        preferida = pagina
+        let g = geracao
+        tarefa = Task { [weak self] in await self?.rodar(g, reconectando: true) }
     }
 
     func desligar() {
@@ -139,13 +155,14 @@ final class PaintDireto {
 
     // MARK: - laço principal
 
-    private func rodar(_ g: Int) async {
-        var primeira = true
+    private func rodar(_ g: Int, reconectando: Bool = false) async {
+        var primeira = !reconectando
         motivo = ""
         aceitarCookies()
-        aviso("ENTRANDO…")
         while vivo(g) {
-            let achou = await acharPagina()
+            let achou: Achou
+            if !preferida.isEmpty { achou = .ok(preferida); preferida = "" }   // reconexão: mesma página
+            else { achou = await acharPagina() }
             guard vivo(g) else { return }
             switch achou {
             case .semLogin:
@@ -160,7 +177,6 @@ final class PaintDireto {
                 await dormir(5); continue          // ainda não tem página na lista
             case .ok(let p):
                 primeira = false
-                if !conectado && motivo.isEmpty { aviso("CONECTANDO \(p)…") }
                 await conversar(g, pagina: p)      // volta quando a conexão cai
                 guard vivo(g) else { return }
                 if !conectado && !motivo.isEmpty { aviso(motivo, segundos: 30) }
@@ -225,7 +241,9 @@ final class PaintDireto {
     private func lacoLista(_ g: Int) async {
         while vivo(g) {
             await dormir(5)
-            guard vivo(g), conectado, !espectador, cfg.fixa.isEmpty else { continue }
+            // só nos primeiros 5 minutos depois dos dois toques e até chegar a 1ª cor
+            guard vivo(g), conectado, !espectador, cfg.fixa.isEmpty,
+                  !recebeuCor, Date().timeIntervalSince(inicio) < 300 else { continue }
             if case .ok(let p) = await acharPagina(), vivo(g), p != pagina, entradas.values.contains(p) == false {
                 entrar(p, trocando: true)
             }
@@ -306,6 +324,7 @@ final class PaintDireto {
         }
         if let id = id {
             atividade = Date()
+            recebeuCor = true
             con?.novaCor(id, origem: "direto")
         }
     }

@@ -50,6 +50,11 @@ button{border:0;border-radius:12px;font-size:16px;font-weight:600;color:#fff;bac
 #testeRes b{color:#fff}
 #prevWrap{display:flex;justify-content:center;background:#000;border-radius:14px;padding:12px 0;border:1px solid #222}
 #dial{position:relative;width:280px;height:280px}
+#dial.bi{width:260px;height:318px}
+#dial .bif{display:none}
+#dial.bi .bif{display:block}
+#dial.bi img.cl{display:none}
+.tinta{background:#FE7700;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center}
 #dial img.face,#dial img.pt{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #caixa{position:absolute;border:1px dashed rgba(255,170,50,.8);pointer-events:none;display:none}
 #elLogo,#elTexto{position:absolute;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap}
@@ -74,7 +79,7 @@ input[type=color]{width:56px;height:38px;border:0;border-radius:10px;background:
 </style>
 </head>
 <body>
-<h1>PeekMadu<span id="ver">versão 1.6</span></h1>
+<h1>PeekMadu<span id="ver">versão 1.7</span></h1>
 <div id="status"><span class="bola" id="stBola"></span><span id="stTxt">Procurando o relógio…</span></div>
 
 <div id="abas">
@@ -87,13 +92,19 @@ input[type=color]{width:56px;height:38px;border:0;border-radius:10px;background:
 <!-- ================= FACE ================= -->
 <div class="aba on" id="aba-face">
   <div class="cx">
+    <h2>Mostrador</h2>
+    <div class="seg" id="segMostrador" style="margin-top:0"><button data-v="classico">Clássico</button><button data-v="bicolor">Bicolor</button></div>
+    <small style="margin-top:8px">No relógio, deslize o dedo para o lado para trocar na hora.</small>
+  </div>
+  <div class="cx">
     <h2>Como vai ficar</h2>
     <div id="prevWrap">
       <div id="dial">
-        <img class="face" src="dial.png" alt="">
-        <img class="pt" id="ph" src="ph.png" alt="">
-        <img class="pt" id="pm" src="pm.png" alt="">
-        <img class="pt" id="ps" src="ps.png" alt="">
+        <img class="face cl" src="dial.png" alt="">
+        <img class="pt cl" id="ph" src="ph.png" alt="">
+        <img class="pt cl" id="pm" src="pm.png" alt="">
+        <img class="pt cl" id="ps" src="ps.png" alt="">
+        <img class="face bif" src="bicolor.png" alt="">
         <div id="elLogo"></div>
         <div id="elTexto"></div>
         <div id="caixa"></div>
@@ -127,7 +138,7 @@ input[type=color]{width:56px;height:38px;border:0;border-radius:10px;background:
   <div class="cx">
     <h2>Texto</h2>
     <input type="text" id="texto" placeholder="Ex.: nome do cliente / aniversariante" autocomplete="off" autocorrect="off" spellcheck="false">
-    <div class="cor"><span class="ctrl nm" style="margin:0">Cor</span><input type="color" id="corTexto" value="#A4A4A4"><small>Padrão = cor dos números</small></div>
+    <div class="cor"><span class="ctrl nm" style="margin:0">Cor</span><input type="color" id="corTexto" value="#A4A4A4"><small id="corNota">Padrão = cor dos números</small></div>
     <div class="ctrl"><span class="nm">Tamanho</span><div class="qq"><div class="q" data-a="txtMenos">−</div><div class="q" data-a="txtMais">+</div></div></div>
     <div class="ctrl" style="margin-top:8px"><span class="nm">Posição</span></div>
     <div class="setas">
@@ -237,6 +248,7 @@ const CORES = [
 ];
 const PADRAO = {
   v:1,
+  mostrador:'classico',
   logoOn:false, logo:'', logoEscala:1, logoDX:0, logoDY:0,
   textoOn:false, texto:'', textoEscala:1, textoDX:0, textoDY:0, textoCor:'#A4A4A4',
   palavraEscala:1, palavraTimeout:60,
@@ -290,12 +302,18 @@ document.querySelectorAll('#abas div').forEach(a => a.onclick = () => {
 });
 
 /* ---------- prévia da face ---------- */
-const DIAL = 1800, BOX = {cx:902, cy:566, w:419, h:152};   // área da logo no quadro de 1800
+const DIAL = 1800;
+const BOX_CL = {cx:902, cy:566, w:419, h:152};      // Clássico: área da logo no quadro de 1800
+const BOX_BI = {cx:895, cy:586.5, w:500, h:173};    // Bicolor: área da logo no quadro de 1800 x 2200
 $('#ph').style.transform = 'rotate(305deg)';
 $('#pm').style.transform = 'rotate(60deg)';
 $('#ps').style.transform = 'rotate(180deg)';
 const kPrev = () => $('#dial').clientWidth / DIAL;
 function render(){
+  const bi = c.mostrador === 'bicolor';
+  $('#dial').classList.toggle('bi', bi);
+  document.querySelectorAll('#segMostrador button').forEach(b => b.classList.toggle('on', b.dataset.v === (bi ? 'bicolor' : 'classico')));
+  const BOX = bi ? BOX_BI : BOX_CL;
   const kk = kPrev(), cx = BOX.cx * kk, cy = BOX.cy * kk;
   const cxEl = $('#caixa');
   cxEl.style.display = $('#verCaixa').classList.contains('on') ? 'block' : 'none';
@@ -306,17 +324,24 @@ function render(){
     L.style.display = 'block';
     L.style.left = (cx + c.logoDX*kk) + 'px'; L.style.top = (cy + c.logoDY*kk) + 'px';
     let img = L.querySelector('img'); if(!img){ img = document.createElement('img'); L.appendChild(img); }
+    let tin = L.querySelector('.tinta'); if(!tin){ tin = document.createElement('div'); tin.className = 'tinta'; L.appendChild(tin); }
     if(img.getAttribute('src') !== c.logo) img.src = c.logo;
-    img.style.width = (BOX.w*kk*c.logoEscala) + 'px'; img.style.height = (BOX.h*kk*c.logoEscala) + 'px';
-    img.style.objectFit = 'contain';
+    const lw = (BOX.w*kk*c.logoEscala) + 'px', lh = (BOX.h*kk*c.logoEscala) + 'px';
+    img.style.width = lw; img.style.height = lh; img.style.objectFit = 'contain';
+    // no Bicolor a logo é pintada na cor dos números (laranja)
+    tin.style.width = lw; tin.style.height = lh;
+    tin.style.webkitMaskImage = tin.style.maskImage = 'url("' + c.logo + '")';
+    img.style.display = bi ? 'none' : 'block'; tin.style.display = bi ? 'block' : 'none';
   } else L.style.display = 'none';
   const T = $('#elTexto');
   if(c.textoOn && c.texto){
     T.style.display = 'block'; T.textContent = c.texto;
     T.style.left = (cx + c.textoDX*kk) + 'px'; T.style.top = (cy + c.textoDY*kk) + 'px';
-    T.style.color = c.textoCor; T.style.fontSize = (BOX.h * 0.62 * c.textoEscala * kk) + 'px';
+    T.style.color = bi ? '#FE7700' : c.textoCor; T.style.fontSize = (BOX.h * 0.62 * c.textoEscala * kk) + 'px';
   } else T.style.display = 'none';
   $('#prevPal').style.fontSize = (32 * (c.palavraEscala || 1)) + 'px';
+  $('#prevPal').style.color = bi ? '#FE7700' : '';
+  $('#corNota').textContent = bi ? 'No Bicolor o texto e a logo ficam sempre na cor dos números (laranja)' : 'Padrão = cor dos números';
   document.querySelectorAll('#segTempo button').forEach(b => b.classList.toggle('on', +b.dataset.v === +c.palavraTimeout));
   document.querySelectorAll('.ch[data-k]').forEach(s => s.classList.toggle('on', !!c[s.dataset.k]));
   document.querySelectorAll('.ch[data-p]').forEach(s => s.classList.toggle('on', !!c.paint[s.dataset.p]));
@@ -405,6 +430,7 @@ function montarCores(){
   });
 }
 document.querySelectorAll('.ch[data-p]').forEach(s => s.onclick = () => { c.paint[s.dataset.p] = !c.paint[s.dataset.p]; render(); mudou(); });
+document.querySelectorAll('#segMostrador button').forEach(b => b.onclick = () => { c.mostrador = b.dataset.v; render(); mudou(); });
 $('#chDireto').onclick = () => { c.paint.direto.on = !c.paint.direto.on; render(); mudou(); };
 $('#dEmail').addEventListener('input', () => { c.paint.direto.email = $('#dEmail').value.trim(); mudou(); });
 $('#dSenha').addEventListener('input', () => { c.paint.direto.senha = $('#dSenha').value; mudou(); });

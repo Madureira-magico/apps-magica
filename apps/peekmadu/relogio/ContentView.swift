@@ -45,6 +45,7 @@ final class Ajustes: NSObject, ObservableObject, WCSessionDelegate {
     @Published var paintVibrar: Bool = true
     @Published var paintForte: Bool = false
     @Published var direto = DiretoCfg()
+    @Published var mostrador: String = "classico"   // "classico" ou "bicolor"
     @Published var cores: [String: CorAjuste] = [
         "vermelho": CorAjuste(t: "Balão", v: 1),
         "laranja": CorAjuste(t: "Cabelo", v: 2),
@@ -95,6 +96,7 @@ final class Ajustes: NSObject, ObservableObject, WCSessionDelegate {
         textoDX = numCG(o["textoDX"]) ?? 0
         textoDY = numCG(o["textoDY"]) ?? 0
         textoCor = corDeHex(o["textoCor"] as? String ?? "#A4A4A4")
+        mostrador = (o["mostrador"] as? String) == "bicolor" ? "bicolor" : "classico"
         palavraEscala = numCG(o["palavraEscala"]) ?? 1
         palavraTimeout = Double(numCG(o["palavraTimeout"]) ?? 60)
         injectId = (o["injectId"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -178,6 +180,11 @@ final class Conexao: ObservableObject {
         paintVida = agora; paintVivo = true
         paintCor = id
         paintEvento += 1
+    }
+
+    func apagarPalavra() {
+        palavra = ""
+        mostrandoNumero = false
     }
 
     /// o direto conectou (pontinho cinza) ou caiu
@@ -463,6 +470,12 @@ struct ContentView: View {
     @StateObject private var postura = Postura()
     @StateObject private var aj = Ajustes()
     @Environment(\.isLuminanceReduced) private var esmaecido
+    @Environment(\.scenePhase) private var fase
+    @AppStorage("mostradorLocal") private var mostradorLocal = ""        // escolhido no relógio (deslizar)
+    @AppStorage("mostradorRecebido") private var mostradorRecebido = ""  // último que veio do iPhone
+
+    @State private var saiuEm: Date? = nil
+    private var bicolor: Bool { (mostradorLocal.isEmpty ? aj.mostrador : mostradorLocal) == "bicolor" }
 
     var body: some View {
         GeometryReader { geo in
@@ -473,84 +486,100 @@ struct ContentView: View {
             let cy = h * 0.496
             let visBottom = cy + D * 0.436   // fundo visível do mostrador (p/ centralizar a palavra no espaço)
 
-            ZStack {
-                Color.black
+            Group {
+                if bicolor {
+                    MostradorBicolor(con: con, postura: postura, aj: aj, esmaecido: esmaecido,
+                                     corPonto: corPonto, w: w, h: h)
+                } else {
+                ZStack {
+                    Color.black
 
-                // mostrador (ativo ou esmaecido)
-                if let dial = carregar(esmaecido ? "dial_dim" : "dial") {
-                    Image(uiImage: dial).resizable().scaledToFit()
-                        .frame(width: D, height: D)
-                        .position(x: cx, y: cy)
-                }
-
-                // data (apagada no esmaecido, mas NÃO some)
-                dataView(D: D)
-                    .opacity(esmaecido ? 0.55 : 1.0)
-                    .position(x: cx, y: cy + D * 0.1335)
-
-                // logo/texto do centro (ajustes do iPhone) — abaixo dos ponteiros, como o HERMÈS PARIS
-                Group {
-                    let e1800 = D / 1800
-                    let bx = cx + 2 * e1800            // centro da área (902,566) relativo ao centro do dial (900,900)
-                    let by = cy - 334 * e1800
-                    if let lg = aj.logo {
-                        Image(uiImage: lg).resizable().scaledToFit()
-                            .frame(width: 419 * e1800 * aj.logoEscala, height: 152 * e1800 * aj.logoEscala)
-                            .grayscale(esmaecido ? 1 : 0)
-                            .opacity(esmaecido ? 0.5 : 1)
-                            .position(x: bx + aj.logoDX * e1800, y: by + aj.logoDY * e1800)
+                    // mostrador (ativo ou esmaecido)
+                    if let dial = carregar(esmaecido ? "dial_dim" : "dial") {
+                        Image(uiImage: dial).resizable().scaledToFit()
+                            .frame(width: D, height: D)
+                            .position(x: cx, y: cy)
                     }
-                    if !aj.texto.isEmpty {
-                        Text(aj.texto)
-                            .font(.system(size: 152 * e1800 * 0.62 * aj.textoEscala, weight: .bold, design: .rounded))
-                            .foregroundColor(esmaecido ? Color(white: 0.36) : aj.textoCor)
-                            .lineLimit(1).minimumScaleFactor(0.2)
-                            .position(x: bx + aj.textoDX * e1800, y: by + aj.textoDY * e1800)
-                    }
-                }
 
-                // ponteiros
-                TimelineView(.periodic(from: .now, by: 1.0 / 30.0)) { ctx in
-                    let (ha, ma, sa) = angulos(ctx.date)
-                    ZStack {
-                        if esmaecido {
-                            ponteiro("ph_dim", ang: ha, D: D, cx: cx, cy: cy)
-                            ponteiro("pm_dim", ang: ma, D: D, cx: cx, cy: cy)
-                            Circle().fill(Color(red: 0.80, green: 0.78, blue: 0.71))
-                                .frame(width: w * 0.035, height: w * 0.035)
-                                .position(x: cx, y: cy)
-                        } else {
-                            ponteiro("ph", ang: ha, D: D, cx: cx, cy: cy)
-                            ponteiro("pm", ang: ma, D: D, cx: cx, cy: cy)
-                            ponteiro("ps", ang: sa, D: D, cx: cx, cy: cy)
+                    // data (apagada no esmaecido, mas NÃO some)
+                    dataView(D: D)
+                        .opacity(esmaecido ? 0.55 : 1.0)
+                        .position(x: cx, y: cy + D * 0.1335)
+
+                    // logo/texto do centro (ajustes do iPhone) — abaixo dos ponteiros, como o HERMÈS PARIS
+                    Group {
+                        let e1800 = D / 1800
+                        let bx = cx + 2 * e1800            // centro da área (902,566) relativo ao centro do dial (900,900)
+                        let by = cy - 334 * e1800
+                        if let lg = aj.logo {
+                            Image(uiImage: lg).resizable().scaledToFit()
+                                .frame(width: 419 * e1800 * aj.logoEscala, height: 152 * e1800 * aj.logoEscala)
+                                .grayscale(esmaecido ? 1 : 0)
+                                .opacity(esmaecido ? 0.5 : 1)
+                                .position(x: bx + aj.logoDX * e1800, y: by + aj.logoDY * e1800)
+                        }
+                        if !aj.texto.isEmpty {
+                            Text(aj.texto)
+                                .font(.system(size: 152 * e1800 * 0.62 * aj.textoEscala, weight: .bold, design: .rounded))
+                                .foregroundColor(esmaecido ? Color(white: 0.36) : aj.textoCor)
+                                .lineLimit(1).minimumScaleFactor(0.2)
+                                .position(x: bx + aj.textoDX * e1800, y: by + aj.textoDY * e1800)
                         }
                     }
-                }
 
-                // palavra (Wiki, Inject ou frase da cor): só ativo E na posição de olhar
-                if !esmaecido && postura.olhando {
-                    Text(con.palavra.uppercased())
-                        .font(.system(size: 47 * aj.palavraEscala, weight: .bold, design: .rounded))
-                        .foregroundColor(Color(white: 0.66))
-                        .minimumScaleFactor(0.12)
-                        .lineLimit(1)
-                        .frame(width: w * 0.86, height: max(8, h - visBottom - 6))
-                        .position(x: cx, y: (visBottom + h) / 2)
-                }
+                    // ponteiros
+                    TimelineView(.periodic(from: .now, by: 1.0 / 30.0)) { ctx in
+                        let (ha, ma, sa) = angulos(ctx.date)
+                        ZStack {
+                            if esmaecido {
+                                ponteiro("ph_dim", ang: ha, D: D, cx: cx, cy: cy)
+                                ponteiro("pm_dim", ang: ma, D: D, cx: cx, cy: cy)
+                                Circle().fill(Color(red: 0.80, green: 0.78, blue: 0.71))
+                                    .frame(width: w * 0.035, height: w * 0.035)
+                                    .position(x: cx, y: cy)
+                            } else {
+                                ponteiro("ph", ang: ha, D: D, cx: cx, cy: cy)
+                                ponteiro("pm", ang: ma, D: D, cx: cx, cy: cy)
+                                ponteiro("ps", ang: sa, D: D, cx: cx, cy: cy)
+                            }
+                        }
+                    }
 
-                // pontinho de cima: nada esperando; laranja = site do Wiki aberto;
-                // cinza = Paint conectado ao paint.land; depois, a cor que chegou
-                if let cor = corPonto {
-                    Circle()
-                        .fill(cor)
-                        .frame(width: w * 0.043, height: w * 0.043)
-                        .opacity(esmaecido ? 0.6 : 1)
-                        .position(x: cx, y: h * 0.040)
+                    // palavra (Wiki, Inject ou frase da cor): só ativo E na posição de olhar
+                    if !esmaecido && postura.olhando {
+                        Text(con.palavra.uppercased())
+                            .font(.system(size: 47 * aj.palavraEscala, weight: .bold, design: .rounded))
+                            .foregroundColor(Color(white: 0.66))
+                            .minimumScaleFactor(0.12)
+                            .lineLimit(1)
+                            .frame(width: w * 0.86, height: max(8, h - visBottom - 6))
+                            .position(x: cx, y: (visBottom + h) / 2)
+                    }
+
+                    // pontinho de cima: nada esperando; laranja = site do Wiki aberto;
+                    // cinza = Paint conectado ao paint.land; depois, a cor que chegou
+                    if let cor = corPonto {
+                        Circle()
+                            .fill(cor)
+                            .frame(width: w * 0.043, height: w * 0.043)
+                            .opacity(esmaecido ? 0.6 : 1)
+                            .position(x: cx, y: h * 0.040)
+                    }
+                }
                 }
             }
             .ignoresSafeArea()
             .contentShape(Rectangle())
             .onTapGesture(count: 2) { con.direto.doisToques() }   // liga o paint.land direto / busca a página mais nova
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 20).onEnded { v in     // deslizar para o lado: troca o mostrador
+                    let dx = v.translation.width, dy = v.translation.height
+                    if abs(dx) > 40 && abs(dx) > abs(dy) * 1.5 {
+                        mostradorLocal = bicolor ? "classico" : "bicolor"
+                        WKInterfaceDevice.current().play(.click)
+                    }
+                }
+            )
         }
         .ignoresSafeArea()
         ._statusBarHidden()
@@ -560,6 +589,17 @@ struct ContentView: View {
             con.direto.cfg = aj.direto
         }
         .onChange(of: aj.direto) { _, v in con.direto.cfg = v }
+        .onChange(of: aj.mostrador) { _, v in
+            // mudou no iPhone: vale a escolha nova (a do deslizar fica até o iPhone mudar de novo)
+            if v != mostradorRecebido { mostradorRecebido = v; mostradorLocal = v }
+        }
+        .onChange(of: fase) { _, f in
+            // pulso abaixado por mais de 10 s: o relógio "dorme" e a conexão cai — ao levantar, reconecta na hora
+            if f == .active {
+                if let t = saiuEm, Date().timeIntervalSince(t) > 10 { con.direto.acordou() }
+                saiuEm = nil
+            } else if saiuEm == nil { saiuEm = Date() }
+        }
         .onChange(of: aj.palavraTimeout) { _, v in con.limite = v }
         .onChange(of: aj.injectId) { _, v in con.injectId = v }
         .onChange(of: aj.injectApagar) { _, v in con.injectApagar = v }
@@ -571,6 +611,7 @@ struct ContentView: View {
         guard let id = con.paintCor, let c = aj.cores[id] else { return }
         let frase = c.t.trimmingCharacters(in: .whitespacesAndNewlines)
         if aj.paintFrase && !frase.isEmpty { con.mostrar(frase) }
+        else { con.apagarPalavra() }        // cor sem frase: apaga o que estava embaixo
         if aj.paintVibrar { con.vibrar(c.v, forte: aj.paintForte) }
     }
 
