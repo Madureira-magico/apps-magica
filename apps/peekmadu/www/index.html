@@ -79,7 +79,7 @@ input[type=color]{width:56px;height:38px;border:0;border-radius:10px;background:
 </style>
 </head>
 <body>
-<h1>PeekMadu<span id="ver">versão 1.9</span></h1>
+<h1>PeekMadu<span id="ver">versão 2.0</span></h1>
 <div id="status"><span class="bola" id="stBola"></span><span id="stTxt">Procurando o relógio…</span></div>
 
 <div id="abas">
@@ -150,10 +150,10 @@ input[type=color]{width:56px;height:38px;border:0;border-radius:10px;background:
 
   <div class="cx">
     <h2>Palavra embaixo</h2>
-    <small>A palavra do Wiki, o nome do Inject ou a frase da cor do paint.land. Só aparece com o pulso levantado. Veja o tamanho na faixa preta da prévia.</small>
+    <small>A palavra do Wiki, o nome do Inject, a frase da cor do paint.land ou a escrita do Post-It. Só aparece com o pulso levantado. Passado o tempo abaixo, some (segure o dedo na tela do relógio para ver a última de novo). Veja o tamanho na faixa preta da prévia.</small>
     <div class="ctrl"><span class="nm">Tamanho</span><div class="qq"><div class="q" data-a="palMenos">−</div><div class="q" data-a="palMais">+</div></div></div>
     <small id="palNota" style="margin-top:6px"></small>
-    <div class="ctrl" style="display:block;margin-top:12px"><span class="nm">Quanto tempo fica (depois da última)</span>
+    <div class="ctrl" style="display:block;margin-top:12px"><span class="nm">Quanto tempo fica (depois da última; no Post-It, depois do último toque da caneta)</span>
       <div class="seg" id="segTempo"><button data-v="30">30 s</button><button data-v="60">1 min</button><button data-v="120">2 min</button><button data-v="300">5 min</button></div>
     </div>
   </div>
@@ -182,7 +182,7 @@ input[type=color]{width:56px;height:38px;border:0;border-radius:10px;background:
       <input type="text" id="dFixa" inputmode="numeric" placeholder="ex.: 1108" autocomplete="off">
     </div>
   </div>
-  <div class="dica"><b>Como usar o direto:</b> no relógio, dê <b>dois toques na tela</b>. Um toquinho confirma, o pontinho fica <b>cinza</b> e aparece o número da página por 10 segundos. Enquanto não tiver espectador na página, o relógio confere a cada 5 segundos se abriu uma página nova e troca sozinho. Dois toques de novo buscam a mais nova na hora. <b>3 batidinhas</b> = não conseguiu entrar (confira e-mail e senha). Desliga sozinho depois de 30 minutos sem cor (o pontinho some). A senha fica só no iPhone e no relógio, e não vai na Cópia.</div>
+  <div class="dica"><b>Como usar o direto:</b> no relógio, dê <b>dois toques na tela</b> para abrir o menu e toque em <b>Conectar paint.land</b>. Um toquinho confirma, o pontinho fica <b>cinza</b> e aparece o número da página por 10 segundos. Enquanto não tiver espectador na página, o relógio confere a cada 5 segundos se abriu uma página nova e troca sozinho. Tocar de novo em Conectar paint.land busca a mais nova na hora. <b>3 batidinhas</b> = não conseguiu entrar (confira e-mail e senha). Desliga sozinho depois de 30 minutos sem cor (o pontinho some). A senha fica só no iPhone e no relógio, e não vai na Cópia.</div>
   <div class="dica">O pontinho no alto do relógio fica <b>cinza</b> quando o app Paint conecta ao paint.land e depois muda para a <b>cor</b> que o espectador escolheu. O app Paint precisa estar aberto no iPhone, com "Mandar a cor para o relógio" ligado. Deixe o relógio no modo silencioso.</div>
 </div>
 
@@ -267,6 +267,9 @@ function juntar(s){
 }
 let c = juntar(null);
 try{ c = juntar(JSON.parse(localStorage.getItem('pm-ajustes') || 'null')); }catch(e){}
+// versão 2.0: o paint.land direto no relógio começa desligado (o paint.land vai pelo app Paint)
+let migrou = false;
+if(!(c.v >= 2)){ c.v = 2; c.paint.direto.on = false; migrou = true; }
 
 function msg(t, cl){ $('#msg').className = cl || ''; $('#msg').textContent = t; }
 
@@ -509,6 +512,7 @@ $('#bPadrao').onclick = () => {
 window.addEventListener('resize', render);
 preencher();
 lerEstado();
+if(migrou){ try{ localStorage.setItem('pm-ajustes', JSON.stringify(c)); }catch(e){} }
 enviar();   // ao abrir, garante que o relógio está com os ajustes deste iPhone
 </script>
 </body>

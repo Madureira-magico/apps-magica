@@ -9,6 +9,8 @@ import WatchConnectivity
 //   paint.land -> o app Paint do iPhone manda pelo Ably (canal relogio:paint-pesquisa): conectou / cor
 //                 ou DIRETO no relógio (PaintDireto.swift), ligado com dois toques na tela
 //   Inject    -> o próprio relógio pergunta ao Inject (11z.co) a cada segundo
+//   Post-It   -> direto no Bluetooth do relógio (PostIt.swift)
+// Modo show / econômico (Acordado.swift): o "tempo extra" da Apple mantém o app rodando com o braço abaixado.
 // Os ajustes (logo, texto, palavra, frases e vibrações das cores, Inject ID) vêm do app PeekMadu do iPhone.
 
 // ====== Cores do paint.land (as mesmas do app Paint) ======
@@ -130,8 +132,21 @@ final class Ajustes: NSObject, ObservableObject, WCSessionDelegate {
 @MainActor
 final class Conexao: ObservableObject {
     @Published var palavra: String = ""
-    @Published var siteOuvido: Bool = false      // o site do Wiki está aberto (pontinho laranja)
-    @Published var paintVivo: Bool = false       // o app Paint está conectado ao paint.land (pontinho cinza)
+    @Published var siteOuvido: Bool = false {    // o site do Wiki está aberto (pontinho laranja)
+        didSet { if siteOuvido && !oldValue { wikiEm = Date() } }
+    }
+    @Published var paintVivo: Bool = false {     // o app Paint está conectado ao paint.land (pontinho cinza)
+        didSet { if paintVivo && !oldValue { paintEm = Date() } }
+    }
+    // a bolinha mostra quem chegou por último
+    private(set) var wikiEm = Date.distantPast
+    private(set) var paintEm = Date.distantPast
+    private(set) var postitEm = Date.distantPast
+    @Published var postitAtivo: Bool = false     // a caneta do Post-It tocou há pouco (bolinha amarela, escrita visível)
+    // a última coisa que chegou (tocar e segurar mostra de novo): "texto" (Wiki, Inject, frase da cor) ou "postit"
+    @Published var ultimoTipo: String = ""
+    private(set) var ultimaTexto: String = ""
+    var aoChegar: (@MainActor () -> Void)? = nil            // avisa o modo econômico que chegou alguma coisa
     @Published var paintCor: String? = nil       // última cor do paint.land (pontinho colorido)
     @Published var paintEvento: Int = 0          // aumenta a cada cor nova (para a tela reagir)
 
@@ -171,6 +186,18 @@ final class Conexao: ObservableObject {
         ultima = em
         limiteAtual = limite
         mostrandoNumero = false
+        ultimaTexto = txt
+        ultimoTipo = "texto"
+        aoChegar?()
+    }
+
+    /// a caneta do Post-It tocou: bolinha amarela e a escrita passa a ser a última coisa que chegou
+    func postitToque() {
+        postitEm = Date()
+        postitAtivo = true
+        if ultimoTipo != "postit" { palavra = ""; mostrandoNumero = false }
+        ultimoTipo = "postit"
+        aoChegar?()
     }
 
     // ---- paint.land: a mesma cor pode chegar pelo app Paint e pelo direto; a repetida é ignorada ----
@@ -180,13 +207,17 @@ final class Conexao: ObservableObject {
         ultimaCorId = id; ultimaCorEm = agora; ultimaCorOrigem = origem
         if mostrandoNumero { palavra = ""; mostrandoNumero = false }   // 1ª cor: o número da página some
         paintVida = agora; paintVivo = true
+        paintEm = agora
         paintCor = id
         paintEvento += 1
+        aoChegar?()
     }
 
     func apagarPalavra() {
         palavra = ""
         mostrandoNumero = false
+        ultimaTexto = ""            // cor sem frase também é "a última que chegou" (sai a escrita do Post-It)
+        ultimoTipo = "texto"
     }
 
     /// o direto conectou (pontinho cinza) ou caiu
@@ -197,6 +228,7 @@ final class Conexao: ObservableObject {
 
     /// DETETIVE (teste): etapa / motivo do paint.land direto, embaixo do mostrador (some na 1ª cor)
     func diretoAviso(_ t: String, segundos: Double) {
+        ultimoTipo = "texto"
         palavra = t
         ultima = Date()
         limiteAtual = segundos
@@ -208,6 +240,7 @@ final class Conexao: ObservableObject {
         if mudou { paintCor = nil }
         paintVivo = true; paintVida = Date()
         guard mostrarNumero else { return }
+        ultimoTipo = "texto"
         palavra = p
         ultima = Date()
         limiteAtual = 10
@@ -287,6 +320,7 @@ final class Conexao: ObservableObject {
             if nome == "vida" { temVida = true }
         }
         if let txt = dentroDe(obj)?["txt"] as? String, !txt.isEmpty, idade < limite {
+            wikiEm = Date()
             mostrar(txt, em: Date().addingTimeInterval(-idade))
         }
     }
@@ -308,6 +342,10 @@ final class Conexao: ObservableObject {
             if !palavra.isEmpty && Date().timeIntervalSince(ultima) > limiteAtual {
                 palavra = ""
                 mostrandoNumero = false
+            }
+            // Post-It: passado o tempo do menu desde o último toque da caneta, a escrita se esconde e o amarelo apaga
+            if postitAtivo && Date().timeIntervalSince(postitEm) > limite {
+                postitAtivo = false
             }
         }
     }
@@ -431,9 +469,10 @@ final class Postura: ObservableObject {
     @Published var olhando: Bool = false
     var limiar: Double = 55                   // a partir deste ângulo conta como "posição de olhar"
     private let mm = CMMotionManager()
+    private var intervalo = 0.1
     func iniciar() {
         guard mm.isDeviceMotionAvailable, !mm.isDeviceMotionActive else { return }
-        mm.deviceMotionUpdateInterval = 0.1
+        mm.deviceMotionUpdateInterval = intervalo
         mm.startDeviceMotionUpdates(to: .main) { [weak self] m, _ in
             guard let self = self, let g = m?.gravity else { return }
             let t = acos(max(-1.0, min(1.0, -g.z))) * 180.0 / .pi
@@ -442,6 +481,15 @@ final class Postura: ObservableObject {
             if t >= self.limiar { self.olhando = true }
             else if t <= self.limiar - 12 { self.olhando = false }
         }
+    }
+    /// braço abaixado (tela apagada): lê a posição menos vezes para gastar menos bateria
+    func lento(_ sim: Bool) {
+        let novo = sim ? 0.5 : 0.1
+        guard novo != intervalo else { return }
+        intervalo = novo
+        guard mm.isDeviceMotionActive else { return }
+        mm.stopDeviceMotionUpdates()
+        iniciar()
     }
 }
 
@@ -471,6 +519,11 @@ struct ContentView: View {
     @StateObject private var con = Conexao()
     @StateObject private var postura = Postura()
     @StateObject private var aj = Ajustes()
+    @StateObject private var postit = PostIt()
+    @StateObject private var acordado = Acordado()
+    @GestureState private var segurando = false     // tocar e segurar: mostra a última coisa que chegou
+    @State private var menuAberto = false
+    @State private var menuVez = 0
     @Environment(\.isLuminanceReduced) private var esmaecido
     @Environment(\.scenePhase) private var fase
     @AppStorage("mostradorLocal") private var mostradorLocal = ""        // escolhido no relógio (deslizar)
@@ -478,6 +531,18 @@ struct ContentView: View {
 
     @State private var saiuEm: Date? = nil
     private var bicolor: Bool { (mostradorLocal.isEmpty ? aj.mostrador : mostradorLocal) == "bicolor" }
+    private var vendo: Bool { segurando && !menuAberto && !esmaecido }
+    /// a palavra embaixo: a de agora, ou (segurando o dedo) a última que chegou
+    private var palavraTela: String {
+        if vendo { return con.ultimoTipo == "texto" ? con.ultimaTexto : "" }
+        return con.ultimoTipo == "postit" ? "" : con.palavra
+    }
+    private var olharPalavra: Bool { !esmaecido && (postura.olhando || vendo) }
+    /// a escrita do Post-It ocupa a tela (pulso levantado, ou segurando o dedo)
+    private var telaPostit: Bool {
+        guard !esmaecido, !menuAberto, postit.temEscrita, con.ultimoTipo == "postit" else { return false }
+        return vendo || (postura.olhando && con.postitAtivo)
+    }
 
     var body: some View {
         GeometryReader { geo in
@@ -490,8 +555,8 @@ struct ContentView: View {
 
             Group {
                 if bicolor {
-                    MostradorBicolor(con: con, postura: postura, aj: aj, esmaecido: esmaecido,
-                                     corPonto: corPontoBicolor, w: w, h: h)
+                    MostradorBicolor(con: con, aj: aj, esmaecido: esmaecido,
+                                     corPonto: corPontoBicolor, palavra: olharPalavra ? palavraTela : "", w: w, h: h)
                 } else {
                 ZStack {
                     Color.black
@@ -530,7 +595,7 @@ struct ContentView: View {
                     }
 
                     // ponteiros
-                    TimelineView(.periodic(from: .now, by: 1.0 / 30.0)) { ctx in
+                    TimelineView(.periodic(from: .now, by: esmaecido ? 60 : 1.0 / 30.0)) { ctx in   // apagado: 1 vez por minuto
                         let (ha, ma, sa) = angulos(ctx.date)
                         ZStack {
                             if esmaecido {
@@ -548,8 +613,8 @@ struct ContentView: View {
                     }
 
                     // palavra (Wiki, Inject ou frase da cor): só ativo E na posição de olhar
-                    if !esmaecido && postura.olhando {
-                        Text(con.palavra.uppercased())
+                    if olharPalavra {
+                        Text(palavraTela.uppercased())
                             .font(.system(size: 47 * aj.palavraEscala, weight: .bold, design: .rounded))
                             .foregroundColor(Color(white: 0.66))
                             .minimumScaleFactor(0.12)
@@ -570,9 +635,31 @@ struct ContentView: View {
                 }
                 }
             }
+            .overlay {
+                // Post-It: o mostrador some e fica só a escrita (ao vivo, e 3 s depois a versão limpa)
+                if telaPostit {
+                    ZStack {
+                        Color.black
+                        TelaPostIt(tracos: postit.tracosNaTela, w: w, h: h)
+                        if let cor = bicolor ? corPontoBicolor : corPonto {
+                            Circle().fill(cor)
+                                .frame(width: bicolor ? 86 * w / 1800 : w * 0.043, height: bicolor ? 86 * w / 1800 : w * 0.043)
+                                .position(x: w / 2, y: bicolor ? 79 * h / 2200 : h * 0.040)
+                        }
+                    }
+                }
+            }
+            .overlay { if menuAberto { menu(w: w, h: h) } }
             .ignoresSafeArea()
             .contentShape(Rectangle())
-            .onTapGesture(count: 2) { con.direto.doisToques() }   // liga o paint.land direto / busca a página mais nova
+            .onTapGesture(count: 2) { abrirMenu() }   // dois toques: menu (modo show/econômico, conectar paint.land)
+            .simultaneousGesture(
+                LongPressGesture(minimumDuration: 0.4)
+                    .sequenced(before: DragGesture(minimumDistance: 0))
+                    .updating($segurando) { v, st, _ in
+                        if case .second(true, _) = v { st = true }
+                    }
+            )
             .simultaneousGesture(
                 DragGesture(minimumDistance: 20).onEnded { v in     // deslizar para o lado: troca o mostrador
                     let dx = v.translation.width, dy = v.translation.height
@@ -587,6 +674,11 @@ struct ContentView: View {
         ._statusBarHidden()
         .onAppear {
             aj.iniciar(); con.iniciar(); postura.iniciar()
+            postit.aoTocar = { [weak c = con] in c?.postitToque() }
+            postit.iniciar()
+            con.aoChegar = { [weak a = acordado] in a?.chegou() }
+            acordado.iniciar()
+            if fase == .active { acordado.olhou() }
             con.limite = aj.palavraTimeout; con.injectId = aj.injectId; con.injectApagar = aj.injectApagar
             con.direto.cfg = aj.direto
         }
@@ -598,10 +690,15 @@ struct ContentView: View {
         .onChange(of: fase) { _, f in
             // pulso abaixado por mais de 10 s: o relógio "dorme" e a conexão cai — ao levantar, reconecta na hora
             if f == .active {
+                acordado.olhou()                  // olhou: começa ou renova o tempo extra
                 if let t = saiuEm, Date().timeIntervalSince(t) > 10 { con.direto.acordou() }
                 saiuEm = nil
-            } else if saiuEm == nil { saiuEm = Date() }
+            } else {
+                acordado.saiu()
+                if saiuEm == nil { saiuEm = Date() }
+            }
         }
+        .onChange(of: esmaecido) { _, v in postura.lento(v) }
         .onChange(of: aj.palavraTimeout) { _, v in con.limite = v }
         .onChange(of: aj.injectId) { _, v in con.injectId = v }
         .onChange(of: aj.injectApagar) { _, v in con.injectApagar = v }
@@ -619,21 +716,98 @@ struct ContentView: View {
 
     /// no Bicolor: Wiki no laranja dos ponteiros e o vermelho do paint.land no vermelho da notificação do relógio
     private var corPontoBicolor: Color? {
-        if con.paintVivo {
+        switch quemPonto {
+        case "paint":
             if con.paintCor == "vermelho" { return Color(red: 233 / 255, green: 112 / 255, blue: 99 / 255) }   // #E97063
-            return corPonto
+            return corPaint
+        case "wiki": return BI_LARANJA
+        case "postit": return POSTIT_AMARELO
+        default: return nil
         }
-        if con.siteOuvido { return BI_LARANJA }
-        return nil
     }
 
     private var corPonto: Color? {
-        if con.paintVivo {
-            if let c = con.paintCor { return CORES_TINTA[c] ?? Color(white: 0.8) }
-            return Color(white: 0.8)
+        switch quemPonto {
+        case "paint": return corPaint
+        case "wiki": return .orange
+        case "postit": return POSTIT_AMARELO
+        default: return nil
         }
-        if con.siteOuvido { return .orange }
-        return nil
+    }
+
+    private var corPaint: Color {
+        if let c = con.paintCor { return CORES_TINTA[c] ?? Color(white: 0.8) }
+        return Color(white: 0.8)
+    }
+
+    /// a bolinha mostra quem chegou por último: Wiki (site aberto), paint.land (Paint conectado) ou Post-It (caneta)
+    private var quemPonto: String {
+        var op: [(Date, String)] = []
+        if con.paintVivo { op.append((con.paintEm, "paint")) }
+        if con.siteOuvido { op.append((con.wikiEm, "wiki")) }
+        if con.postitAtivo { op.append((con.postitEm, "postit")) }
+        return op.max(by: { $0.0 < $1.0 })?.1 ?? ""
+    }
+
+    // ---- menu dos dois toques ----
+    private func abrirMenu() {
+        WKInterfaceDevice.current().play(.click)
+        menuAberto = true
+        menuVez += 1
+        fecharDepois()
+    }
+    private func fecharDepois() {
+        let v = menuVez
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 8_000_000_000)
+            if menuVez == v { menuAberto = false }   // 8 s sem mexer: fecha sozinho
+        }
+    }
+
+    @ViewBuilder
+    func menu(w: CGFloat, h: CGFloat) -> some View {
+        ZStack {
+            Color.black.opacity(0.96)
+            VStack(spacing: 7) {
+                Text("Modo").font(.footnote).foregroundColor(.gray)
+                HStack(spacing: 6) {
+                    botaoModo("Show", "show")
+                    botaoModo("Econômico", "economico")
+                }
+                if aj.direto.on {
+                    Button {
+                        menuAberto = false
+                        con.direto.doisToques()
+                    } label: {
+                        Text("Conectar paint.land").font(.footnote).frame(maxWidth: .infinity)
+                    }
+                }
+                Button { menuAberto = false } label: {
+                    Text("Fechar").font(.footnote).foregroundColor(.gray).frame(maxWidth: .infinity)
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.top, h * 0.08)
+        }
+        .frame(width: w, height: h)
+    }
+
+    @ViewBuilder
+    func botaoModo(_ nome: String, _ id: String) -> some View {
+        let sel = acordado.modo == id
+        Button {
+            acordado.modo = id
+            WKInterfaceDevice.current().play(.click)
+            menuVez += 1
+            fecharDepois()
+        } label: {
+            Text(nome).font(.system(size: 13, weight: sel ? .bold : .regular))
+                .foregroundColor(sel ? .black : .white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 7)
+                .background(RoundedRectangle(cornerRadius: 9).fill(sel ? Color.white : Color(white: 0.2)))
+        }
+        .buttonStyle(.plain)
     }
 
     func angulos(_ date: Date) -> (Double, Double, Double) {

@@ -19,7 +19,7 @@ perfil_instalado(){
 
 for conf in apps/*/app.conf; do
   ID="$(basename "$(dirname "$conf")")"
-  NOME=""; BUNDLE=""; VERSAO="1.0"; ESCONDER_INDICADOR=0; MANTER_ACESA=0; SEGUNDO_PLANO=0; DEITAR=0; ADIAR_BAIXO=0; REDE_LOCAL=0; PERFIL=""; HOTSPOT=0; RELOGIO=0; RELOGIO_NOME="Relógio"
+  NOME=""; BUNDLE=""; VERSAO="1.0"; ESCONDER_INDICADOR=0; MANTER_ACESA=0; SEGUNDO_PLANO=0; DEITAR=0; ADIAR_BAIXO=0; REDE_LOCAL=0; PERFIL=""; HOTSPOT=0; RELOGIO=0; RELOGIO_NOME="Relógio"; RELOGIO_BLUETOOTH=0
   source "$conf"
   echo "::group::Montando $NOME ($BUNDLE)"
   T="$RAIZ/build/$ID"; rm -rf "$T"; mkdir -p "$T/App/Assets.xcassets/AppIcon.appiconset"
@@ -69,6 +69,10 @@ J
   if [ "$SEGUNDO_PLANO" = "1" ]; then FUNDO="        UIBackgroundModes: [audio, bluetooth-central]"; else FUNDO=""; fi
   # app de Apple Watch embutido: dependência no app de iPhone + alvo watchOS + entrada no ExportOptions
   DEP=""; WATCH=""; EXPORT_WATCH=""
+  # relógio com Bluetooth (Post-It) e "tempo extra" (sessão estendida tipo fisioterapia: roda com o braço abaixado)
+  if [ "$RELOGIO_BLUETOOTH" = "1" ]; then WEXTRA="
+        NSBluetoothAlwaysUsageDescription: \"Para receber a escrita do Post-It.\"
+        WKBackgroundModes: [physical-therapy]"; else WEXTRA=""; fi
   if [ "$RELOGIO" = "1" ]; then
     DEP="    dependencies:
       - target: Relogio
@@ -87,7 +91,7 @@ J
         WKApplication: true
         WKCompanionAppBundleIdentifier: \"$BUNDLE\"
         UILaunchScreen: {}
-        ITSAppUsesNonExemptEncryption: false
+        ITSAppUsesNonExemptEncryption: false$WEXTRA
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: \"$BUNDLE.watchkitapp\"

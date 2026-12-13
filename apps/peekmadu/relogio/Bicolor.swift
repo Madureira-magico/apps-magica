@@ -105,10 +105,10 @@ struct DataBicolor: View {
 
 struct MostradorBicolor: View {
     @ObservedObject var con: Conexao
-    @ObservedObject var postura: Postura
     @ObservedObject var aj: Ajustes
     let esmaecido: Bool
     let corPonto: Color?
+    let palavra: String          // vazia = não mostra (pulso abaixado, sem palavra ou Post-It na frente)
     let w: CGFloat
     let h: CGFloat
 
@@ -116,13 +116,13 @@ struct MostradorBicolor: View {
         let k = w / 1800                  // pontos por unidade do quadro
         let ky = h / 2200
         let cx = 900 * k, cy = 1100 * ky
-        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+        TimelineView(.periodic(from: .now, by: esmaecido ? 60 : 1)) { ctx in   // apagado: 1 vez por minuto
             let c = Calendar.current.dateComponents([.hour, .minute, .second, .day], from: ctx.date)
             let m = Double(c.minute ?? 0) + Double(c.second ?? 0) / 60
             let ma = m * 6
             let ha = (Double((c.hour ?? 0) % 12) + m / 60) * 30
             // com palavra para mostrar (pulso levantado): o 7, o 6 e o 5 somem e a palavra entra grande no lugar
-            let palavraGrande = !esmaecido && postura.olhando && !con.palavra.isEmpty
+            let palavraGrande = !esmaecido && !palavra.isEmpty
             ZStack {
                 // fundo
                 if esmaecido { Color.black } else {
@@ -157,7 +157,7 @@ struct MostradorBicolor: View {
 
                 // palavra (Wiki, Inject ou frase da cor): laranja e grande, no lugar do 7, 6 e 5
                 if palavraGrande {
-                    Text(con.palavra.uppercased())
+                    Text(palavra.uppercased())
                         .font(.system(size: 330 * k * aj.palavraEscalaBi, weight: .bold, design: .rounded))
                         .foregroundColor(BI_LARANJA)
                         .minimumScaleFactor(0.1)
