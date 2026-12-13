@@ -15,7 +15,7 @@ import WatchConnectivity
 
 // ====== Cores do paint.land (as mesmas do app Paint) ======
 let CORES_TINTA: [String: Color] = [
-    "vermelho": Color(red: 0.85, green: 0.0, blue: 0.0),
+    "vermelho": Color(red: 1.0, green: 26 / 255, blue: 26 / 255),   // vermelho vivo #FF1A1A (separa bem do laranja)
     "laranja":  Color(red: 0.98, green: 0.50, blue: 0.16),
     "verde":    Color(red: 0.16, green: 0.73, blue: 0.15),
     "azul":     Color(red: 0.12, green: 0.36, blue: 1.0),
@@ -726,7 +726,6 @@ struct ContentView: View {
     private var corPontoBicolor: Color? {
         switch quemPonto {
         case "paint":
-            if con.paintCor == "vermelho" { return Color(red: 233 / 255, green: 112 / 255, blue: 99 / 255) }   // #E97063
             return corPaint
         case "wiki": return BI_LARANJA
         case "postit": return POSTIT_AMARELO
