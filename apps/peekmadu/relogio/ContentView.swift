@@ -524,6 +524,11 @@ struct ContentView: View {
     @GestureState private var segurando = false     // tocar e segurar: mostra a última coisa que chegou
     @State private var menuAberto = false
     @State private var menuVez = 0
+    @State private var roleta: String? = nil          // "pausa" ou "grossura": a roleta aberta no menu
+    @State private var valorRoleta = 0
+    @AppStorage("pausaPostit") private var pausaPostit = 3       // segundos sem a caneta até a versão limpa
+    @AppStorage("grossuraPostit") private var grossura = 2       // 1 a 10 (escala da Iarvel)
+    @AppStorage("zoomPostit") private var zoomPostit = true      // desligado: o papel inteiro, sem limpar
     @Environment(\.isLuminanceReduced) private var esmaecido
     @Environment(\.scenePhase) private var fase
     @AppStorage("mostradorLocal") private var mostradorLocal = ""        // escolhido no relógio (deslizar)
@@ -640,7 +645,8 @@ struct ContentView: View {
                 if telaPostit {
                     ZStack {
                         Color.black
-                        TelaPostIt(tracos: postit.tracosNaTela, w: w, h: h)
+                        TelaPostIt(tracos: postit.tracosNaTela(zoom: zoomPostit), w: w, h: h,
+                                   grossura: grossura, papel: zoomPostit ? nil : postit.papelNaTela)
                         if let cor = bicolor ? corPontoBicolor : corPonto {
                             Circle().fill(cor)
                                 .frame(width: bicolor ? 86 * w / 1800 : w * 0.043, height: bicolor ? 86 * w / 1800 : w * 0.043)
@@ -675,6 +681,7 @@ struct ContentView: View {
         .onAppear {
             aj.iniciar(); con.iniciar(); postura.iniciar()
             postit.aoTocar = { [weak c = con] in c?.postitToque() }
+            postit.pausa = Double(pausaPostit)
             postit.iniciar()
             con.aoChegar = { [weak a = acordado] in a?.chegou() }
             acordado.iniciar()
@@ -699,6 +706,7 @@ struct ContentView: View {
             }
         }
         .onChange(of: esmaecido) { _, v in postura.lento(v) }
+        .onChange(of: pausaPostit) { _, v in postit.pausa = Double(v) }
         .onChange(of: aj.palavraTimeout) { _, v in con.limite = v }
         .onChange(of: aj.injectId) { _, v in con.injectId = v }
         .onChange(of: aj.injectApagar) { _, v in con.injectApagar = v }
@@ -751,7 +759,9 @@ struct ContentView: View {
 
     // ---- menu dos dois toques ----
     private func abrirMenu() {
+        guard !menuAberto else { return }      // dois toques dentro do menu não reabrem (nem fecham a roleta)
         WKInterfaceDevice.current().play(.click)
+        roleta = nil
         menuAberto = true
         menuVez += 1
         fecharDepois()
@@ -760,54 +770,109 @@ struct ContentView: View {
         let v = menuVez
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 8_000_000_000)
-            if menuVez == v { menuAberto = false }   // 8 s sem mexer: fecha sozinho
+            if menuVez == v && roleta == nil { menuAberto = false }   // 8 s sem mexer: fecha sozinho
         }
     }
 
     @ViewBuilder
     func menu(w: CGFloat, h: CGFloat) -> some View {
         ZStack {
-            Color.black.opacity(0.96)
-            VStack(spacing: 7) {
-                Text("Modo").font(.footnote).foregroundColor(.gray)
-                HStack(spacing: 6) {
-                    botaoModo("Show", "show")
-                    botaoModo("Econômico", "economico")
-                }
-                if aj.direto.on {
-                    Button {
-                        menuAberto = false
-                        con.direto.doisToques()
-                    } label: {
-                        Text("Conectar paint.land").font(.footnote).frame(maxWidth: .infinity)
+            Color.black
+            if let r = roleta {
+                roletaView(r, h: h)
+            } else {
+                ScrollView {
+                    VStack(spacing: 6) {
+                        itemMenu("Modo", valor: acordado.show ? "Show" : "Econômico") {
+                            acordado.modo = acordado.show ? "economico" : "show"
+                            WKInterfaceDevice.current().play(.click)
+                        }
+                        itemMenu("Pausa", valor: "\(pausaPostit) s") { abrirRoleta("pausa", pausaPostit) }
+                        itemMenu("Grossura", valor: "\(grossura)") { abrirRoleta("grossura", grossura) }
+                        itemMenu("Zoom", valor: zoomPostit ? "Ligado" : "Desligado") {
+                            zoomPostit.toggle()
+                            WKInterfaceDevice.current().play(.click)
+                        }
+                        if aj.direto.on {
+                            itemMenu("Conectar paint.land", valor: "") {
+                                menuAberto = false
+                                con.direto.doisToques()
+                            }
+                        }
+                        Button { menuAberto = false } label: {
+                            Text("Fechar").font(.system(size: 14)).foregroundColor(.gray)
+                                .frame(maxWidth: .infinity).padding(.vertical, 6)
+                        }
+                        .buttonStyle(.plain)
                     }
-                }
-                Button { menuAberto = false } label: {
-                    Text("Fechar").font(.footnote).foregroundColor(.gray).frame(maxWidth: .infinity)
+                    .padding(.horizontal, 6)
+                    .padding(.top, h * 0.09)
+                    .padding(.bottom, 10)
                 }
             }
-            .padding(.horizontal, 8)
-            .padding(.top, h * 0.08)
         }
         .frame(width: w, height: h)
     }
 
+    /// uma linha do menu, no jeito do app da Iarvel (cinza com contorno verde)
     @ViewBuilder
-    func botaoModo(_ nome: String, _ id: String) -> some View {
-        let sel = acordado.modo == id
+    func itemMenu(_ nome: String, valor: String, acao: @escaping () -> Void) -> some View {
         Button {
-            acordado.modo = id
-            WKInterfaceDevice.current().play(.click)
+            acao()
             menuVez += 1
             fecharDepois()
         } label: {
-            Text(nome).font(.system(size: 13, weight: sel ? .bold : .regular))
-                .foregroundColor(sel ? .black : .white)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 7)
-                .background(RoundedRectangle(cornerRadius: 9).fill(sel ? Color.white : Color(white: 0.2)))
+            HStack {
+                Text(nome).font(.system(size: 15)).foregroundColor(.white)
+                Spacer(minLength: 4)
+                Text(valor).font(.system(size: 15)).foregroundColor(Color(white: 0.85))
+            }
+            .padding(.horizontal, 10).padding(.vertical, 9)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Color(white: 0.2)))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(red: 0.25, green: 0.79, blue: 0.54), lineWidth: 1))
         }
         .buttonStyle(.plain)
+    }
+
+    private func abrirRoleta(_ qual: String, _ v: Int) {
+        valorRoleta = v
+        roleta = qual
+    }
+
+    /// roleta de números (gira com a coroa ou o dedo) + Cancelar / Confirmar
+    @ViewBuilder
+    func roletaView(_ qual: String, h: CGFloat) -> some View {
+        let faixa = qual == "pausa" ? Array(1...30) : Array(1...10)
+        let verde = Color(red: 0.25, green: 0.79, blue: 0.54)
+        VStack(spacing: 6) {
+            Picker(qual == "pausa" ? "Pausa (s)" : "Grossura", selection: $valorRoleta) {
+                ForEach(faixa, id: \.self) { n in Text("\(n)").font(.system(size: 26)).tag(n) }
+            }
+            .pickerStyle(.wheel)
+            .labelsHidden()
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(verde, lineWidth: 1))
+            HStack(spacing: 6) {
+                Button { roleta = nil; menuVez += 1; fecharDepois() } label: {
+                    Text("Cancelar").font(.system(size: 14)).foregroundColor(.white)
+                        .frame(maxWidth: .infinity).padding(.vertical, 8)
+                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(verde, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                Button {
+                    if qual == "pausa" { pausaPostit = valorRoleta } else { grossura = valorRoleta }
+                    WKInterfaceDevice.current().play(.click)
+                    roleta = nil; menuVez += 1; fecharDepois()
+                } label: {
+                    Text("Confirmar").font(.system(size: 14)).foregroundColor(.white)
+                        .frame(maxWidth: .infinity).padding(.vertical, 8)
+                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(verde, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 6)
+        .padding(.top, h * 0.09)
+        .padding(.bottom, 6)
     }
 
     func angulos(_ date: Date) -> (Double, Double, Double) {

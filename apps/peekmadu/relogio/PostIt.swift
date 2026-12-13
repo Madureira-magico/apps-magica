@@ -17,8 +17,11 @@ typealias TracoPI = [PontoPI]
 
 @MainActor
 final class PostIt: NSObject, ObservableObject {
-    @Published private(set) var tracos: [TracoPI] = []     // o que está na tela agora (ao vivo ou limpo)
+    @Published private(set) var tracos: [TracoPI] = []     // tudo o que foi escrito (ao vivo), como veio do Post-It
+    @Published private(set) var limpos: [TracoPI] = []     // depois da pausa: só a escrita (sem círculo e riscos)
     @Published private(set) var limpo = false               // true = já passou a pausa (versão limpa)
+    var pausa: Double = 3                                   // segundos sem a caneta até a versão limpa (menu)
+    private(set) var papel = CaixaPI(x0: 0, y0: 0, x1: 1, y1: 1)   // tamanho do papel (aprende com o que já foi escrito)
     @Published private(set) var ligado = false              // conectado ao Post-It
     @Published private(set) var toques = 0                  // aumenta a cada toque novo da caneta
     var aoTocar: (@MainActor () -> Void)? = nil                        // avisa a Conexão (bolinha amarela, última chegada)
@@ -33,20 +36,24 @@ final class PostIt: NSObject, ObservableObject {
     private var novo: TracoPI? = nil                        // escrita nova começando por cima da fixa
     private var ultimoPacote: [UInt8] = []
     private var procurando = false
-    private var pausa: Task<Void, Never>? = nil
+    private var espera: Task<Void, Never>? = nil
     private var busca: Task<Void, Never>? = nil
 
     private let SVC = CBUUID(string: "58570001-B5A3-F393-E0A9-E50E24DCCA9E")
     private let WR = CBUUID(string: "58570002-B5A3-F393-E0A9-E50E24DCCA9E")
     private let NT = CBUUID(string: "58570003-B5A3-F393-E0A9-E50E24DCCA9E")
     private let PROP = 1.7          // o Post-It mede a largura numa escala menor que a altura
-    let PAUSA = 3.0                 // segundos sem a caneta até a versão limpa
 
     var temEscrita: Bool { !tracos.isEmpty }
 
     func iniciar() {
         guard central == nil else { return }
         if let t = UserDefaults.standard.object(forKey: "postitTipo") as? Int { tipo = UInt8(t & 0xff) }
+        let d = UserDefaults.standard
+        if d.double(forKey: "papelX1") > 0 {
+            papel = CaixaPI(x0: d.double(forKey: "papelX0"), y0: d.double(forKey: "papelY0"),
+                            x1: d.double(forKey: "papelX1"), y1: d.double(forKey: "papelY1"))
+        } else { papel = CaixaPI(x0: .infinity, y0: .infinity, x1: -.infinity, y1: -.infinity) }
         central = CBCentralManager(delegate: self, queue: nil)
     }
 
@@ -162,7 +169,8 @@ final class PostIt: NSObject, ObservableObject {
                 novo = (novo ?? []) + [PontoPI(x: x, y: y)]
                 if let nv = novo, nv.count >= 4, let p0 = nv.first,
                    nv.contains(where: { hypot($0.x - p0.x, $0.y - p0.y) > 400 }) {
-                    brutos = []; atual = nv; novo = nil; limpo = false
+                    brutos = []; atual = nv; novo = nil; limpo = false; limpos = []
+                    nv.forEach { aprenderPapel($0.x, $0.y) }
                     ultimoPonto = agora; tocou = true
                 }
                 continue
@@ -170,6 +178,7 @@ final class PostIt: NSObject, ObservableObject {
             if down {
                 if atual == nil { atual = [] }
                 atual!.append(PontoPI(x: x, y: y))
+                aprenderPapel(x, y)
                 ultimoPonto = agora
                 tocou = true
             } else if atual != nil { fimTraco() }
@@ -187,22 +196,39 @@ final class PostIt: NSObject, ObservableObject {
         atual = nil
     }
 
-    /// 3 s sem a caneta: troca o ao vivo pela versão limpa
+    /// a área do papel vai crescendo com o que já foi escrito (para o zoom desligado mostrar o papel inteiro)
+    private func aprenderPapel(_ x: Double, _ y: Double) {
+        guard x < papel.x0 || x > papel.x1 || y < papel.y0 || y > papel.y1 else { return }
+        papel = CaixaPI(x0: min(papel.x0, x), y0: min(papel.y0, y), x1: max(papel.x1, x), y1: max(papel.y1, y))
+        let d = UserDefaults.standard
+        d.set(papel.x0, forKey: "papelX0"); d.set(papel.y0, forKey: "papelY0")
+        d.set(papel.x1, forKey: "papelX1"); d.set(papel.y1, forKey: "papelY1")
+    }
+
+    /// a pausa sem a caneta (menu): troca o ao vivo pela versão limpa
     private func esperarPausa() {
-        pausa?.cancel()
-        pausa = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: UInt64((self?.PAUSA ?? 3) * 1_000_000_000))
+        espera?.cancel()
+        let p = max(1, pausa)
+        espera = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(p * 1_000_000_000))
             guard let self = self, !Task.isCancelled else { return }
-            if Date().timeIntervalSince(self.ultimoPonto) < self.PAUSA - 0.05 { self.esperarPausa(); return }
+            if Date().timeIntervalSince(self.ultimoPonto) < max(1, self.pausa) - 0.05 { self.esperarPausa(); return }
             self.fimTraco()
-            self.tracos = escritaLimpa(self.brutos, prop: self.PROP)
+            self.limpos = escritaLimpa(self.brutos, prop: self.PROP)
+            self.tracos = self.brutos
             self.limpo = true
         }
     }
 
-    /// traços na proporção do papel (o ao vivo também)
-    var tracosNaTela: [TracoPI] {
-        limpo ? tracos : tracos.map { $0.map { PontoPI(x: $0.x * PROP, y: $0.y) } }
+    /// o que vai para a tela: com zoom, a versão limpa (depois da pausa) ou o ao vivo; sem zoom, sempre tudo como veio
+    func tracosNaTela(zoom: Bool) -> [TracoPI] {
+        if zoom && limpo { return limpos }
+        return tracos.map { $0.map { PontoPI(x: $0.x * PROP, y: $0.y) } }
+    }
+    /// o papel inteiro, na mesma proporção (zoom desligado)
+    var papelNaTela: CaixaPI? {
+        guard papel.x1 > papel.x0, papel.y1 > papel.y0 else { return nil }
+        return CaixaPI(x0: papel.x0 * PROP, y0: papel.y0, x1: papel.x1 * PROP, y1: papel.y1)
     }
 }
 
@@ -305,6 +331,52 @@ private func giroPI(_ t: TracoPI, _ d: Double) -> Double {
 func escritaLimpa(_ lista: [TracoPI], prop: Double) -> [TracoPI] {
     var tr = lista.filter { !$0.isEmpty }.map { $0.map { PontoPI(x: $0.x * prop, y: $0.y) } }
     if tr.isEmpty { return [] }
+    // 0) círculo em volta da escrita: tira ANTES de medir as letras (senão, com a palavra emendada
+    //    de 1 ou 2 riscos, o próprio círculo vira o "tamanho da letra" e não some)
+    let cercos = acharCercos(tr)
+    if !cercos.isEmpty {
+        let resto = tr.enumerated().filter { !cercos.contains($0.offset) }.map { $0.element }
+        if resto.isEmpty { return tr }                    // só o círculo: mostra o círculo (a checagem)
+        let anelCaixas = cercos.map { caixaPI(tr[$0]) }
+        tr = resto
+        return limpar(tr, aneisExtra: anelCaixas)
+    }
+    return limpar(tr, aneisExtra: [])
+}
+
+/// risco que dá a volta em torno dos outros: pontos em anel, cobrindo quase todos os ângulos, com a escrita dentro
+private func acharCercos(_ tr: [TracoPI]) -> Set<Int> {
+    var fora = Set<Int>()
+    guard tr.count >= 2 else { return fora }
+    let bx = tr.map(caixaPI)
+    for (i, t) in tr.enumerated() where t.count >= 12 {
+        let b = bx[i], tam = max(b.w, b.h)
+        guard b.w > 0, b.h > 0, comprPI(t) >= 2.0 * tam else { continue }
+        let rx = b.w / 2, ry = b.h / 2
+        let r: (PontoPI) -> Double = { hypot(($0.x - b.cx) / rx, ($0.y - b.cy) / ry) }
+        let anel = Double(t.filter { let v = r($0); return v >= 0.55 && v <= 1.2 }.count) / Double(t.count)
+        var setores = Set<Int>()
+        for p in t {
+            let a = atan2((p.y - b.cy) / ry, (p.x - b.cx) / rx)
+            setores.insert(Int((a + .pi) / (2 * .pi) * 24) % 24)
+        }
+        guard anel >= 0.85, setores.count >= 20 else { continue }
+        let outros = tr.indices.filter { $0 != i && !fora.contains($0) }
+        let dentro = outros.filter { j in
+            bx[j].cx > b.x0 && bx[j].cx < b.x1 && bx[j].cy > b.y0 && bx[j].cy < b.y1 &&
+            Double(tr[j].filter { r($0) < 0.95 }.count) >= 0.8 * Double(tr[j].count)
+        }
+        guard !dentro.isEmpty, Double(dentro.count) >= 0.6 * Double(outros.count) else { continue }
+        // a escrita de dentro tem tamanho de escrita (não é um pontinho dentro de uma letra O)
+        let u = caixaPI(dentro.flatMap { tr[$0] })
+        guard u.w >= b.w * 0.25 || u.h >= b.h * 0.25, u.w < b.w * 0.95, u.h < b.h * 0.95 else { continue }
+        fora.insert(i)
+    }
+    return fora
+}
+
+private func limpar(_ entrada: [TracoPI], aneisExtra: [CaixaPI]) -> [TracoPI] {
+    var tr = entrada
     // 1) letras grudadas: a caneta "pulou" para longe sem avisar que levantou → corta o traço ali
     var passos: [Double] = []
     for t in tr where t.count > 1 { for i in 1..<t.count { let d = hypot(t[i].x - t[i - 1].x, t[i].y - t[i - 1].y); if d > 0 { passos.append(d) } } }
@@ -350,7 +422,7 @@ func escritaLimpa(_ lista: [TracoPI], prop: Double) -> [TracoPI] {
         }
     }
     // pedaços que sobraram do círculo: riscos em cima da borda de um círculo descartado
-    let aneis = deco.map { bx[$0] }.filter { $0.w > ref * 2 && $0.h > ref * 1.5 }
+    let aneis = deco.map { bx[$0] }.filter { $0.w > ref * 2 && $0.h > ref * 1.5 } + aneisExtra
     if !aneis.isEmpty {
         let A = CaixaPI(x0: aneis.map { $0.x0 }.min()!, y0: aneis.map { $0.y0 }.min()!, x1: aneis.map { $0.x1 }.max()!, y1: aneis.map { $0.y1 }.max()!)
         let rx = max(1, A.w / 2), ry = max(1, A.h / 2)
@@ -370,18 +442,18 @@ func escritaLimpa(_ lista: [TracoPI], prop: Double) -> [TracoPI] {
 struct TelaPostIt: View {
     let tracos: [TracoPI]
     let w: CGFloat, h: CGFloat
+    var grossura: Int = 2              // 1 a 10, na escala da Iarvel (cada número ≈ 1,1 ponto)
+    var papel: CaixaPI? = nil          // zoom desligado: o papel inteiro cabe na tela
     var body: some View {
         Canvas { g, _ in
             let pts = tracos.flatMap { $0 }
             guard !pts.isEmpty else { return }
-            let b = caixaPI(pts)
+            let b = papel ?? caixaPI(pts)
             let mx = w * 0.07, topo = h * 0.11, baixo = h * 0.05
             let aw = w - 2 * mx, ah = h - topo - baixo
             let k = min(aw / CGFloat(max(b.w, 1)), ah / CGFloat(max(b.h, 1)))
             let ox = mx + (aw - CGFloat(b.w) * k) / 2, oy = topo + (ah - CGFloat(b.h) * k) / 2
-            let alts = tracos.map { caixaPI($0).h }.filter { $0 > 0 }.sorted()
-            let ref = CGFloat(alts.isEmpty ? b.h : alts[alts.count / 2]) * k
-            let lw = max(2.5, min(ref / 9, 9))
+            let lw = CGFloat(max(1, min(10, grossura))) * 1.1
             let P: (PontoPI) -> CGPoint = { CGPoint(x: ox + CGFloat($0.x - b.x0) * k, y: oy + CGFloat($0.y - b.y0) * k) }
             for t in tracos {
                 if t.count == 1 {
