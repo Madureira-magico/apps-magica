@@ -1,6 +1,6 @@
 // ===== Lousa v1.1 (app nativo) — telas e envio =====
 (function () {
-  const VER = '1.6';
+  const VER = '1.7';
   const NATIVO = !!window.__NATIVE_APP__;
   const nat = (name, v) => { try { window.webkit.messageHandlers[name].postMessage(v); } catch (e) {} };
   const $ = (s) => document.querySelector(s);

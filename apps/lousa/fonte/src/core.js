@@ -490,7 +490,7 @@
       const numW = cw * sc;
       let a = handLine(two[0], r), ba = sbox(a), aw = ba.x1 - ba.x0, ah = ba.y1 - ba.y0;
       // nome: mais ou menos da largura do número; nome curto não passa da altura máxima, comprido não passa da lousa
-      let sa = Math.min(Math.max(numW * 0.95 / aw, 0.21 * H / ah), 0.36 * H / ah, maxW / aw);   // nome comprido pode passar da largura do número
+      let sa = Math.min(Math.max(numW * 1.2 / aw, 0.21 * H / ah), 0.36 * H / ah, maxW / aw);   // nome comprido pode passar da largura do número
       if (ah * sa < 0.17 * H && /\s/.test(two[0])) {        // nome comprido demais: quebra em 2 linhas
         const bl = handBlock(two[0], r); a = bl.st; ba = sbox(a); aw = ba.x1 - ba.x0; ah = ba.y1 - ba.y0;
         sa = Math.min(0.44 * H / ah, maxW / aw);
