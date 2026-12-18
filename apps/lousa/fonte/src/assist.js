@@ -23,7 +23,8 @@
     if (chErr) return ['bad', chErr];
     if (!main || Date.now() - (main.seen || 0) > 45000) return ['bad', 'Lousa desconectada'];
     if (main.b === 'send' || sending) return ['busy', 'Enviando para a lousa…'];
-    if (main.b === 'ok') return ['ok', 'Lousa conectada'];
+    if (main.b === 'wait') return ['busy', 'Aguarde a lousa…'];
+    if (main.b === 'ok') return ['ok', 'Lousa pronta'];
     return ['bad', 'Lousa desconectada'];
   }
   function drawState() {

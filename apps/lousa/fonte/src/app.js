@@ -1,6 +1,6 @@
 // ===== Lousa v1.1 (app nativo) — telas e envio =====
 (function () {
-  const VER = '1.1.4';
+  const VER = '1.2';
   const NATIVO = !!window.__NATIVE_APP__;
   const nat = (name, v) => { try { window.webkit.messageHandlers[name].postMessage(v); } catch (e) {} };
   const $ = (s) => document.querySelector(s);
@@ -85,12 +85,17 @@
   if (NATIVO) board.dataMode = 'fast';   // no app, o próprio iPhone controla o ritmo (sem perder dados)
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   let stKind = '', lastOkAt = 0;
+  let stText = '';
+  // depois de cada imagem a lousa se desconecta e volta em ~15 s: só fica "pronta" quando voltar
+  let afterSend = false, afterSendAt = 0, sawDisc = false;
   function setStatus(kind, text) {
-    stKind = kind; if (kind === 'ok') lastOkAt = Date.now();
+    stKind = kind; stText = text; if (kind === 'ok') lastOkAt = Date.now();
+    if (kind !== 'ok') sawDisc = true;
+    else if (afterSend && sawDisc) { afterSend = false; }
     setTimeout(() => { presence(); updateCam(); }, 0);
     $('#chipBoard').className = 'chip' + (kind ? ' ' + kind : '');
     const d = $('#dotBoard'); d.className = 'dot' + (kind ? ' ' + kind : '');
-    $('#txtBoard').textContent = text;
+    drawBoardTxt();
     $('#optState').textContent = text;
     $('#btnConn').textContent = board.connected() ? 'Desconectar' : 'Conectar';
     if (board.device) $('#optName').textContent = board.device.name || 'Lousa';
@@ -108,7 +113,7 @@
   }
   function afterConnect(first) {
     setStatus('ok', 'Lousa conectada');
-    if (first && !connectedThisLaunch && opt.onConnect === 'clear') { log('Primeira conexão desde que o app abriu: limpando a lousa'); clearBoard(); }
+    if (first && !connectedThisLaunch && opt.onConnect === 'clear') { log('Primeira conexão desde que o app abriu: limpando a lousa'); clearBoard(null, true); }
     connectedThisLaunch = true;
     markUse();
   }
@@ -241,7 +246,8 @@
   }))).then(list => { const o = {}; list.forEach(x => { if (x) o[x[0]] = x[1]; }); if (Object.keys(o).length === 4) Lousa.setSuits(o); else log('Naipes desenhados não carregaram — usando os padrão'); });
   const _wf = waitFonts; waitFonts = () => Promise.all([_wf(), suitsReady]);
   let pending = null, running = false, underPx = null;
-  function clearBoard(cb) { send('clear', {}, 'lousa limpa', null, cb, ''); }
+  // auto = limpeza sozinha ao abrir o app (não acende o laranja nem mexe no disfarce)
+  function clearBoard(cb, auto) { send('clear', {}, 'lousa limpa', null, cb, auto ? '#auto' : ''); }
   // cb(estado, p): 'start' | 'prog' (0..1) | 'ok' | 'bad' | 'skip'
   async function send(kind, data, label, extra, cb, short) {
     await waitFonts();
@@ -289,10 +295,11 @@
       }
       if (okSent) {
         bar(1, 'ok', 'Enviado ✓');
-        $('#lastTxt').textContent = 'Última enviada: ' + job.label;
+        lastLabel = job.label; drawLast();
         log('Enviado em ' + ((performance.now() - t0) / 1000).toFixed(1) + ' s');
         markUse();
-        cb('ok'); arrived(job.short);
+        afterSend = true; afterSendAt = Date.now(); sawDisc = false;
+        cb('ok'); if (job.short !== '#auto') arrived(job.short);
       } else if (lastErr && !pending) {
         bar(1, 'bad', 'Não enviou');
         toast('Não enviou "' + job.label + '": ' + LousaBLE.errStr(lastErr), true);
@@ -847,8 +854,14 @@
     $('#rxState').textContent = text;
   }
   function boardReady() { return board.connected() || running || stKind === 'ok' || (stKind === 'busy' && Date.now() - lastOkAt < 90000); }
+  // pronta para receber de novo: conectada e (se acabou de receber) já voltou depois do envio
+  function boardFresh() {
+    if (afterSend && !sawDisc && board.connected() && Date.now() - afterSendAt > 6000) afterSend = false;   // não caiu: já está pronta
+    return !running && board.connected() && !afterSend;
+  }
   function info() {
-    return { b: running ? 'send' : (boardReady() ? 'ok' : 'off'), t: Date.now(), v: VER,
+    const b = running ? 'send' : boardFresh() ? 'ok' : (boardReady() ? 'wait' : 'off');
+    return { b, t: Date.now(), v: VER,
       sz: { card: opt.cardSize, clock: opt.clockSize, date: opt.dateSize, word: opt.wordSize, sq: opt.sqSize, sqLine: opt.sqLine },
       dust: !!opt.dust, num: !!opt.numerals, full: !!opt.full };
   }
@@ -946,20 +959,16 @@
     if (fakeItem) { const sp = document.createElement('span'); sp.className = 'it'; sp.textContent = ' · ' + fakeItem; fd.appendChild(sp); }
     $('#fClk').textContent = two(d.getHours()) + ':' + two(d.getMinutes());
   }
-  function showFake() { fakeItem = ''; tickFake(); clearInterval(fakeT); fakeT = setInterval(tickFake, 1000); $('#fake').classList.add('show'); updateCam(); }
+  function showFake() { tickFake(); clearInterval(fakeT); fakeT = setInterval(tickFake, 1000); $('#fake').classList.add('show'); updateCam(); }
   function hideFake() { $('#fake').classList.remove('show'); clearInterval(fakeT); }
-  // chegou na lousa: mostra ao lado da data e a câmera fica laranja (some depois do tempo escolhido)
-  // chegou no iPhone (assistente, Post-It ou daqui): já aparece ao lado da data
+  // chegou no iPhone (assistente, Post-It ou daqui): já aparece ao lado da data e fica até chegar o próximo
   function incoming(short) {
-    clearTimeout(itemT);
-    if (short) { fakeItem = short; tickFake(); }
+    if (short && short !== '#auto') { fakeItem = short; tickFake(); }
   }
-  // a lousa recebeu: câmera laranja; os dois somem juntos depois do tempo escolhido
+  // a lousa recebeu: câmera laranja até passar o tempo escolhido E a lousa estar pronta de novo
   function arrived(short) {
-    if (short) fakeItem = short;
-    tickFake(); clearTimeout(itemT);
+    if (short) { fakeItem = short; tickFake(); }
     camFlash('got');
-    if (opt.gotSecs) itemT = setTimeout(() => { fakeItem = ''; tickFake(); }, opt.gotSecs * 1000);
   }
   function paintCam(color, op) {
     const el = $('#camBtn');
@@ -967,8 +976,10 @@
     else { el.style.background = '#fff'; el.style.color = color; }
     el.style.opacity = op;
   }
+  let gotDone = false;
   function updateCam() {
     clearInterval(camBlink);
+    if (camTemp === 'got' && gotDone && boardFresh()) camTemp = null;   // voltou a ficar pronta: verde
     const ready = boardReady() && (!opt.padOn || postit.connected());
     if (camTemp === 'fail') { let v = 1; paintCam('#E24B4A', 1); camBlink = setInterval(() => { v = v === 1 ? 0.3 : 1; paintCam('#E24B4A', v); }, 350); }
     else if (!ready) paintCam('#E24B4A', 1);
@@ -976,11 +987,11 @@
     else paintCam('#1D9E75', 1);
   }
   function camFlash(kind) {
-    camTemp = kind; clearTimeout(camT); updateCam();
+    camTemp = kind; clearTimeout(camT); gotDone = false; updateCam();
     if (kind === 'fail') camT = setTimeout(() => { camTemp = null; updateCam(); }, 3000);
-    else if (opt.gotSecs) camT = setTimeout(() => { if (camTemp === 'got') { camTemp = null; updateCam(); } }, opt.gotSecs * 1000);
+    else if (opt.gotSecs) camT = setTimeout(() => { gotDone = true; updateCam(); }, opt.gotSecs * 1000);
   }
-  setInterval(updateCam, 5000);
+  setInterval(updateCam, 1000);
   bindSw('#optDz', 'dz');
   const drawDz = () => $('#lockBtn').classList.toggle('hide', !opt.dz);
   $('#optDz').addEventListener('change', drawDz);
@@ -1013,7 +1024,42 @@
     im.src = u;
   });
 
+  // ---------- bateria da lousa ----------
+  // a lousa anuncia sozinha (sem conectar): dados do fabricante 50 53 | 88 (tipo) | volts×10 | …
+  // mesma conta do app original: 2,4 V = 0 %, 3,4 V = 100 %
+  let batt = null; try { batt = JSON.parse(localStorage.getItem('lousa.batt') || 'null'); } catch (e) {}
+  const battFresh = () => batt && Date.now() - batt.t < 12 * 3600 * 1000;
+  function battColor(p) { return p > 50 ? '#5DCB78' : p >= 25 ? '#E8B84A' : '#F06363'; }
+  function drawBoardTxt() {
+    const el = $('#txtBoard'); el.textContent = stText;
+    if (stKind === 'ok' && battFresh()) {
+      el.appendChild(document.createTextNode(' · '));
+      const b = document.createElement('b'); b.textContent = batt.p + '%'; b.style.color = battColor(batt.p); el.appendChild(b);
+    }
+    $('#optState').textContent = stText + (battFresh() ? ' · bateria ' + batt.p + '% (' + (batt.v / 10).toFixed(1).replace('.', ',') + ' V)' : '');
+  }
+  let lastLabel = '';
+  function drawLast() {
+    const el = $('#lastTxt');
+    if (battFresh() && batt.p < 25) { el.textContent = '🔋 Carregue a lousa (' + batt.p + '%)'; el.style.color = '#F06363'; el.style.fontWeight = '700'; }
+    else { el.textContent = 'Última enviada: ' + (lastLabel || '—'); el.style.color = ''; el.style.fontWeight = ''; }
+  }
+  window.addEventListener('ble-anuncio', (e) => {
+    const d = e.detail || {}, a = d.data || [];
+    const isBoard = (board.device && d.id === board.device.id) || /NEMR|PICK/i.test(d.name || '');
+    if (!isBoard || a.length < 4) return;
+    let i = 0; if (a[0] === 0x53 && a[1] === 0x50) i = 2;          // tira o código do fabricante (0x5053)
+    const v = a[i + 1]; if (!(v > 0 && v < 60)) return;
+    const p = Math.round(Math.max(0, Math.min(100, (v / 10 - 2.4) * 100)));
+    if (!batt || batt.v !== v) log('Bateria da lousa: ' + (v / 10).toFixed(1).replace('.', ',') + ' V (' + p + '%)');
+    batt = { v, p, t: Date.now() };
+    try { localStorage.setItem('lousa.batt', JSON.stringify(batt)); } catch (err) {}
+    drawBoardTxt(); drawLast();
+  });
+
   function startExtras() {
+    drawLast();
+    try { if (navigator.bluetooth && navigator.bluetooth.__anuncios) navigator.bluetooth.__anuncios(true, ['fef0']).catch(() => {}); } catch (e) {}
     drawDz(); applyFoto();
     bgAplicar();
     postit.setMode(opt.padMode);

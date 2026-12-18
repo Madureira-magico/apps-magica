@@ -24,6 +24,11 @@ final class PonteBluetooth: NSObject, CBCentralManagerDelegate, CBPeripheralDele
 
     private let chaveConhecidos = "ponte_ble_conhecidos"
 
+    // escutar o que os aparelhos anunciam (ex.: a bateria da lousa), sem conectar
+    private var escuta: [CBUUID]? = nil
+    private var ultimoAnuncio: [UUID: Date] = [:]
+    private var relogioEscuta: Timer?
+
     // MARK: recados da página
     func receber(_ corpo: Any) {
         guard let m = corpo as? [String: Any], let cmd = m["cmd"] as? String else { return }
@@ -91,6 +96,26 @@ final class PonteBluetooth: NSObject, CBCentralManagerDelegate, CBPeripheralDele
                 p.writeValue(dados, for: ch, type: .withResponse)
                 responder(req, valor: true)
             }
+        case "anuncios":
+            if (m["on"] as? Bool) ?? false {
+                let lista = (m["services"] as? [String] ?? []).compactMap { u -> CBUUID? in
+                    let t = u.lowercased()
+                    if t.hasPrefix("0000") && t.hasSuffix("-0000-1000-8000-00805f9b34fb") && t.count == 36 {
+                        let curto = String(t.dropFirst(4).prefix(4)); return CBUUID(string: curto)
+                    }
+                    return UUID(uuidString: t) != nil ? CBUUID(string: t) : nil
+                }
+                escuta = lista
+                ultimoAnuncio = [:]
+                ligarEscuta()
+                relogioEscuta?.invalidate()
+                relogioEscuta = Timer.scheduledTimer(withTimeInterval: 45, repeats: true) { [weak self] _ in self?.ligarEscuta() }
+            } else {
+                escuta = nil
+                relogioEscuta?.invalidate(); relogioEscuta = nil
+                if procura == nil { central?.stopScan() }
+            }
+            responder(req, valor: true)
         case "notify":
             guard let id = id, let p = aparelhos[id], let ch = caracteristica(m) else { return responder(req, erro: "não conectado") }
             let ligar = (m["on"] as? Bool) ?? true
@@ -100,6 +125,13 @@ final class PonteBluetooth: NSObject, CBCentralManagerDelegate, CBPeripheralDele
         default:
             responder(req, erro: "comando desconhecido")
         }
+    }
+
+    // MARK: escutar anúncios (recomeça de tempos em tempos para pegar o valor novo)
+    private func ligarEscuta() {
+        guard let e = escuta, procura == nil, let c = central, c.state == .poweredOn else { return }
+        c.stopScan()
+        c.scanForPeripherals(withServices: e.isEmpty ? nil : e, options: [CBCentralManagerScanOptionAllowDuplicatesKey: true])
     }
 
     // MARK: escolher aparelho
@@ -127,6 +159,7 @@ final class PonteBluetooth: NSObject, CBCentralManagerDelegate, CBPeripheralDele
     private func mostrarLista(_ req: Int) {
         guard let p = procura, p.req == req else { return }
         central?.stopScan()
+        defer { if procura == nil { ligarEscuta() } }
         let lista = achados
         if lista.isEmpty { procura = nil; return responder(req, erro: "Nenhum aparelho encontrado") }
         let alerta = UIAlertController(title: "Escolha o aparelho", message: nil, preferredStyle: .actionSheet)
@@ -137,11 +170,13 @@ final class PonteBluetooth: NSObject, CBCentralManagerDelegate, CBPeripheralDele
                 self.aparelhos[a.p.identifier] = a.p
                 self.lembrar(a.p.identifier, a.nome)
                 self.responder(req, valor: ["id": a.p.identifier.uuidString, "name": a.nome])
+                self.ligarEscuta()
             })
         }
         alerta.addAction(UIAlertAction(title: "Cancelar", style: .cancel) { [weak self] _ in
             self?.procura = nil
             self?.responder(req, erro: "cancelado")
+            self?.ligarEscuta()
         })
         if let pop = alerta.popoverPresentationController, let v = tela?.view {
             pop.sourceView = v; pop.sourceRect = CGRect(x: v.bounds.midX, y: v.bounds.maxY - 40, width: 1, height: 1)
@@ -176,6 +211,7 @@ final class PonteBluetooth: NSObject, CBCentralManagerDelegate, CBPeripheralDele
 
     func centralManager(_ c: CBCentralManager, didDiscover p: CBPeripheral,
                         advertisementData ad: [String: Any], rssi: NSNumber) {
+        avisarAnuncio(p, ad)
         guard procura != nil else { return }
         let nome = (ad[CBAdvertisementDataLocalNameKey] as? String) ?? p.name ?? ""
         let servicos = ((ad[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID]) ?? []).map(uuidTexto)
@@ -246,6 +282,19 @@ final class PonteBluetooth: NSObject, CBCentralManagerDelegate, CBPeripheralDele
     func peripheral(_ p: CBPeripheral, didUpdateValueFor ch: CBCharacteristic, error: Error?) {
         guard error == nil, let v = ch.value else { return }
         rodar("window.__ble&&__ble.valor(\(js(p.identifier.uuidString)),\(js(uuidTexto(ch.uuid))),\(js(v.base64EncodedString())))")
+    }
+
+    private func avisarAnuncio(_ p: CBPeripheral, _ ad: [String: Any]) {
+        guard let e = escuta, let dados = ad[CBAdvertisementDataManufacturerDataKey] as? Data else { return }
+        if !e.isEmpty {
+            let servicos = (ad[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID]) ?? []
+            if !servicos.contains(where: { e.contains($0) }) { return }
+        }
+        let agora = Date()
+        if let u = ultimoAnuncio[p.identifier], agora.timeIntervalSince(u) < 20 { return }   // no máximo 1 aviso a cada 20 s
+        ultimoAnuncio[p.identifier] = agora
+        let nome = (ad[CBAdvertisementDataLocalNameKey] as? String) ?? p.name ?? ""
+        rodar("window.__ble&&__ble.anuncio&&__ble.anuncio(\(js(p.identifier.uuidString)),\(js(nome)),\(js(dados.base64EncodedString())))")
     }
 
     // MARK: ajudantes

@@ -58,6 +58,8 @@
       return call('request', { filters: f, all: !!opt.acceptAllDevices }).then(dev);
     },
     getDevices: function () { return call('known', {}).then(function (l) { return (l || []).map(dev); }); },
+    /* extra (só no app): escutar o que os aparelhos anunciam, sem conectar (ex.: bateria da lousa) */
+    __anuncios: function (on, services) { return call('anuncios', { on: !!on, services: (services || []).map(low) }); },
     setScreenDimEnabled: function () {}
   };
   try { Object.defineProperty(navigator, 'bluetooth', { value: bt, configurable: true }); } catch (e) { navigator.bluetooth = bt; }
@@ -66,6 +68,7 @@
   window.__ble = {
     r: function (id, err, res) { var p = pend[id]; if (!p) return; delete pend[id]; if (err) p.fail(new Error(err)); else p.ok(res); },
     desconectou: function (id) { var d = devs[id]; if (!d) return; d.gatt.connected = false; d._fire('gattserverdisconnected'); },
+    anuncio: function (id, name, b64) { try { window.dispatchEvent(new CustomEvent('ble-anuncio', { detail: { id: id, name: name || '', data: new Uint8Array(b64ToView(b64).buffer) } })); } catch (e) {} },
     valor: function (id, chr, b64) { var c = chars[id + '|' + chr]; if (!c) return; c.value = b64ToView(b64); c._fire('characteristicvaluechanged'); }
   };
 })();
