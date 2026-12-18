@@ -686,6 +686,24 @@ body.soicones #s-inicio .grid2 .tile.wide .ico{transform:scale(1.5)}
   }
   const handLW = (s) => Math.max(9, Math.min(17, s * 0.058));
   function drawHandText(ctx, text, r, size) {
+    const two = text.indexOf('\n') >= 0 ? text.split('\n').map(t => t.trim()).filter(Boolean) : [];
+    if (two.length >= 2) {                            // nome em cima (ajustado) + número grande embaixo
+      const k = 1, c = handLine(two[1], r), bc = sbox(c), maxW = 0.9 * W;
+      let a = handLine(two[0], r), ba = sbox(a), aw = ba.x1 - ba.x0, ah = ba.y1 - ba.y0;
+      let sa = Math.min(0.29 * H / ah, maxW / aw);
+      if (ah * sa < 0.17 * H && /\s/.test(two[0])) {        // nome comprido demais: quebra em 2 linhas
+        const bl = handBlock(two[0], r); a = bl.st; ba = sbox(a); aw = ba.x1 - ba.x0; ah = ba.y1 - ba.y0;
+        sa = Math.min(0.44 * H / ah, maxW / aw);
+      }
+      const cw = bc.x1 - bc.x0, ch = bc.y1 - bc.y0;
+      const top = 0.07 * H, bot = 0.07 * H, gap = 0.06 * H;
+      const hA = ah * sa, rest = H - top - bot - gap - hA;
+      let sc = Math.min(rest / ch, 0.32 * H / ch, 0.72 * W / cw);
+      const hC = ch * sc, used = hA + gap + hC, y0 = (H - used) / 2;
+      strokeHand(ctx, a, sa, W / 2 - (ba.x0 + aw / 2) * sa, y0 - ba.y0 * sa, handLW(sa));
+      strokeHand(ctx, c, sc, W / 2 - (bc.x0 + cw / 2) * sc, y0 + hA + gap - bc.y0 * sc, handLW(sc));
+      return { x: W / 2, y: H / 2, rad: Math.max(W, H) / 2 };
+    }
     const k = size || 1, blk = handBlock(text, r), b = sbox(blk.st), bw = b.x1 - b.x0, bh = b.y1 - b.y0;
     let s = (blk.lines === 2 ? 0.8 : 0.52) * H / bh; if (bw * s > 0.88 * W) s = 0.88 * W / bw; s *= k;
     const ox = W / 2 - (b.x0 + bw / 2) * s, oy = H / 2 - (b.y0 + bh / 2) * s;

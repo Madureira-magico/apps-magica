@@ -1,6 +1,6 @@
 // ===== Lousa v1.1 (app nativo) — telas e envio =====
 (function () {
-  const VER = '1.3';
+  const VER = '1.4';
   const NATIVO = !!window.__NATIVE_APP__;
   const nat = (name, v) => { try { window.webkit.messageHandlers[name].postMessage(v); } catch (e) {} };
   const $ = (s) => document.querySelector(s);
@@ -1197,12 +1197,11 @@
 
   // ----- vale só o primeiro nome e a primeira data; manda quando você começa o próximo nome -----
   let notaEnviada = '', notaEstado = '';   // notaEstado: '' | 'enviando' | 'chegou'
-  let ptsT = null;
-  function notaLinhas() { return (nt.innerText || '').split('\n').map(s => s.trim()).filter(Boolean); }
+    function notaLinhas() { return (nt.innerText || '').split('\n').map(s => s.trim()).filter(Boolean); }
   function notaConferir(saindo) {
     const L = notaLinhas();
     $('#fnotas').classList.toggle('temDesf', L.length > 0);
-    if (!L.length) { notaEnviada = ''; return; }                // apagou tudo: o próximo primeiro nome volta a valer
+    if (!L.length) { notaEnviada = ''; if (notaEstado === 'chegou') { notaEstado = ''; pontosDesenhar(); } return; }   // apagou tudo: o próximo primeiro nome volta a valer
     if (L.length < 2 || (L.length < 3 && !saindo)) return;      // só manda quando começar o 3º texto (o próximo nome), ou ao sair
     const nome = arrumaNome(L[0]), dt = lerData(L[1]);
     if (!/[a-zà-ú]/i.test(nome) || !dt) return;                 // data inválida: não manda e não avisa nada
@@ -1213,7 +1212,7 @@
     const seed = rnd();
     send('text', { text: nome + '\n' + dt.dias }, nome + ' ' + dt.dias, { seed, size: opt.wordSize / 100 }, (st) => {
       if (st === 'start') notaEstado = 'enviando';
-      else if (st === 'ok') { notaEstado = 'chegou'; clearTimeout(ptsT); ptsT = setTimeout(() => { notaEstado = ''; pontosDesenhar(); }, 4000); }
+      else if (st === 'ok') notaEstado = 'chegou';                // fica verde até o próximo envio ou até apagar o texto
       else if (st === 'bad' || st === 'skip') { notaEstado = ''; if (st === 'bad') notaEnviada = ''; }
       pontosDesenhar();
     }, nome + ' ' + dt.dias);
