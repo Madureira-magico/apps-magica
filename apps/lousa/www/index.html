@@ -2153,7 +2153,7 @@ if (typeof module !== 'undefined') module.exports = api; else root.LousaPad = ap
 <script>
 // ===== Lousa v1.1 (app nativo) — telas e envio =====
 (function () {
-  const VER = '1.5';
+  const VER = '1.6';
   const NATIVO = !!window.__NATIVE_APP__;
   const nat = (name, v) => { try { window.webkit.messageHandlers[name].postMessage(v); } catch (e) {} };
   const $ = (s) => document.querySelector(s);
@@ -3283,7 +3283,32 @@ if (typeof module !== 'undefined') module.exports = api; else root.LousaPad = ap
   // Notas: cresce do ícone e encolhe de volta (igual ao iPhone)
   function origemNotas() { return ((pal.x + PI.notas.x * pal.w) / innerWidth * 100) + '% ' + ((pal.y + PI.notas.y * pal.h) / innerHeight * 100) + '%'; }
   function notasTema() { $('#fnotas').classList.toggle('claro', !(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)); }
-  function notasAbrir() {
+  // abrir e fechar como no iPhone (igual ao Mosaic): a parte nativa faz o app crescer do ícone e encolher até ele
+  const telaNat = {
+    tem: !!(window.webkit && webkit.messageHandlers && webkit.messageHandlers.tela),
+    call(cmd, args) { return this.tem ? webkit.messageHandlers.tela.postMessage(Object.assign({ cmd }, args || {})) : Promise.reject(new Error('fora do app')); }
+  };
+  const esperaMs = ms => new Promise(r => setTimeout(r, ms));
+  const doisQuadros = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const iconeNotas = () => ({ x: pal.x + PI.notas.x * pal.w, y: pal.y + PI.notas.y * pal.h, s: 0.1588 * pal.w });
+  let notasAnimando = false;
+  function notasMostrar() {
+    const el = $('#fnotas'); notasTema();
+    el.style.transition = 'none'; el.style.transform = 'none'; el.style.opacity = '1';
+    el.classList.add('on'); pontosDesenhar();
+    nat('estilo', el.classList.contains('claro') ? 'escuro' : 'claro');
+  }
+  async function notasAbrir() {
+    if (telaNat.tem) {
+      if (notasAnimando) return; notasAnimando = true;
+      try {
+        await telaNat.call('telaCobrir').catch(() => {});
+        notasMostrar();
+        await doisQuadros(); await esperaMs(30);
+        await telaNat.call('telaAbrir', iconeNotas()).catch(() => {});
+      } catch (_) {} finally { notasAnimando = false; }
+      return;
+    }
     const el = $('#fnotas'); notasTema();
     el.style.transformOrigin = origemNotas();
     el.style.transition = 'none'; el.style.transform = 'scale(.12)'; el.style.opacity = '0.3';
@@ -3291,9 +3316,21 @@ if (typeof module !== 'undefined') module.exports = api; else root.LousaPad = ap
     nat('estilo', el.classList.contains('claro') ? 'escuro' : 'claro');
     requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = 'transform .34s cubic-bezier(.2,.9,.25,1), opacity .2s'; el.style.transform = 'none'; el.style.opacity = '1'; }));
   }
-  function notasFechar() {
-    const el = $('#fnotas'); $('#fnTexto').blur(); notaConferir(true);
+  async function notasFechar() {
+    const el = $('#fnotas'); if (!el.classList.contains('on')) return;
+    $('#fnTexto').blur(); notaConferir(true);
     if (window.voltarPagina1) voltarPagina1();
+    if (telaNat.tem) {
+      if (notasAnimando) return; notasAnimando = true;
+      try {
+        const ic = iconeNotas();
+        await telaNat.call('telaFechar', ic).catch(() => {});
+        el.classList.remove('on'); nat('estilo', 'claro');
+        await doisQuadros();
+        await telaNat.call('telaFecharVai', ic).catch(() => {});
+      } catch (_) { el.classList.remove('on'); } finally { notasAnimando = false; }
+      return;
+    }
     el.style.transformOrigin = origemNotas();
     el.style.transition = 'transform .3s cubic-bezier(.3,.6,.3,1), opacity .3s'; el.style.transform = 'scale(.12)'; el.style.opacity = '0';
     setTimeout(() => { el.classList.remove('on'); el.style.transition = 'none'; el.style.transform = 'none'; el.style.opacity = '1'; nat('estilo', 'claro'); }, 300);
