@@ -687,20 +687,26 @@ body.soicones #s-inicio .grid2 .tile.wide .ico{transform:scale(1.5)}
   const handLW = (s) => Math.max(9, Math.min(17, s * 0.058));
   function drawHandText(ctx, text, r, size) {
     const two = text.indexOf('\n') >= 0 ? text.split('\n').map(t => t.trim()).filter(Boolean) : [];
-    if (two.length >= 2) {                            // nome em cima (ajustado) + número grande embaixo
-      const k = 1, c = handLine(two[1], r), bc = sbox(c), maxW = 0.9 * W;
+    if (two.length >= 2) {                            // nome em cima + número embaixo
+      const c = handLine(two[1], r), bc = sbox(c), cw = bc.x1 - bc.x0, ch = bc.y1 - bc.y0, maxW = 0.9 * W;
+      let sc = Math.min(0.32 * H / ch, 0.72 * W / cw);                      // número: tamanho padrão
+      const numW = cw * sc;
       let a = handLine(two[0], r), ba = sbox(a), aw = ba.x1 - ba.x0, ah = ba.y1 - ba.y0;
-      let sa = Math.min(0.29 * H / ah, maxW / aw);
+      // nome: mais ou menos da largura do número; nome curto não passa da altura máxima, comprido não passa da lousa
+      let sa = Math.min(Math.max(numW * 0.95 / aw, 0.21 * H / ah), 0.36 * H / ah, maxW / aw);   // nome comprido pode passar da largura do número
       if (ah * sa < 0.17 * H && /\s/.test(two[0])) {        // nome comprido demais: quebra em 2 linhas
         const bl = handBlock(two[0], r); a = bl.st; ba = sbox(a); aw = ba.x1 - ba.x0; ah = ba.y1 - ba.y0;
         sa = Math.min(0.44 * H / ah, maxW / aw);
       }
-      const cw = bc.x1 - bc.x0, ch = bc.y1 - bc.y0;
-      const top = 0.07 * H, bot = 0.07 * H, gap = 0.06 * H;
-      const hA = ah * sa, rest = H - top - bot - gap - hA;
-      let sc = Math.min(rest / ch, 0.32 * H / ch, 0.72 * W / cw);
+      const top = 0.07 * H, bot = 0.07 * H, gap = 0.06 * H, hA = ah * sa;
+      sc = Math.min(sc, (H - top - bot - gap - hA) / ch);
       const hC = ch * sc, used = hA + gap + hC, y0 = (H - used) / 2;
-      strokeHand(ctx, a, sa, W / 2 - (ba.x0 + aw / 2) * sa, y0 - ba.y0 * sa, handLW(sa));
+      {                                                  // nome com jeito de escrito à mão: desloca, estica e inclina um pouco
+        const f = 0.94 + r() * 0.12, sx = sa * Math.min(f, maxW / (aw * sa)), dx = (r() - 0.5) * 2 * Math.max(0, Math.min(0.06 * W, (0.92 * W - aw * sx) / 2)), ang = (r() - 0.5) * 0.07;
+        const cx = (ba.x0 + ba.x1) / 2, cy = (ba.y0 + ba.y1) / 2, co = Math.cos(ang), si = Math.sin(ang);
+        a = a.map(sg => sg.map(q => { const x = (q[0] - cx) * sx / sa, y = q[1] - cy; return [cx + x * co - y * si, cy + x * si + y * co]; }));
+        strokeHand(ctx, a, sa, W / 2 + dx - cx * sa, y0 - ba.y0 * sa, handLW(sa));
+      }
       strokeHand(ctx, c, sc, W / 2 - (bc.x0 + cw / 2) * sc, y0 + hA + gap - bc.y0 * sc, handLW(sc));
       return { x: W / 2, y: H / 2, rad: Math.max(W, H) / 2 };
     }

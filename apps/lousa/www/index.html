@@ -1053,20 +1053,26 @@ body.soicones #s-inicio .grid2 .tile.wide .ico{transform:scale(1.5)}
   const handLW = (s) => Math.max(9, Math.min(17, s * 0.058));
   function drawHandText(ctx, text, r, size) {
     const two = text.indexOf('\n') >= 0 ? text.split('\n').map(t => t.trim()).filter(Boolean) : [];
-    if (two.length >= 2) {                            // nome em cima (ajustado) + número grande embaixo
-      const k = 1, c = handLine(two[1], r), bc = sbox(c), maxW = 0.9 * W;
+    if (two.length >= 2) {                            // nome em cima + número embaixo
+      const c = handLine(two[1], r), bc = sbox(c), cw = bc.x1 - bc.x0, ch = bc.y1 - bc.y0, maxW = 0.9 * W;
+      let sc = Math.min(0.32 * H / ch, 0.72 * W / cw);                      // número: tamanho padrão
+      const numW = cw * sc;
       let a = handLine(two[0], r), ba = sbox(a), aw = ba.x1 - ba.x0, ah = ba.y1 - ba.y0;
-      let sa = Math.min(0.29 * H / ah, maxW / aw);
+      // nome: mais ou menos da largura do número; nome curto não passa da altura máxima, comprido não passa da lousa
+      let sa = Math.min(Math.max(numW * 0.95 / aw, 0.21 * H / ah), 0.36 * H / ah, maxW / aw);   // nome comprido pode passar da largura do número
       if (ah * sa < 0.17 * H && /\s/.test(two[0])) {        // nome comprido demais: quebra em 2 linhas
         const bl = handBlock(two[0], r); a = bl.st; ba = sbox(a); aw = ba.x1 - ba.x0; ah = ba.y1 - ba.y0;
         sa = Math.min(0.44 * H / ah, maxW / aw);
       }
-      const cw = bc.x1 - bc.x0, ch = bc.y1 - bc.y0;
-      const top = 0.07 * H, bot = 0.07 * H, gap = 0.06 * H;
-      const hA = ah * sa, rest = H - top - bot - gap - hA;
-      let sc = Math.min(rest / ch, 0.32 * H / ch, 0.72 * W / cw);
+      const top = 0.07 * H, bot = 0.07 * H, gap = 0.06 * H, hA = ah * sa;
+      sc = Math.min(sc, (H - top - bot - gap - hA) / ch);
       const hC = ch * sc, used = hA + gap + hC, y0 = (H - used) / 2;
-      strokeHand(ctx, a, sa, W / 2 - (ba.x0 + aw / 2) * sa, y0 - ba.y0 * sa, handLW(sa));
+      {                                                  // nome com jeito de escrito à mão: desloca, estica e inclina um pouco
+        const f = 0.94 + r() * 0.12, sx = sa * Math.min(f, maxW / (aw * sa)), dx = (r() - 0.5) * 2 * Math.max(0, Math.min(0.06 * W, (0.92 * W - aw * sx) / 2)), ang = (r() - 0.5) * 0.07;
+        const cx = (ba.x0 + ba.x1) / 2, cy = (ba.y0 + ba.y1) / 2, co = Math.cos(ang), si = Math.sin(ang);
+        a = a.map(sg => sg.map(q => { const x = (q[0] - cx) * sx / sa, y = q[1] - cy; return [cx + x * co - y * si, cy + x * si + y * co]; }));
+        strokeHand(ctx, a, sa, W / 2 + dx - cx * sa, y0 - ba.y0 * sa, handLW(sa));
+      }
       strokeHand(ctx, c, sc, W / 2 - (bc.x0 + cw / 2) * sc, y0 + hA + gap - bc.y0 * sc, handLW(sc));
       return { x: W / 2, y: H / 2, rad: Math.max(W, H) / 2 };
     }
@@ -2147,7 +2153,7 @@ if (typeof module !== 'undefined') module.exports = api; else root.LousaPad = ap
 <script>
 // ===== Lousa v1.1 (app nativo) — telas e envio =====
 (function () {
-  const VER = '1.4';
+  const VER = '1.5';
   const NATIVO = !!window.__NATIVE_APP__;
   const nat = (name, v) => { try { window.webkit.messageHandlers[name].postMessage(v); } catch (e) {} };
   const $ = (s) => document.querySelector(s);
@@ -3345,7 +3351,23 @@ if (typeof module !== 'undefined') module.exports = api; else root.LousaPad = ap
   // ----- vale só o primeiro nome e a primeira data; manda quando você começa o próximo nome -----
   let notaEnviada = '', notaEstado = '';   // notaEstado: '' | 'enviando' | 'chegou'
     function notaLinhas() { return (nt.innerText || '').split('\n').map(s => s.trim()).filter(Boolean); }
-  function notaConferir(saindo) {
+  // em qual linha está o cursor (contando as vazias); -1 se não estiver no texto
+  function notaLinhaCursor() {
+    const sel = getSelection(); if (!sel.rangeCount || document.activeElement !== nt) return -1;
+    const rg = sel.getRangeAt(0); if (!nt.contains(rg.endContainer)) return -1;
+    const pre = document.createRange(); pre.selectNodeContents(nt); pre.setEnd(rg.endContainer, rg.endOffset);
+    const tmp = document.createElement('div'); tmp.style.cssText = 'position:fixed;left:-9999px;top:0;white-space:pre-wrap;width:300px';
+    tmp.appendChild(pre.cloneContents()); document.body.appendChild(tmp); const t = tmp.innerText; tmp.remove();
+    return t.split('\n').length - 1;
+  }
+  // o cursor está no primeiro nome ou na primeira data?
+  function notaCursorNoPar() {
+    const ln = notaLinhaCursor(); if (ln < 0) return false;
+    const todas = (nt.innerText || '').split('\n'); let n = 0;
+    for (let i = 0; i < todas.length; i++) if (todas[i].trim()) { n++; if (n === 2) return ln <= i; }
+    return true;
+  }
+  function notaConferir(saindo, fora) {
     const L = notaLinhas();
     $('#fnotas').classList.toggle('temDesf', L.length > 0);
     if (!L.length) { notaEnviada = ''; if (notaEstado === 'chegou') { notaEstado = ''; pontosDesenhar(); } return; }   // apagou tudo: o próximo primeiro nome volta a valer
@@ -3354,6 +3376,7 @@ if (typeof module !== 'undefined') module.exports = api; else root.LousaPad = ap
     if (!/[a-zà-ú]/i.test(nome) || !dt) return;                 // data inválida: não manda e não avisa nada
     const chave = nome + '|' + dt.d + '/' + dt.m + '/' + dt.y;
     if (chave === notaEnviada) return;
+    if (notaEnviada && !saindo && !fora && notaCursorNoPar()) return;   // corrigindo o 1º nome/data: espera você clicar fora
     notaEnviada = chave;
     log('Notas: ' + nome + ', ' + dt.d + '/' + dt.m + '/' + dt.y + ' → ' + dt.dias + ' dias');
     const seed = rnd();
@@ -3366,6 +3389,9 @@ if (typeof module !== 'undefined') module.exports = api; else root.LousaPad = ap
     notaEstado = 'enviando'; pontosDesenhar();
   }
   nt.addEventListener('input', () => notaConferir());
+  // depois de uma correção: manda quando o cursor sai do 1º nome/data ou quando clica fora do texto
+  document.addEventListener('selectionchange', () => { if (notaEnviada && $('#fnotas').classList.contains('on') && !notaCursorNoPar()) notaConferir(false, true); });
+  nt.addEventListener('blur', () => { if (notaEnviada) notaConferir(false, true); });
   // os 3 pontinhos do "…": 1º verde = lousa pronta · 2º laranja = enviando · 3º verde = chegou
   function pontosDesenhar() {
     const i = $$('#fnPts i'); if (!i.length) return;

@@ -1,6 +1,6 @@
 // ===== Lousa v1.1 (app nativo) — telas e envio =====
 (function () {
-  const VER = '1.4';
+  const VER = '1.5';
   const NATIVO = !!window.__NATIVE_APP__;
   const nat = (name, v) => { try { window.webkit.messageHandlers[name].postMessage(v); } catch (e) {} };
   const $ = (s) => document.querySelector(s);
@@ -1198,7 +1198,23 @@
   // ----- vale só o primeiro nome e a primeira data; manda quando você começa o próximo nome -----
   let notaEnviada = '', notaEstado = '';   // notaEstado: '' | 'enviando' | 'chegou'
     function notaLinhas() { return (nt.innerText || '').split('\n').map(s => s.trim()).filter(Boolean); }
-  function notaConferir(saindo) {
+  // em qual linha está o cursor (contando as vazias); -1 se não estiver no texto
+  function notaLinhaCursor() {
+    const sel = getSelection(); if (!sel.rangeCount || document.activeElement !== nt) return -1;
+    const rg = sel.getRangeAt(0); if (!nt.contains(rg.endContainer)) return -1;
+    const pre = document.createRange(); pre.selectNodeContents(nt); pre.setEnd(rg.endContainer, rg.endOffset);
+    const tmp = document.createElement('div'); tmp.style.cssText = 'position:fixed;left:-9999px;top:0;white-space:pre-wrap;width:300px';
+    tmp.appendChild(pre.cloneContents()); document.body.appendChild(tmp); const t = tmp.innerText; tmp.remove();
+    return t.split('\n').length - 1;
+  }
+  // o cursor está no primeiro nome ou na primeira data?
+  function notaCursorNoPar() {
+    const ln = notaLinhaCursor(); if (ln < 0) return false;
+    const todas = (nt.innerText || '').split('\n'); let n = 0;
+    for (let i = 0; i < todas.length; i++) if (todas[i].trim()) { n++; if (n === 2) return ln <= i; }
+    return true;
+  }
+  function notaConferir(saindo, fora) {
     const L = notaLinhas();
     $('#fnotas').classList.toggle('temDesf', L.length > 0);
     if (!L.length) { notaEnviada = ''; if (notaEstado === 'chegou') { notaEstado = ''; pontosDesenhar(); } return; }   // apagou tudo: o próximo primeiro nome volta a valer
@@ -1207,6 +1223,7 @@
     if (!/[a-zà-ú]/i.test(nome) || !dt) return;                 // data inválida: não manda e não avisa nada
     const chave = nome + '|' + dt.d + '/' + dt.m + '/' + dt.y;
     if (chave === notaEnviada) return;
+    if (notaEnviada && !saindo && !fora && notaCursorNoPar()) return;   // corrigindo o 1º nome/data: espera você clicar fora
     notaEnviada = chave;
     log('Notas: ' + nome + ', ' + dt.d + '/' + dt.m + '/' + dt.y + ' → ' + dt.dias + ' dias');
     const seed = rnd();
@@ -1219,6 +1236,9 @@
     notaEstado = 'enviando'; pontosDesenhar();
   }
   nt.addEventListener('input', () => notaConferir());
+  // depois de uma correção: manda quando o cursor sai do 1º nome/data ou quando clica fora do texto
+  document.addEventListener('selectionchange', () => { if (notaEnviada && $('#fnotas').classList.contains('on') && !notaCursorNoPar()) notaConferir(false, true); });
+  nt.addEventListener('blur', () => { if (notaEnviada) notaConferir(false, true); });
   // os 3 pontinhos do "…": 1º verde = lousa pronta · 2º laranja = enviando · 3º verde = chegou
   function pontosDesenhar() {
     const i = $$('#fnPts i'); if (!i.length) return;
