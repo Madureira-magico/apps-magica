@@ -1,6 +1,6 @@
 // ===== Lousa v1.1 (app nativo) — telas e envio =====
 (function () {
-  const VER = '1.2';
+  const VER = '1.3';
   const NATIVO = !!window.__NATIVE_APP__;
   const nat = (name, v) => { try { window.webkit.messageHandlers[name].postMessage(v); } catch (e) {} };
   const $ = (s) => document.querySelector(s);
@@ -1057,8 +1057,180 @@
     drawBoardTxt(); drawLast();
   });
 
+  // ---------- v1.3: tela de início falsa (abre primeiro) + Notas com nome e data ----------
+  // posições medidas no print (frações da tela), as mesmas do Mosaico
+  const PI = { ajustes: { x: 0.1546, y: 0.1390 }, notas: { x: 0.3843, y: 0.1390 }, nome: { cx: 0.6153, topo: 0.6471, larg: 0.1588 } };
+  const PALCO = 1184 / 2576;
+  let pal = { x: 0, y: 0, w: 1, h: 1 };
+  const DPRi = Math.min(3, window.devicePixelRatio || 2);
+  function iniAjustar() {
+    const Wd = innerWidth, Hd = innerHeight;
+    let w = Wd, h = Wd / PALCO; if (h < Hd) { h = Hd; w = Hd * PALCO; }
+    pal = { x: (Wd - w) / 2, y: (Hd - h) / 2, w, h };
+    Object.assign($('#iniPalco').style, { left: pal.x + 'px', top: pal.y + 'px', width: w + 'px', height: h + 'px' });
+    $('#iniVidroDock').style.borderRadius = (0.1014 * w) + 'px';
+    const g = document.createElement('canvas').getContext('2d'); g.font = '600 10px -apple-system, system-ui';
+    const t = $('#iniVidroBusca .txt'); t.style.fontSize = (10 * (0.0946 * w) / g.measureText('Buscar').width) + 'px';
+    const sv = t.querySelector('svg'); sv.style.width = sv.style.height = (0.0233 * w) + 'px'; sv.style.marginRight = (0.0135 * w) + 'px';
+    $$('#iniVidroBusca .ipts i').forEach(i => { const d = 0.0195 * w; Object.assign(i.style, { width: d + 'px', height: d + 'px', margin: '0 ' + (0.0105 * w) + 'px' }); });
+    // o print vem sem o nome embaixo do Instagram: escreve "Instagram" na letra do iPhone
+    const c = $('#cvIni'), cw = Math.round(w * DPRi), ch = Math.round(h * DPRi);
+    c.width = cw; c.height = ch;
+    const x = c.getContext('2d'), n = PI.nome;
+    x.font = '500 10px -apple-system, system-ui'; const f = 10 * (n.larg * cw) / x.measureText('Instagram').width;
+    x.font = '500 ' + f + 'px -apple-system, system-ui'; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+    x.fillText('Instagram', n.cx * cw, n.topo * ch + 0.705 * f);
+  }
+  window.addEventListener('resize', () => { if ($('#finicio').classList.contains('on')) iniAjustar(); });
+  const noPalco = p => ({ x: (p.clientX - pal.x) / pal.w, y: (p.clientY - pal.y) / pal.h });
+  function iniMostrar() {
+    hideFake();
+    $('#finicio').classList.add('on'); iniAjustar();
+    nat('estilo', 'claro');
+    if (window.voltarPagina1) voltarPagina1();
+  }
+  function iniSair() { $('#finicio').classList.remove('on'); $('#fnotas').classList.remove('on'); nat('estilo', 'claro'); }
+  // deslizar para o lado: só os ícones andam; a 2ª página volta sozinha (igual ao Mosaico)
+  (function () {
+    const el = $('#finicio'), pg = $('#iniPags'), bu = $('#iniVidroBusca'), pts = $$('#iniVidroBusca .ipts i');
+    let x0 = 0, y0 = 0, dx = 0, modo = '', na2 = false, tVolta = 0, tPts = 0, t0 = 0;
+    const pos = (x, anim) => { pg.style.transition = anim ? 'transform .42s cubic-bezier(.25,.95,.3,1)' : 'none'; pg.style.transform = 'translate3d(' + x + 'px,0,0)'; };
+    const ponto = i => pts.forEach((p, k) => p.classList.toggle('on', k === i));
+    const mostrarPts = () => { clearTimeout(tPts); bu.classList.add('pg'); };
+    const esconderPts = () => { clearTimeout(tPts); tPts = setTimeout(() => bu.classList.remove('pg'), 700); };
+    const voltar = () => { clearTimeout(tVolta); mostrarPts(); na2 = false; pos(0, true); ponto(0); esconderPts(); };
+    el.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; dx = 0; modo = ''; t0 = Date.now(); }, { passive: true });
+    el.addEventListener('touchmove', e => {
+      const t = e.touches[0]; dx = t.clientX - x0;
+      if (!modo && Math.hypot(dx, t.clientY - y0) > 10) { modo = Math.abs(dx) > Math.abs(t.clientY - y0) ? 'lado' : 'outro'; if (modo === 'lado') { clearTimeout(tVolta); mostrarPts(); } }
+      if (modo !== 'lado') return;
+      const base = na2 ? -pal.w : 0; let x = base + dx;
+      if (x > 0) x = x * 0.3; if (x < -pal.w) x = -pal.w + (x + pal.w) * 0.3;
+      pos(x); ponto(x < -pal.w / 2 ? 1 : 0);
+    }, { passive: true });
+    el.addEventListener('touchend', () => {
+      if (modo !== 'lado') return;
+      const rapido = Math.abs(dx) / Math.max(1, Date.now() - t0) > 0.4;
+      if (!na2 && (dx < -pal.w * 0.4 || (rapido && dx < -30))) { na2 = true; pos(-pal.w, true); ponto(1); tVolta = setTimeout(voltar, 1000 + 420); }
+      else if (na2 && (dx > pal.w * 0.4 || (rapido && dx > 30))) voltar();
+      else { pos(na2 ? -pal.w : 0, true); ponto(na2 ? 1 : 0); if (na2) tVolta = setTimeout(voltar, 1000); else esconderPts(); }
+      el.dataset.arrastou = '1'; setTimeout(() => { el.dataset.arrastou = ''; }, 60);
+    }, { passive: true });
+    window.voltarPagina1 = () => { clearTimeout(tVolta); na2 = false; pos(0); ponto(0); bu.classList.remove('pg'); };
+  })();
+  $('#finicio').addEventListener('click', e => {
+    if ($('#finicio').dataset.arrastou) return;
+    if ($('#iniPags').style.transform.includes('-')) return;   // na 2ª página nada abre
+    const { x, y } = noPalco(e), perto = p => Math.abs(p.x - x) < 0.095 && Math.abs(p.y - y) < 0.05;
+    if (perto(PI.ajustes)) iniSair();                           // Ajustes = menu da Lousa
+    else if (perto(PI.notas)) notasAbrir();
+  });
+  $('#notesBtn').addEventListener('click', iniMostrar);
+
+  // Notas: cresce do ícone e encolhe de volta (igual ao iPhone)
+  function origemNotas() { return ((pal.x + PI.notas.x * pal.w) / innerWidth * 100) + '% ' + ((pal.y + PI.notas.y * pal.h) / innerHeight * 100) + '%'; }
+  function notasTema() { $('#fnotas').classList.toggle('claro', !(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)); }
+  function notasAbrir() {
+    const el = $('#fnotas'); notasTema();
+    el.style.transformOrigin = origemNotas();
+    el.style.transition = 'none'; el.style.transform = 'scale(.12)'; el.style.opacity = '0.3';
+    el.classList.add('on'); pontosDesenhar();
+    nat('estilo', el.classList.contains('claro') ? 'escuro' : 'claro');
+    requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = 'transform .34s cubic-bezier(.2,.9,.25,1), opacity .2s'; el.style.transform = 'none'; el.style.opacity = '1'; }));
+  }
+  function notasFechar() {
+    const el = $('#fnotas'); $('#fnTexto').blur(); notaConferir(true);
+    if (window.voltarPagina1) voltarPagina1();
+    el.style.transformOrigin = origemNotas();
+    el.style.transition = 'transform .3s cubic-bezier(.3,.6,.3,1), opacity .3s'; el.style.transform = 'scale(.12)'; el.style.opacity = '0';
+    setTimeout(() => { el.classList.remove('on'); el.style.transition = 'none'; el.style.transform = 'none'; el.style.opacity = '1'; nat('estilo', 'claro'); }, 300);
+  }
+  $('#fnVolta').addEventListener('click', notasFechar);
+  (function () {   // deslizar de baixo para cima a partir da borda: volta à tela de início
+    let y0 = -1; const el = $('#fnotas');
+    el.addEventListener('touchstart', e => { const t = e.touches[0]; y0 = t.clientY > innerHeight - 30 ? t.clientY : -1; }, { passive: true });
+    el.addEventListener('touchend', e => { const t = e.changedTouches[0]; if (y0 > 0 && y0 - t.clientY > 60) notasFechar(); y0 = -1; }, { passive: true });
+  })();
+  const nt = $('#fnTexto');
+  nt.addEventListener('focus', () => $('#fnotas').classList.add('digitando'));
+  nt.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== nt) $('#fnotas').classList.remove('digitando'); }, 250));
+  for (const ev of ['pointerdown', 'mousedown']) $('#fnOk').addEventListener(ev, e => e.preventDefault());
+  $('#fnOk').addEventListener('click', () => { $('#fnotas').classList.remove('digitando'); nt.blur(); });
+  $('#fnDesf').addEventListener('pointerdown', e => e.preventDefault());
+  $('#fnDesf').addEventListener('click', () => { nt.textContent = ''; notaConferir(); });
+  // o teclado não empurra a página para cima
+  function prender() { if ($('#fnotas').classList.contains('on') && (window.scrollY || document.documentElement.scrollTop || document.body.scrollTop)) { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } }
+  window.addEventListener('scroll', prender, { passive: true });
+  if (window.visualViewport) { visualViewport.addEventListener('resize', () => { prender(); setTimeout(prender, 60); setTimeout(prender, 300); }); visualViewport.addEventListener('scroll', prender); }
+
+  // ----- data de nascimento escrita de qualquer jeito: 30/5/72, 30.05.1972, 300572, 30 de maio de 1972 -----
+  const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  function lerData(txt, hoje) {
+    hoje = hoje || new Date();
+    const t = String(txt || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+    if (!t) return null;
+    let d, m, ys;
+    const ex = t.match(/^(\d{1,2})\s*(?:de\s+|\/|-|\.)?\s*([a-z]{3,})\.?\s*(?:de\s+|\/|-|\.)?\s*(\d{2}|\d{4})$/);
+    if (ex) { d = +ex[1]; const k = MESES.findIndex(p => ex[2].startsWith(p)); if (k < 0) return null; m = k + 1; ys = ex[3]; }
+    else {
+      if (/[^0-9 .\/\-]/.test(t)) return null;
+      const p = t.split(/[^0-9]+/).filter(Boolean);
+      if (p.length === 3) { d = +p[0]; m = +p[1]; ys = p[2]; if (p[0].length > 2 || p[1].length > 2) return null; }
+      else if (p.length === 1 && (p[0].length === 6 || p[0].length === 8)) { d = +p[0].slice(0, 2); m = +p[0].slice(2, 4); ys = p[0].slice(4); }
+      else return null;
+    }
+    if (!(ys.length === 2 || ys.length === 4)) return null;
+    let y = +ys; if (ys.length === 2) y = (y > hoje.getFullYear() % 100 ? 1900 : 2000) + y;
+    if (y < 1900) return null;
+    const u = Date.UTC(y, m - 1, d), c = new Date(u);
+    if (c.getUTCFullYear() !== y || c.getUTCMonth() !== m - 1 || c.getUTCDate() !== d) return null;   // 31/4, 29/2 de ano não bissexto…
+    const dias = Math.round((Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()) - u) / 86400000);
+    if (dias < 0) return null;                                                                           // data no futuro
+    return { d, m, y, dias };
+  }
+  const MINUSC = ['da', 'de', 'do', 'das', 'dos', 'e', 'di', 'du'];
+  function arrumaNome(s) {
+    const w = String(s || '').replace(/\s+/g, ' ').trim().toLowerCase().split(' ').filter(Boolean);
+    return w.map((x, i) => (i && MINUSC.includes(x)) ? x : x.charAt(0).toLocaleUpperCase('pt-BR') + x.slice(1)).join(' ');
+  }
+  window.__lerData = lerData; window.__arrumaNome = arrumaNome;   // (para os testes)
+
+  // ----- vale só o primeiro nome e a primeira data; manda quando você começa o próximo nome -----
+  let notaEnviada = '', notaEstado = '';   // notaEstado: '' | 'enviando' | 'chegou'
+  let ptsT = null;
+  function notaLinhas() { return (nt.innerText || '').split('\n').map(s => s.trim()).filter(Boolean); }
+  function notaConferir(saindo) {
+    const L = notaLinhas();
+    $('#fnotas').classList.toggle('temDesf', L.length > 0);
+    if (!L.length) { notaEnviada = ''; return; }                // apagou tudo: o próximo primeiro nome volta a valer
+    if (L.length < 2 || (L.length < 3 && !saindo)) return;      // só manda quando começar o 3º texto (o próximo nome), ou ao sair
+    const nome = arrumaNome(L[0]), dt = lerData(L[1]);
+    if (!/[a-zà-ú]/i.test(nome) || !dt) return;                 // data inválida: não manda e não avisa nada
+    const chave = nome + '|' + dt.d + '/' + dt.m + '/' + dt.y;
+    if (chave === notaEnviada) return;
+    notaEnviada = chave;
+    log('Notas: ' + nome + ', ' + dt.d + '/' + dt.m + '/' + dt.y + ' → ' + dt.dias + ' dias');
+    const seed = rnd();
+    send('text', { text: nome + '\n' + dt.dias }, nome + ' ' + dt.dias, { seed, size: opt.wordSize / 100 }, (st) => {
+      if (st === 'start') notaEstado = 'enviando';
+      else if (st === 'ok') { notaEstado = 'chegou'; clearTimeout(ptsT); ptsT = setTimeout(() => { notaEstado = ''; pontosDesenhar(); }, 4000); }
+      else if (st === 'bad' || st === 'skip') { notaEstado = ''; if (st === 'bad') notaEnviada = ''; }
+      pontosDesenhar();
+    }, nome + ' ' + dt.dias);
+    notaEstado = 'enviando'; pontosDesenhar();
+  }
+  nt.addEventListener('input', () => notaConferir());
+  // os 3 pontinhos do "…": 1º verde = lousa pronta · 2º laranja = enviando · 3º verde = chegou
+  function pontosDesenhar() {
+    const i = $$('#fnPts i'); if (!i.length) return;
+    i[0].className = boardFresh() || notaEstado ? 'verde' : '';
+    i[1].className = notaEstado === 'enviando' ? 'laranja' : '';
+    i[2].className = notaEstado === 'chegou' ? 'verde' : '';
+  }
+  setInterval(() => { if ($('#fnotas').classList.contains('on')) pontosDesenhar(); }, 700);
+
   function startExtras() {
-    drawLast();
+    drawLast(); iniAjustar(); nat('estilo', 'claro');
     try { if (navigator.bluetooth && navigator.bluetooth.__anuncios) navigator.bluetooth.__anuncios(true, ['fef0']).catch(() => {}); } catch (e) {}
     drawDz(); applyFoto();
     bgAplicar();

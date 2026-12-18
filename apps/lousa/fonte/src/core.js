@@ -457,12 +457,17 @@
     return out;
   }
   function handBlock(text, rnd) {                       // nomes compostos: duas linhas
-    const words = text.trim().split(/\s+/);
-    if (words.length < 2) return { st: handLine(text, rnd), lines: 1 };
-    let best = 1, bd = 1e9;
-    for (let i = 1; i < words.length; i++) { const d = Math.abs(words.slice(0, i).join(' ').length - words.slice(i).join(' ').length); if (d < bd) { bd = d; best = i; } }
+    let parts;
+    if (text.indexOf('\n') >= 0) parts = text.split('\n').map(t => t.trim()).filter(Boolean).slice(0, 2);   // quebra escolhida (ex.: nome / dias)
+    if (!parts || parts.length < 2) {
+      const words = text.replace(/\n/g, ' ').trim().split(/\s+/);
+      if (words.length < 2) return { st: handLine(words.join(' '), rnd), lines: 1 };
+      let best = 1, bd = 1e9;
+      for (let i = 1; i < words.length; i++) { const d = Math.abs(words.slice(0, i).join(' ').length - words.slice(i).join(' ').length); if (d < bd) { bd = d; best = i; } }
+      parts = [words.slice(0, best).join(' '), words.slice(best).join(' ')];
+    }
     const out = [];
-    [words.slice(0, best).join(' '), words.slice(best).join(' ')].forEach((t, n) => {
+    parts.forEach((t, n) => {
       const st = handLine(t, rnd), b = sbox(st), cx = (b.x0 + b.x1) / 2;
       st.forEach(s => out.push(s.map(p => [p[0] - cx, p[1] + n * 1.55])));
     });
