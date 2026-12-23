@@ -45,7 +45,6 @@ jobs:
               settings: {base: {PRODUCT_BUNDLE_IDENTIFIER: br.teste.retrato, PRODUCT_NAME: App, TARGETED_DEVICE_FAMILY: "1", SWIFT_VERSION: "5.0", ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon}}
           Y
           cd $T && xcodegen generate
-          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -derivedDataPath ddr build 2>&1 | grep -E "error:|warning: .*retrato|extras|BUILD|\.swift:.*warning" | sort -u | tail -60
       - name: Folha num app minimo
         run: |
           M=$PWD/m; mkdir -p $M/App fora; cp teste/mini/main.swift apps/retrato/extras/Folha.swift $M/App/; cp teste/p*.jpg $M/App/
@@ -75,11 +74,9 @@ jobs:
           for i in 5 36 48 63 73 92 103 120; do while [ $(( $(date +%s) - T0 )) -lt $i ]; do sleep 0.2; done; xcrun simctl io $D screenshot fora/t$i.png >/dev/null 2>&1; echo "foto $i em $(( $(date +%s) - T0 ))"; done
           kill -INT $V; sleep 4
       - if: always()
-        uses: actions/upload-artifact@v4
-        with: {name: ensaio, path: fora, retention-days: 3}
-      - if: always()
         name: Guardar o resultado no ramo retrato-resultado
         run: |
+          xcrun simctl shutdown all || true; sleep 5
           cd fora && for f in t*.png; do sips -Z 1100 "$f" >/dev/null; done
           git init -q -b retrato-resultado && git add -A && git -c user.name=robo -c user.email=robo@local commit -qm "ensaio"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" retrato-resultado
+          for n in 1 2 3 4 5; do git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" retrato-resultado && break; sleep 15; done
