@@ -25,6 +25,7 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
     private var vez: Trabalho?
     private var ultimaMini: UIImage?
     private var ultimaFoto: (UIImage, Data, Date)?
+    private var anteriores = [UIImage](), vizinhas = [UIImage]()   // fotos de antes da que está aberta, para a fileira do compartilhar
     private var ocupada = false
     private var virou = false
     private(set) var aberta = false
@@ -160,6 +161,7 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
         ocupada = true
         if c != nil { camera.apagarFantasma() }
         let quando = Date()
+        Arquivo.ultimas(6, 620) { [weak self] v in self?.anteriores = v }   // antes de salvar a nova
         let chegou: (Data?) -> Void = { [weak self] d in
             guard let s = self else { return }
             guard s.aberta, !s.fechando, let d = d else { s.ocupada = false; return }
@@ -182,7 +184,7 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
             DispatchQueue.main.async {
                 self.camera.miniatura(m)
                 if let m = m { self.antigas.insert(m, at: 0); self.ultimaMini = m }
-                if let im = im { self.ultimaFoto = (im, d, quando) }
+                if let im = im { self.ultimaFoto = (im, d, quando); self.vizinhas = self.anteriores }
             }
         }
         if !Arquivo.sim("treino") { Arquivo.salvar(d, quando: quando) { [weak self] ok in if !ok { self?.semGaleria() } } }
@@ -244,7 +246,7 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
         v.revelada = true; vez = v
         foto.trocar(im, mini: v.mini, devagar: devagar)
         foto.podeCompartilhar = true
-        ultimaFoto = (im, d, v.quando); ultimaMini = v.mini
+        ultimaFoto = (im, d, v.quando); ultimaMini = v.mini; vizinhas = anteriores
         if let m = v.mini { antigas.insert(m, at: 0); camera.miniatura(m) }
         let c = v.lugar
         let dados: [String: Any] = ["x": Double(c.centro.x), "y": Double(c.centro.y), "l": Double(c.largura), "a": Double(c.angulo),
@@ -288,13 +290,19 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
 
     // MARK: compartilhar (folha de verdade do iPhone)
     private func compartilhar(_ b: UIView) {
-        guard let (_, d, q) = ultimaFoto, vez == nil || vez!.revelada else { return }
+        guard let (im, d, q) = ultimaFoto, vez == nil || vez!.revelada, let t = tela, t.presentedViewController == nil else { return }
         let n = 1000 + Int(q.timeIntervalSince1970) % 9000
         let u = FileManager.default.temporaryDirectory.appendingPathComponent("IMG_\(n).jpg")
         try? d.write(to: u)
-        let f = UIActivityViewController(activityItems: [u], applicationActivities: nil)
-        f.popoverPresentationController?.sourceView = b
-        tela?.present(f, animated: true)
+        let comum = { [weak t] in
+            let f = UIActivityViewController(activityItems: [u], applicationActivities: nil)
+            f.popoverPresentationController?.sourceView = b
+            t?.present(f, animated: true)
+        }
+        if !Arquivo.sim("folha") { return comum() }
+        let f = FolhaFotos(im, antigas: vizinhas, arquivo: u)
+        f.falhou = comum
+        f.abrir(em: t, de: foto.convert(foto.lugarDaFoto, to: nil)) { [weak self] v in self?.foto.esconderFoto(v) }
     }
 
     // MARK: segurar o compartilhar = abrir o WhatsApp pelo número (sem salvar contato)
@@ -356,6 +364,9 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
         case "mini": abrirUltima()
         case "fechar": fechar()
         case "share": compartilhar(self)
+        case "comumshare": Arquivo.por("folha", false); compartilhar(self); Arquivo.por("folha", true)
+        case "sair": tela?.presentedViewController?.dismiss(animated: true)
+        case "raiox": (tela?.presentedViewController as? FolhaFotos)?.raioX()
         default: break
         }
         print("ENSAIO \(passo) foto=\(!foto.isHidden) pronta=\(vez?.pronta != nil) revelada=\(vez?.revelada ?? false) ocupada=\(ocupada) aberta=\(aberta)")

@@ -128,6 +128,7 @@ final class TelaFoto: UIView, UIScrollViewDelegate, UIGestureRecognizerDelegate 
         rolagem.contentInset = UIEdgeInsets(top: max(0, (bounds.height - c.height) / 2), left: max(0, (bounds.width - c.width) / 2),
                                             bottom: max(0, (bounds.height - c.height) / 2), right: max(0, (bounds.width - c.width) / 2))
     }
+    func esconderFoto(_ v: Bool) { foto.isHidden = v }
     var lugarDaFoto: CGRect { rolagem.convert(foto.frame, to: self) }
 
     func mostrar(_ im: UIImage, quando: Date) {

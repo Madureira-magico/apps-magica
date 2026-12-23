@@ -9,7 +9,7 @@ enum Arquivo {
     static var ajustes: [String: Any] {
         get {
             var a: [String: Any] = ["carta": "9S", "fav": ["9S", "10H", "2D", "AS"], "fantasma": 0.3, "tamanho": 0.2, "ultimo": 0.2,
-                                    "lembrar": true, "dobras": true, "inclinar": true, "desfocar": true, "treino": false, "tinta": 0.5]
+                                    "lembrar": true, "dobras": true, "inclinar": true, "desfocar": true, "treino": false, "tinta": 0.5, "folha": true]
             for (k, v) in UserDefaults.standard.dictionary(forKey: "retrato") ?? [:] { a[k] = v }
             return a
         }
