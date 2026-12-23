@@ -10,8 +10,8 @@ jobs:
     timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
-      - run: HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
-        timeout-minutes: 8
+      - run: curl -fsSL --retry 5 -m 200 -o x.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip && unzip -q x.zip -d $HOME/x && echo "$HOME/x/xcodegen/bin" >> $GITHUB_PATH
+        timeout-minutes: 5
       - name: Montar para o simulador
         run: |
           set -o pipefail
