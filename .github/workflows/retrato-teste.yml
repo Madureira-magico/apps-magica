@@ -69,7 +69,7 @@ jobs:
           xcrun simctl boot $D; xcrun simctl bootstatus $D -b; sleep 30
           xcrun simctl install $D "$APP"
           xcrun simctl io $D recordVideo --codec h264 --force fora/ensaio.mp4 & V=$!; sleep 3
-          R="8:folha,70:sair,80:folhb,140:sair,150:folha,165:sair"
+          R="8:folha,40:sair,50:folha,65:sair,75:folha,90:sair,100:folha,115:sair"
           SIMCTL_CHILD_ROTEIRO="$R" xcrun simctl launch --stdout=$PWD/fora/saida.txt --stderr=$PWD/fora/erros.txt $D br.teste.mini
           T0=$(date +%s)
           for i in 30 95 175; do while [ $(( $(date +%s) - T0 )) -lt $i ]; do sleep 0.2; done; xcrun simctl io $D screenshot fora/t$i.png >/dev/null 2>&1; echo "foto $i em $(( $(date +%s) - T0 ))"; done

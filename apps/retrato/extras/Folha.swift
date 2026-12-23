@@ -11,7 +11,7 @@ final class FolhaFotos: UIViewController {
     private let principal = UIImageView(), visto = UIImageView()
     private var k: CGFloat { view.bounds.width / 402 }
     /// quanto do topo da folha verdadeira (nome do arquivo e X) fica escondido atrás da nossa parte de cima
-    static var topoReal: CGFloat = 96
+    static var topoReal: CGFloat = 107
     /// a folha verdadeira não carregou: quem chamou abre a comum
     var falhou: (() -> Void)?
 
@@ -123,7 +123,7 @@ final class FolhaFotos: UIViewController {
 
     // MARK: o voo da foto
     private var voo: UIImageView?, marca: UIImageView?, relogio: CADisplayLink?, atras: ((Bool) -> Void)?
-    private var partida = CGRect.zero, comecou: CFTimeInterval = 0, subindo = false
+    private var partida = CGRect.zero, comecou: CFTimeInterval = 0, subindo = false, apareceu = false
 
     /// Sobe a folha com a foto voando de `de` (no espaço da janela) até a fileira. `atras` esconde/mostra a foto da tela de trás.
     func abrir(em tela: UIViewController, de: CGRect, atras: @escaping (Bool) -> Void) {
@@ -139,10 +139,17 @@ final class FolhaFotos: UIViewController {
         atras(true)
         let r = CADisplayLink(target: self, selector: #selector(seguir)); r.add(to: .main, forMode: .common); relogio = r
         tela.present(self, animated: true)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in
-            guard let s = self, s.presentingViewController != nil else { return }
-            s.pousar()
-            if s.real.view.subviews.isEmpty { s.presentingViewController?.dismiss(animated: false) { s.falhou?() } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in self?.pousar() }   // garantia: a foto de trás nunca fica escondida
+    }
+    override func viewDidAppear(_ a: Bool) {
+        super.viewDidAppear(a)
+        if apareceu { return }
+        apareceu = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in self?.pousar() }
+        // a folha do iPhone não veio: abre a comum
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+            guard let s = self, s.presentingViewController != nil, s.presentedViewController == nil, s.real.view.subviews.isEmpty else { return }
+            s.presentingViewController?.dismiss(animated: false) { s.falhou?() }
         }
     }
     /// A cada quadro: onde a folha está agora? A foto fica no mesmo ponto do caminho.
@@ -155,7 +162,7 @@ final class FolhaFotos: UIViewController {
         let p = min(1, max(0, (H - y) / max(1, H - fim)))
         // no primeiro quadro o iPhone já dá a folha como "em cima": espera ela aparecer lá embaixo para a foto sair junto
         if !subindo {
-            if p < 0.6 { subindo = true; comecou = CACurrentMediaTime() } else if CACurrentMediaTime() - comecou < 0.7 { return }
+            if p < 0.6 { subindo = true; comecou = CACurrentMediaTime() } else if !apareceu { return }
         }
         let alvo = CGRect(x: j.bounds.width / 2 - 92.5 * k, y: fim + 121.7 * k, width: 185 * k, height: 247 * k)
         func e(_ a: CGFloat, _ b: CGFloat) -> CGFloat { a + (b - a) * p }
