@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Retrato</title>
+<style>
+/* PEÇA PRONTA (comum/telas): tela de início falsa igual à do Mosaico. O elemento "raiz" ocupa a tela toda (position:fixed; inset:0). */
+.tiPalco{position:absolute;overflow:hidden}
+.tiFundo{position:absolute;inset:0;background:#000 center/cover no-repeat}
+.tiPalco .vidro{position:absolute;background:rgba(255,255,255,.17);-webkit-backdrop-filter:blur(9px) saturate(1.4);backdrop-filter:blur(9px) saturate(1.4);box-shadow:inset 0 0 0 1px rgba(255,255,255,.33),inset 0 1px 1px rgba(255,255,255,.25)}
+.tiDock{left:4.139%;top:86.14%;width:91.55%;height:11.80%}
+.tiBusca{left:40.12%;top:80.47%;width:19.59%;height:3.416%;border-radius:999px;display:flex;align-items:center;justify-content:center;transition:width .25s,left .25s}
+.tiBusca .txt{display:flex;align-items:center;color:rgba(255,255,255,.84);font-weight:600;font-family:-apple-system,system-ui;white-space:nowrap;transition:opacity .15s}
+.tiBusca .pts{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s}
+.tiBusca .pts i{border-radius:50%;background:rgba(255,255,255,.4);transition:background .2s}.tiBusca .pts i.on{background:#fff}
+.tiBusca.pg{left:43.5%;width:12.8%}.tiBusca.pg .txt{opacity:0}.tiBusca.pg .pts{opacity:1}
+.tiPags{position:absolute;inset:0;will-change:transform}
+.tiPags .pag{position:absolute;inset:0}.tiPags .pag.p2{left:100%;right:-100%}
+.tiPags img,.tiDockIc{position:absolute;left:0;width:100%;pointer-events:none;-webkit-user-select:none;user-select:none}
+.tiPags img{top:0;height:100%}
+.tiDockIc{top:85.404%;height:14.596%}
+.tiRot{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tiToque{position:absolute;border-radius:22%;background:rgba(0,0,0,.28);pointer-events:none;opacity:0;transition:opacity .12s}
+.tiToque.on{opacity:1;transition:none}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:-apple-system,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0}
+#inicio{position:fixed;inset:0;overflow:hidden;background:#000}
+#hit{position:absolute;border-radius:22%;touch-action:none;background:rgba(0,0,0,0);transition:background .12s}
+#hit.on{background:rgba(0,0,0,.28)}
+/* menu ao segurar o ícone da Câmera */
+#favFundo{position:fixed;inset:0;z-index:50;display:none;background:rgba(0,0,0,.18);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#favFundo.on{display:block}
+#favIc{position:absolute;background-size:cover;border-radius:22.37%}
+#fav{position:absolute;width:254px;border-radius:26px;overflow:hidden;background:rgba(250,250,252,.82);-webkit-backdrop-filter:blur(30px) saturate(1.8);backdrop-filter:blur(30px) saturate(1.8);color:#000;padding:8px 0;transform-origin:85% 100%;animation:abre .22s cubic-bezier(.2,.9,.3,1)}
+@keyframes abre{from{transform:scale(.4);opacity:0}}
+#fav button{display:flex;align-items:center;gap:14px;width:100%;height:44px;padding:0 20px;font-size:17px;text-align:left}
+#fav button:active{background:rgba(0,0,0,.08)}
+#fav button i{font-style:normal;width:22px;text-align:center;font-size:17px}
+#fav button em{margin-left:auto;font-style:normal;color:#0a84ff;font-weight:600}
+#fav hr{border:0;border-top:1px solid rgba(0,0,0,.12);margin:6px 20px}
+.verm{color:#e3121b}
+/* Ajustes */
+.tela{position:fixed;inset:0;z-index:40;display:none;background:#f2f2f7;color:#000;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 40px)}
+.tela.on{display:block}
+.tela header{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.tela header button{color:#007aff;font-size:17px;min-width:72px;height:44px;text-align:left}
+.tela header button:last-child{text-align:right;font-weight:600}
+.tela header b{font-size:17px}
+.tela h1{font-size:32px;margin:4px 4px 14px;letter-spacing:.2px}
+.tit{font-size:13px;color:#6d6d72;margin:24px 16px 7px;font-weight:500}
+.nota{font-size:13px;color:#6d6d72;margin:7px 16px 0;line-height:1.35}
+.cx{background:#fff;border-radius:22px;overflow:hidden}
+.lin{display:flex;align-items:center;min-height:52px;padding:9px 18px;gap:12px;font-size:17px;border-top:1px solid #e9e9ee}
+.lin:first-child{border-top:0}
+.lin .t{flex:1}.lin small{display:block;font-size:13px;color:#8a8a8f;margin-top:2px;line-height:1.3}
+.lin.b{color:#007aff}
+.ch{width:62px;height:28px;border-radius:14px;background:#dcdce1;position:relative;flex:none;transition:background .2s}
+.ch::after{content:"";position:absolute;left:2px;top:2px;width:38px;height:24px;border-radius:12px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2);transition:left .2s}
+.ch.on{background:#34c759}.ch.on::after{left:22px}
+input[type=range]{width:100%;accent-color:#007aff;height:30px;margin:2px 0}
+#agora{display:flex;gap:18px;align-items:center;padding:16px 18px}
+#agora .papel,.edit{background:linear-gradient(120deg,#fbfaf6,#e9e6dd)}
+#agora .papel{width:104px;height:140px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+#agora img{width:88px}
+#agora .nm{font-size:22px;font-weight:700;line-height:1.2}
+.naipes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px 14px 4px}
+.naipes button{height:52px;border-radius:14px;background:#f2f2f7;font-size:30px;line-height:52px}
+.vals{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;padding:10px 14px 14px}
+.vals button{height:46px;border-radius:12px;background:#f2f2f7;font-size:19px;font-weight:600}
+.naipes .on,.vals .on{box-shadow:inset 0 0 0 2.5px #007aff;background:#e4f0ff}
+.favs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:14px}
+.favs button{height:60px;border-radius:14px;background:#f2f2f7;font-size:22px;font-weight:700}
+.favs .on{box-shadow:inset 0 0 0 2.5px #ff9500;background:#fff3e0}
+#prevF{height:120px;border-radius:14px;margin:12px 14px 0;background:linear-gradient(120deg,#d8d4ca,#b9b3a6);display:flex;align-items:center;justify-content:center}
+#prevF img{height:104px}
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.gal button{aspect-ratio:3/4;background:#ddd center/cover;border-radius:8px}
+#edCx{position:relative;width:100%;aspect-ratio:3/4;background:#111 center/cover;border-radius:16px;overflow:hidden;touch-action:none}
+#edCx img{position:absolute;transform-origin:50% 50%;opacity:.75;pointer-events:none}
+.duplo{display:flex;gap:10px;margin-top:14px}
+.duplo button{flex:1;height:50px;border-radius:25px;background:#007aff;color:#fff;font-size:17px;font-weight:600}
+.duplo button.s{background:#e3e3e8;color:#007aff}
+#toast{position:fixed;left:24px;right:24px;bottom:calc(env(safe-area-inset-bottom) + 24px);z-index:90;background:rgba(30,30,32,.94);color:#fff;border-radius:16px;padding:14px 18px;font-size:15px;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+.passo{padding:12px 18px;border-top:1px solid #e9e9ee;font-size:16px;line-height:1.38}.passo:first-child{border-top:0}
+</style>
+</head>
+<body>
+<div id="inicio"></div>
+<div id="favFundo"><div id="favIc"></div><div id="fav"></div></div>
+
+<div class="tela" id="ajustes">
+  <header><span></span><button id="aOk">OK</button></header>
+  <h1>Ajustes</h1>
+  <div class="tit" style="margin-top:0">CARTA</div>
+  <div class="cx">
+    <div id="agora"><div class="papel"><img id="agImg" alt=""></div><div><div class="nm" id="agNm"></div><small style="color:#8a8a8f;font-size:14px" id="agSub">é a carta que vai sair na próxima foto</small></div></div>
+    <div class="naipes" id="naipes"></div><div class="vals" id="vals"></div>
+  </div>
+  <div class="tit">FAVORITAS (SEGURE O ÍCONE DA CÂMERA)</div>
+  <div class="cx"><div class="favs" id="favs"></div></div>
+  <div class="nota">Toque numa favorita para trocar: ela fica laranja. Depois escolha o naipe e o valor em cima.</div>
+
+  <div class="tit">AO ARRASTAR</div>
+  <div class="cx">
+    <div id="prevF"><img id="prevImg" alt=""></div>
+    <div class="lin" style="border:0"><div class="t">Força do fantasma<input type="range" id="rFan" min="6" max="90"></div></div>
+    <div class="lin"><div class="t"><span>Tamanho inicial: <b id="vTam"></b></span><input type="range" id="rTam" min="10" max="60"></div></div>
+    <div class="lin"><div class="t">Lembrar o último tamanho<small>a próxima carta já vem do tamanho que você deixou na pinça</small></div><button class="ch" data-k="lembrar"></button></div>
+  </div>
+
+  <div class="tit">NO PAPEL</div>
+  <div class="cx">
+    <div class="lin"><div class="t">Seguir dobras<small>a carta entorta junto com o papel</small></div><button class="ch" data-k="dobras"></button></div>
+    <div class="lin"><div class="t">Inclinação automática<small>acompanha o papel, se você não girar na pinça</small></div><button class="ch" data-k="inclinar"></button></div>
+    <div class="lin"><div class="t">Desfoque igual ao da foto</div><button class="ch" data-k="desfocar"></button></div>
+  </div>
+
+  <div class="tit">TREINAR E CONFERIR</div>
+  <div class="cx">
+    <div class="lin"><div class="t">Modo treino<small>faz o efeito inteiro sem salvar nada no Fotos</small></div><button class="ch" data-k="treino"></button></div>
+    <button class="lin b" style="width:100%;text-align:left" id="bUlt"><span class="t">Últimas fotos</span></button>
+    <button class="lin b" style="width:100%;text-align:left" id="bComo"><span class="t">Como usar</span></button>
+  </div>
+
+  <div class="tit">TELA DE INÍCIO</div>
+  <div class="cx">
+    <button class="lin b" style="width:100%;text-align:left" id="bPapel"><span class="t">Escolher papel de parede</span></button>
+    <button class="lin b" style="width:100%;text-align:left" id="bPapelVolta"><span class="t">Voltar ao original</span></button>
+  </div>
+
+  <div class="tit">CÓPIA DOS AJUSTES</div>
+  <div class="cx">
+    <button class="lin b" style="width:100%;text-align:left" id="bExp"><span class="t">Exportar</span></button>
+    <button class="lin b" style="width:100%;text-align:left" id="bImp"><span class="t">Importar</span></button>
+  </div>
+  <div class="nota" style="text-align:center;margin-top:26px">Retrato 1.0<br><br>Cartas: “Vectorized Playing Cards” 1.3, © 2011 Chris Aguilar, licença LGPL 3 (gnu.org/licenses/lgpl-3.0), convertidas para imagem sem fundo. Naipe grande do Ás de Espadas: “Vector Playing Cards”, Byron Knoll.</div>
+</div>
+
+<div class="tela" id="ultimas"><header><button data-volta="ajustes">‹ Ajustes</button><b>Últimas fotos</b><span style="min-width:72px"></span></header><div class="nota" id="ulNota" style="margin:10px 4px"></div><div class="gal" id="gal"></div></div>
+
+<div class="tela" id="editar"><header><button data-volta="ultimas">‹ Voltar</button><b id="edTit">Ajustar</b><span style="min-width:72px"></span></header>
+  <div id="edCx" style="margin-top:8px"><img id="edIm" alt=""></div>
+  <div class="nota" id="edNota"></div>
+  <div class="duplo"><button class="s" id="edAj">Ajustar carta</button><button id="edSv">Salvar no Fotos</button></div></div>
+
+<div class="tela" id="como"><header><button data-volta="ajustes">‹ Ajustes</button><b>Como usar</b><span style="min-width:72px"></span></header>
+  <div class="cx" style="margin-top:12px">
+    <div class="passo"><b>1. Escolha a carta.</b> Segure o ícone da Câmera e toque numa favorita. A câmera já abre.</div>
+    <div class="passo"><b>2. Ponha a carta no papel.</b> Polegar na fileira do zoom e arraste, sem tirar da tela. A carta aparece fraquinha, um pouco acima do dedo.</div>
+    <div class="passo"><b>3. Gire ou mude o tamanho,</b> se precisar: encoste o indicador e faça a pinça.</div>
+    <div class="passo"><b>4. Solte.</b> A foto bate e já abre, com o papel vazio. Para desistir, solte na parte preta de baixo.</div>
+    <div class="passo"><b>Ficou ruim?</b> Arraste a foto para baixo e faça outra. A vazia não vai para o Fotos.</div>
+    <div class="passo"><b>5. Vire o iPhone para baixo.</b> A carta entra na hora, sem som, e a foto vai para o Fotos. Não aperte o botão lateral.</div>
+    <div class="passo"><b>6. Mostre.</b> Pinça para ampliar. O botão de compartilhar, embaixo à esquerda, só funciona depois que a carta entra.</div>
+    <div class="passo"><b>Plano B, sem virar:</b> dois toques na data, em cima (“Hoje”). A carta surge aos poucos.</div>
+    <div class="passo"><b>Voltar para os ícones:</b> arraste de baixo para cima, como no iPhone.</div>
+  </div></div>
+
+<input type="file" id="arqP" accept="image/*" style="display:none"><input type="file" id="arqI" accept=".json,application/json" style="display:none">
+<div id="toast"></div>
+<script>
+/* =====================================================================
+   PEÇA PRONTA (comum/telas): TELA DE INÍCIO FALSA igual à do Mosaico
+   print com os ícones transparentes por cima do papel de parede (1184 x 2576),
+   duas páginas (a 2ª volta sozinha), vidro da base e do Buscar (acordado ao abrir),
+   ícone escurece no toque, e o app abre crescendo do ícone / fecha encolhendo até ele
+   (animação de verdade do iPhone quando há a parte nativa; sem ela, uma parecida na página).
+   Uso: ver comum/telas/GUIA.md
+   ===================================================================== */
+function criarTelaInicio(o){
+  const raiz = o.raiz, ini = o.ini || 'ini/', PALCO = 1184 / 2576;
+  raiz.insertAdjacentHTML('beforeend',
+    '<div class="tiPalco"><div class="tiFundo"></div><div class="vidro tiDock"></div>' +
+    '<div class="vidro tiBusca"><span class="txt"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="3"/><path d="M15.5 15.5 22 22" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span>Buscar</span></span><span class="pts"><i class="on"></i><i></i></span></div>' +
+    '<div class="tiPags"><div class="pag"><img src="' + ini + 'pag1.webp" alt=""><canvas class="tiRot"></canvas><div class="tiToque"></div></div><div class="pag p2"><img src="' + ini + 'pag2.webp" alt=""></div></div>' +
+    '<img class="tiDockIc" src="' + ini + 'dock.webp" alt=""></div>');
+  const q = s => raiz.querySelector(s);
+  const palco = q('.tiPalco'), pg = q('.tiPags'), bu = q('.tiBusca'), pts = Array.from(raiz.querySelectorAll('.tiBusca .pts i')), toque = q('.tiToque');
+  let pal = {x:0, y:0, w:1, h:1};
+  function ajustar(){
+    const W = innerWidth, H = innerHeight; let w = W, h = W / PALCO; if(h < H){ h = H; w = H * PALCO; }
+    pal = {x:(W - w) / 2, y:(H - h) / 2, w, h};
+    Object.assign(palco.style, {left:pal.x + 'px', top:pal.y + 'px', width:w + 'px', height:h + 'px'});
+    q('.tiDock').style.borderRadius = (0.1014 * w) + 'px';
+    const g = document.createElement('canvas').getContext('2d'); g.font = '600 10px -apple-system, system-ui';
+    const f = 10 * (0.0946 * w) / g.measureText('Buscar').width, t = q('.tiBusca .txt'); t.style.fontSize = f + 'px';
+    const sv = t.querySelector('svg'); sv.style.width = sv.style.height = (0.0233 * w) + 'px'; sv.style.marginRight = (0.0135 * w) + 'px';
+    pts.forEach(i => { const d = 0.0195 * w; Object.assign(i.style, {width:d + 'px', height:d + 'px', margin:'0 ' + (0.0105 * w) + 'px'}); });
+    const s = 0.1588 * w; Object.assign(toque.style, {width:s + 'px', height:s + 'px'});
+  }
+  /* nomes desenhados na letra do iPhone (ex.: "Instagram"), do mesmo tamanho dos outros */
+  function desenhar(){
+    if(innerWidth > innerHeight) return;
+    ajustar();
+    const DPR = Math.max(2, devicePixelRatio || 2), c = q('.tiRot'), cw = Math.round(pal.w * DPR), ch = Math.round(pal.h * DPR);
+    c.width = cw; c.height = ch; const g = c.getContext('2d'); g.clearRect(0, 0, cw, ch);
+    (o.rotulos || []).forEach(r => {
+      const txt = typeof r.texto === 'function' ? r.texto() : r.texto; if(!txt) return;
+      g.font = '500 10px -apple-system, system-ui'; const f = 10 * (r.larg * cw) / g.measureText('Instagram').width;
+      g.font = '500 ' + f + 'px -apple-system, system-ui'; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+      g.fillText(txt, r.cx * cw, r.topo * ch + 0.705 * f);
+    });
+    /* bolinha vermelha (ex.: "1" de notificação) desenhada no mesmo quadro, por isso gruda no ícone */
+    const b = o.bolinha;
+    if(b && b.mostrar && b.mostrar()){
+      const r = b.d * cw / 2;
+      g.fillStyle = '#ff3b30'; g.beginPath(); g.arc(b.x * cw, b.y * ch, r, 0, Math.PI * 2); g.fill();
+      const tx = (typeof b.texto === 'function' ? b.texto() : b.texto) || '1';
+      g.fillStyle = '#fff'; g.font = '600 ' + (r * 1.15) + 'px -apple-system, system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(tx, b.x * cw, b.y * ch + r * 0.04);
+    }
+  }
+  function papel(url){ q('.tiFundo').style.backgroundImage = 'url("' + (url || ini + 'papel.jpg') + '")'; }
+  /* força o iPhone a redesenhar o vidro da base e do Buscar (na abertura às vezes fica escuro até tocar na tela) */
+  function acordarVidros(){
+    const vs = Array.from(raiz.querySelectorAll('.vidro'));
+    const f = () => {
+      vs.forEach(v => { v.style.webkitBackdropFilter = 'none'; v.style.backdropFilter = 'none'; v.style.transform = 'translateZ(0)'; void v.offsetWidth; });
+      requestAnimationFrame(() => vs.forEach(v => { v.style.webkitBackdropFilter = ''; v.style.backdropFilter = ''; v.style.transform = ''; }));
+    };
+    requestAnimationFrame(f); [150, 400, 800, 1500].forEach(t => setTimeout(f, t));
+  }
+  /* deslizar para o lado: só os ícones andam (papel de parede, Buscar e base ficam); a 2ª página volta sozinha */
+  let x0 = 0, y0 = 0, dx = 0, modo = '', na2 = false, tVolta = 0, tPts = 0, t0 = 0, arrastou = false;
+  const pos = (x, anim) => { pg.style.transition = anim ? 'transform .42s cubic-bezier(.25,.95,.3,1)' : 'none'; pg.style.transform = 'translate3d(' + x + 'px,0,0)'; };
+  const ponto = i => pts.forEach((p, k) => p.classList.toggle('on', k === i));
+  const mostrarPts = () => { clearTimeout(tPts); bu.classList.add('pg'); };
+  const esconderPts = () => { clearTimeout(tPts); tPts = setTimeout(() => bu.classList.remove('pg'), 700); };
+  const voltar = () => { clearTimeout(tVolta); mostrarPts(); na2 = false; pos(0, true); ponto(0); esconderPts(); };
+  raiz.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; dx = 0; modo = ''; t0 = Date.now(); }, {passive:true});
+  raiz.addEventListener('touchmove', e => {
+    const t = e.touches[0]; dx = t.clientX - x0;
+    if(!modo && Math.hypot(dx, t.clientY - y0) > 10){ modo = Math.abs(dx) > Math.abs(t.clientY - y0) ? 'lado' : 'outro'; if(modo === 'lado'){ clearTimeout(tVolta); mostrarPts(); soltar(); } }
+    if(modo !== 'lado') return;
+    let x = (na2 ? -pal.w : 0) + dx;
+    if(x > 0) x = x * 0.3; if(x < -pal.w) x = -pal.w + (x + pal.w) * 0.3;   // borrachinha nas pontas, igual ao iPhone
+    pos(x); ponto(x < -pal.w / 2 ? 1 : 0);
+  }, {passive:true});
+  raiz.addEventListener('touchend', () => {
+    if(modo !== 'lado') return;
+    const rapido = Math.abs(dx) / Math.max(1, Date.now() - t0) > 0.4;
+    if(!na2 && (dx < -pal.w * 0.4 || (rapido && dx < -30))){ na2 = true; pos(-pal.w, true); ponto(1); tVolta = setTimeout(voltar, 1000 + 420); }
+    else if(na2 && (dx > pal.w * 0.4 || (rapido && dx > 30))) voltar();
+    else { pos(na2 ? -pal.w : 0, true); ponto(na2 ? 1 : 0); if(na2) tVolta = setTimeout(voltar, 1000); else esconderPts(); }
+    arrastou = true; setTimeout(() => { arrastou = false; }, 60);
+  }, {passive:true});
+  function pagina1(){ clearTimeout(tVolta); na2 = false; pos(0); ponto(0); bu.classList.remove('pg'); }
+  /* toque nos ícones (posições em frações do print) */
+  const noPalco = e => ({x:(e.clientX - pal.x) / pal.w, y:(e.clientY - pal.y) / pal.h});
+  const perto = (e, p) => { const c = noPalco(e); return Math.abs(p.x - c.x) < 0.095 && Math.abs(p.y - c.y) < 0.05; };
+  let hold = null, xy = null;
+  function soltar(){ toque.classList.remove('on'); clearTimeout(hold); }
+  raiz.addEventListener('pointerdown', e => {
+    if(!e.isPrimary || na2) return; xy = [e.clientX, e.clientY];
+    const p = (o.icones || []).find(i => perto(e, i));
+    if(p){ const s = 0.1588 * pal.w; toque.style.left = (p.x * pal.w - s / 2) + 'px'; toque.style.top = (p.y * pal.h - s / 2) + 'px'; toque.classList.add('on'); }
+    clearTimeout(hold); if(o.segurar && o.segurar.quando()) hold = setTimeout(() => { soltar(); o.segurar.acao(); }, o.segurar.ms || 1500);
+  });
+  raiz.addEventListener('pointermove', e => { if(xy && Math.hypot(e.clientX - xy[0], e.clientY - xy[1]) > 12) soltar(); });
+  ['pointerup', 'pointercancel'].forEach(t => raiz.addEventListener(t, () => setTimeout(soltar, 80)));
+  raiz.addEventListener('click', e => { if(arrastou || na2) return; const p = (o.icones || []).find(i => perto(e, i)); if(p && p.acao) p.acao(p); });
+  /* abrir e fechar um app como no iPhone */
+  const icone = p => ({x:pal.x + p.x * pal.w, y:pal.y + p.y * pal.h, s:0.1588 * pal.w});
+  const doisQuadros = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const espera = ms => new Promise(r => setTimeout(r, ms));
+  const anim = (el, fr, d) => { try { return el.animate(fr, {duration:d, easing:'cubic-bezier(.2,.8,.2,1)'}); } catch(_) { return null; } };
+  let animando = false;
+  /* el = a tela do app; antes() mostra o app por baixo (e esconde a tela de início); depois() no fim */
+  async function abrirApp(p, el, antes, depois){
+    if(animando) return; animando = true; const ic = icone(p);
+    try {
+      if(o.nativo){
+        await Promise.resolve(o.nativo('telaCobrir')).catch(() => {});
+        antes(); await doisQuadros(); await espera(30);
+        await Promise.resolve(o.nativo('telaAbrir', ic)).catch(() => {});
+      } else {
+        el.style.zIndex = 45; el.style.transformOrigin = ic.x + 'px ' + ic.y + 'px';
+        const a = anim(el, [{transform:'scale(.14)', opacity:0, borderRadius:'60px'}, {transform:'scale(1)', opacity:1, borderRadius:'0px'}], 380);
+        await new Promise(r => { if(a) a.onfinish = r; else r(); });
+        antes(); el.style.zIndex = '';
+      }
+    } catch(_) { antes(); } finally { animando = false; }
+    depois && depois();
+  }
+  /* antes() mostra a tela de início por baixo */
+  async function fecharApp(p, el, antes, depois){
+    if(animando) return; animando = true; pagina1(); const ic = icone(p);
+    try {
+      if(o.nativo){
+        await Promise.resolve(o.nativo('telaFechar', ic)).catch(() => {});
+        antes(); acordarVidros(); await doisQuadros();
+        await Promise.resolve(o.nativo('telaFecharVai', ic)).catch(() => {});
+      } else {
+        antes(); acordarVidros(); el.style.zIndex = 45; el.style.transformOrigin = ic.x + 'px ' + ic.y + 'px';
+        const a = anim(el, [{transform:'scale(1)', opacity:1, borderRadius:'0px'}, {transform:'scale(.14)', opacity:0, borderRadius:'60px'}], 320);
+        await new Promise(r => { if(a) a.onfinish = r; else r(); });
+        el.style.zIndex = '';
+      }
+    } catch(_) { antes(); } finally { animando = false; }
+    depois && depois();
+  }
+  document.addEventListener('visibilitychange', () => { if(!document.hidden) acordarVidros(); });
+  papel(null);
+  return {ajustar, desenhar, papel, acordarVidros, pagina1, abrirApp, fecharApp, icone, animando:() => animando};
+}
+
+</script>
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s), NAT=!!(window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.retrato);
+const nat=(cmd,a)=>NAT?webkit.messageHandlers.retrato.postMessage(Object.assign({cmd},a||{})):Promise.resolve(null);
+const sis=(n,v)=>{try{webkit.messageHandlers[n].postMessage(v);}catch(_){}};
+const CAM={x:.8445,y:.7115}, AJ={x:.1546,y:.1390};
+const N={S:'♠',H:'♥',C:'♣',D:'♦'}, NOME={S:'Espadas',H:'Copas',C:'Paus',D:'Ouros'};
+const VAL=['A','2','3','4','5','6','7','8','9','10','J','Q','K'], VN={A:'Ás',J:'Valete',Q:'Dama',K:'Rei'};
+const na=c=>c.slice(-1), va=c=>c.slice(0,-1), url=c=>'cartas/'+c+'.png';
+const curto=c=>va(c)+'<span class="'+('HD'.includes(na(c))?'verm':'')+'">'+N[na(c)]+'</span>', longo=c=>(VN[va(c)]||va(c))+' de '+NOME[na(c)];
+const valida=c=>typeof c==='string'&&N[na(c)]&&VAL.includes(va(c));
+let cfg={carta:'9S',fav:['9S','10H','2D','AS'],fantasma:.3,tamanho:.2,ultimo:.2,lembrar:true,dobras:true,inclinar:true,desfocar:true,treino:false};
+const guardar=()=>nat('gravar',{cfg}).catch(()=>{});
+let tT=0; const toast=(t,ms)=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),ms||2200);};
+
+/* ---------- tela de ícones (peça pronta do Mosaic) ---------- */
+let papel=''; try{papel=localStorage.getItem('rt_papel')||'';}catch(_){}
+const ti=window.ti=criarTelaInicio({raiz:$('#inicio'),ini:'ini/',nativo:null,rotulos:[{texto:'Instagram',cx:.6153,topo:.6471,larg:.1588}],icones:[{x:AJ.x,y:AJ.y,acao:()=>abrirAjustes()}]});
+ti.papel(papel||null);
+const hit=document.createElement('div'); hit.id='hit'; $('#inicio .tiPags .pag').appendChild(hit);
+function arrumar(){ ti.desenhar(); const i=ti.icone(CAM), p=$('#inicio .tiPalco').getBoundingClientRect(); Object.assign(hit.style,{left:(i.x-p.left-i.s/2)+'px',top:(i.y-p.top-i.s/2)+'px',width:i.s+'px',height:i.s+'px'}); }
+addEventListener('resize',arrumar);
+
+/* ---------- câmera ---------- */
+let abrindo=false;
+function abrirCamera(){ if(abrindo)return; abrindo=true; const i=ti.icone(CAM); ti.pagina1();
+  nat('abrir',{x:i.x,y:i.y,s:i.s}).catch(()=>{}); if(!NAT)toast('A câmera abre só no iPhone'); setTimeout(()=>abrindo=false,700); }
+window.camFechou=()=>{abrindo=false;ti.acordarVidros();};
+let hx=0,hy=0,hT=0,segurou=false,valido=false;
+hit.addEventListener('pointerdown',e=>{ if(!e.isPrimary)return; hx=e.clientX;hy=e.clientY;segurou=false;valido=true;hit.classList.add('on');clearTimeout(hT);hT=setTimeout(()=>{segurou=true;hit.classList.remove('on');abrirFav();},430); });
+hit.addEventListener('pointermove',e=>{ if(Math.hypot(e.clientX-hx,e.clientY-hy)>12){clearTimeout(hT);valido=false;hit.classList.remove('on');} });
+hit.addEventListener('pointerup',()=>{ clearTimeout(hT);setTimeout(()=>hit.classList.remove('on'),80);if(valido&&!segurou)abrirCamera();valido=false; });
+hit.addEventListener('pointercancel',()=>{clearTimeout(hT);valido=false;hit.classList.remove('on');});
+
+/* ---------- segurar o ícone: 4 favoritas + outra carta ---------- */
+function abrirFav(){
+  nat('vibrar').catch(()=>{});
+  const i=ti.icone(CAM), f=$('#fav'), ic=$('#favIc'), p=$('#inicio .tiPalco').getBoundingClientRect();
+  Object.assign(ic.style,{left:(i.x-i.s/2)+'px',top:(i.y-i.s/2)+'px',width:i.s+'px',height:i.s+'px',backgroundImage:'url(ini/pag1.webp)',backgroundSize:p.width+'px '+p.height+'px',backgroundPosition:-(i.x-p.left-i.s/2)+'px '+-(i.y-p.top-i.s/2)+'px'});
+  f.innerHTML=cfg.fav.map(c=>'<button data-c="'+c+'"><i>★</i><span>'+curto(c)+'</span>'+(c===cfg.carta?'<em>✓</em>':'')+'</button>').join('')+'<hr><button data-c="outra"><i>⋯</i><span>Outra carta…</span></button>';
+  const h=4*44+44+13+16; f.style.right=Math.max(12,innerWidth-(i.x+i.s/2))+'px'; f.style.top=(i.y-i.s/2-h-12)+'px';
+  tFav=Date.now(); $('#favFundo').classList.add('on');
+}
+let tFav=0;
+$('#favFundo').addEventListener('click',e=>{
+  if(Date.now()-tFav<350)return;   /* o próprio dedo que segurou, soltando */
+  const b=e.target.closest('button'); $('#favFundo').classList.remove('on'); if(!b)return;
+  if(b.dataset.c==='outra'){ abrirAjustes(); return; }
+  escolher(b.dataset.c); guardar().then(()=>abrirCamera());
+});
+
+/* ---------- ajustes ---------- */
+let trocando=-1;
+function mostrar(id){ document.querySelectorAll('.tela').forEach(t=>t.classList.toggle('on',t.id===id)); if(id)$('#'+id).scrollTop=0; sis('estilo',id?'escuro':'claro'); }
+function abrirAjustes(){ trocando=-1; encher(); mostrar('ajustes'); }
+$('#aOk').onclick=()=>{ guardar(); mostrar(''); ti.acordarVidros(); };
+document.querySelectorAll('[data-volta]').forEach(b=>b.onclick=()=>{ mostrar(b.dataset.volta); if(b.dataset.volta==='ultimas')listar(); });
+function escolher(c){ if(!valida(c))return; if(trocando>=0)cfg.fav[trocando]=c; else cfg.carta=c; }
+function encher(){
+  const c=trocando>=0?cfg.fav[trocando]:cfg.carta;
+  $('#agImg').src=url(c); $('#agNm').textContent=longo(c); $('#agSub').textContent=trocando>=0?'trocando a favorita '+(trocando+1):'é a carta que vai sair na próxima foto';
+  $('#naipes').innerHTML=Object.keys(N).map(n=>'<button data-n="'+n+'" class="'+('HD'.includes(n)?'verm ':'')+(n===na(c)?'on':'')+'">'+N[n]+'</button>').join('');
+  $('#vals').innerHTML=VAL.map(v=>'<button data-v="'+v+'" class="'+(v===va(c)?'on':'')+'">'+v+'</button>').join('');
+  $('#favs').innerHTML=cfg.fav.map((f,i)=>'<button data-i="'+i+'" class="'+(i===trocando?'on':'')+'">'+curto(f)+'</button>').join('');
+  $('#rFan').value=Math.round(cfg.fantasma*100); $('#rTam').value=Math.round(cfg.tamanho*100); $('#vTam').textContent=Math.round(cfg.tamanho*100)+'% da foto';
+  $('#prevImg').src=url(cfg.carta); $('#prevImg').style.opacity=cfg.fantasma;
+  document.querySelectorAll('.ch').forEach(b=>b.classList.toggle('on',!!cfg[b.dataset.k]));
+}
+$('#naipes').onclick=e=>{const b=e.target.closest('button');if(!b)return;const c=trocando>=0?cfg.fav[trocando]:cfg.carta;escolher(va(c)+b.dataset.n);encher();guardar();};
+$('#vals').onclick=e=>{const b=e.target.closest('button');if(!b)return;const c=trocando>=0?cfg.fav[trocando]:cfg.carta;escolher(b.dataset.v+na(c));encher();guardar();};
+$('#favs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;trocando=trocando===i?-1:i;encher();if(trocando>=0)$('#ajustes').scrollTo({top:0,behavior:'smooth'});};
+$('#rFan').oninput=e=>{cfg.fantasma=e.target.value/100;$('#prevImg').style.opacity=cfg.fantasma;}; $('#rFan').onchange=guardar;
+$('#rTam').oninput=e=>{cfg.tamanho=cfg.ultimo=e.target.value/100;$('#vTam').textContent=e.target.value+'% da foto';}; $('#rTam').onchange=guardar;
+document.querySelectorAll('.ch').forEach(b=>b.onclick=()=>{cfg[b.dataset.k]=!cfg[b.dataset.k];b.classList.toggle('on',cfg[b.dataset.k]);guardar();});
+$('#bComo').onclick=()=>mostrar('como');
+$('#bPapel').onclick=()=>$('#arqP').click();
+$('#bPapelVolta').onclick=()=>{papel='';try{localStorage.removeItem('rt_papel');}catch(_){}ti.papel(null);toast('Papel de parede original');};
+$('#arqP').onchange=()=>{const f=$('#arqP').files[0];$('#arqP').value='';if(!f)return;const im=new Image(),u=URL.createObjectURL(f);
+  im.onload=()=>{const k=Math.min(1,1600/im.height),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    papel=c.toDataURL('image/jpeg',.9);try{localStorage.setItem('rt_papel',papel);}catch(_){}ti.papel(papel);URL.revokeObjectURL(u);toast('Papel de parede trocado');};
+  im.onerror=()=>toast('Não consegui abrir essa imagem');im.src=u;};
+$('#bExp').onclick=()=>nat('exportar',{texto:JSON.stringify({app:'retrato',cfg,papel})});
+$('#bImp').onclick=()=>$('#arqI').click();
+function limpo(o){ const r={}; for(const k in cfg){ if(!(k in o))continue; const v=o[k];
+  if(k==='carta'){if(valida(v))r[k]=v;} else if(k==='fav'){if(Array.isArray(v)&&v.length===4&&v.every(valida))r[k]=v;} else if(typeof v===typeof cfg[k]&&(typeof v!=='number'||(v>0&&v<=1)))r[k]=v; else if(typeof cfg[k]==='boolean'&&(v===0||v===1))r[k]=!!v; } return r; }
+$('#arqI').onchange=async()=>{const f=$('#arqI').files[0];$('#arqI').value='';if(!f)return;try{const o=JSON.parse(await f.text());if(o.app!=='retrato')throw 0;Object.assign(cfg,limpo(o.cfg||{}));
+  if(typeof o.papel==='string'&&/^data:image\/|^$/.test(o.papel)){papel=o.papel;try{localStorage.setItem('rt_papel',papel);}catch(_){}ti.papel(papel||null);}
+  guardar();encher();toast('Ajustes importados');}catch(_){toast('Esse arquivo não é do Retrato');}};
+
+/* ---------- últimas fotos: conferir, ajustar e salvar de novo ---------- */
+let L=[],ed=null;
+async function listar(){ L=(await nat('ultimas').catch(()=>null))||[]; $('#ulNota').textContent=L.length?'As 10 últimas em que a carta entrou. Toque numa para conferir, ajustar a carta e salvar de novo.':'Nenhuma ainda. As fotos aparecem aqui depois que a carta entra.';
+  $('#gal').innerHTML=L.map((f,i)=>'<button data-i="'+i+'" style="background-image:url('+f.mini+')"></button>').join(''); }
+$('#bUlt').onclick=()=>{mostrar('ultimas');listar();};
+$('#gal').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const id=L[+b.dataset.i].id,v=await nat('ver',{id}).catch(()=>null);if(!v)return;const d=v.dados||{};
+  ed={id,antes:v.antes,depois:v.depois,x:d.x||.5,y:d.y||.5,l:d.l||.2,a:d.a||0,carta:d.carta||cfg.carta,ajustando:false};mostrar('editar');pintar();};
+function pintar(){ const im=$('#edIm'),cx=$('#edCx'); cx.style.backgroundImage='url('+(ed.ajustando?ed.antes:ed.depois)+')'; im.style.display=ed.ajustando?'':'none'; im.src=url(ed.carta);
+  const t=new Image();t.onload=()=>{cx.style.aspectRatio=t.width+'/'+t.height;por();};t.src=ed.antes;
+  $('#edNota').textContent=ed.ajustando?'Arraste com um dedo. Com dois, gire e mude o tamanho.':longo(ed.carta); $('#edAj').textContent=ed.ajustando?'Imprimir de novo':'Ajustar carta'; $('#edSv').style.display=ed.ajustando?'none':''; }
+function por(){ const im=$('#edIm'),W=$('#edCx').clientWidth,H=$('#edCx').clientHeight,w=ed.l*W,h=w*1.395; Object.assign(im.style,{width:w+'px',left:(ed.x*W-w/2)+'px',top:(ed.y*H-h/2)+'px',transform:'rotate('+ed.a+'rad)'}); }
+let g0=null; const pt=(e,i)=>[e.touches[i].clientX,e.touches[i].clientY];
+function marca(e){ const n=e.touches.length; if(!n||!ed||!ed.ajustando){g0=null;return;} const a=pt(e,0),b=n>1?pt(e,1):null; g0={n,m:b?[(a[0]+b[0])/2,(a[1]+b[1])/2]:a,d:b?Math.hypot(b[0]-a[0],b[1]-a[1]):1,r:b?Math.atan2(b[1]-a[1],b[0]-a[0]):0,x:ed.x,y:ed.y,l:ed.l,a:ed.a}; }
+['touchstart','touchend','touchcancel'].forEach(t=>$('#edCx').addEventListener(t,marca,{passive:true}));
+$('#edCx').addEventListener('touchmove',e=>{ if(!g0)return; e.preventDefault(); if(e.touches.length!==g0.n){marca(e);return;} const a=pt(e,0),b=g0.n>1?pt(e,1):null,m=b?[(a[0]+b[0])/2,(a[1]+b[1])/2]:a,W=$('#edCx').clientWidth,H=$('#edCx').clientHeight;
+  ed.x=Math.min(1,Math.max(0,g0.x+(m[0]-g0.m[0])/W)); ed.y=Math.min(1,Math.max(0,g0.y+(m[1]-g0.m[1])/H));
+  if(b){ed.l=Math.min(.9,Math.max(.06,g0.l*Math.hypot(b[0]-a[0],b[1]-a[1])/g0.d));ed.a=g0.a+Math.atan2(b[1]-a[1],b[0]-a[0])-g0.r;} por(); },{passive:false});
+let indo=false; const pedido=s=>nat('refazer',{id:ed.id,x:ed.x,y:ed.y,l:ed.l,a:ed.a,carta:ed.carta,salvar:s});
+$('#edAj').onclick=async()=>{ if(indo)return; if(!ed.ajustando){ed.ajustando=true;ed.mudou=true;pintar();return;} indo=true;toast('Imprimindo…',9000); const r=await pedido(false).catch(()=>null); indo=false;
+  if(typeof r==='string'){ed.depois=r;ed.ajustando=false;pintar();toast('Pronto. Confira e salve.');}else toast('Não consegui refazer essa foto'); };
+$('#edSv').onclick=async()=>{ if(indo)return; if(!ed.mudou){toast('Essa já está no Fotos. Ajuste a carta para salvar outra.');return;} indo=true;toast('Salvando…',9000); const r=await pedido(true).catch(()=>null); indo=false; if(r==='salva')ed.mudou=false; toast(r==='salva'?'Salva no Fotos':'Não consegui salvar. Confira o acesso às fotos em Ajustes do iPhone.',3200); };
+
+/* ---------- começar ---------- */
+(async()=>{ const c=await nat('cfg').catch(()=>null); if(c){Object.assign(cfg,limpo(c));} requestAnimationFrame(()=>{arrumar();ti.acordarVidros();}); sis('estilo','claro'); })();
+arrumar();
+window._teste={abrirCamera,abrirFav,abrirAjustes,mostrar,cfg:()=>cfg,passo:p=>nat('ensaio',{passo:p})};
+})();
+</script>
+</body>
+</html>
