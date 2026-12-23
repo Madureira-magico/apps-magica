@@ -46,26 +46,34 @@ jobs:
           Y
           cd $T && xcodegen generate
           xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -derivedDataPath ddr build 2>&1 | grep -E "error:|warning: .*retrato|extras|BUILD|\.swift:.*warning" | sort -u | tail -60
-          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -derivedDataPath dd build 2>&1 | grep -E "error:|BUILD" | sort -u | tail -40
-      - name: Ensaio no iPhone simulado
+      - name: Folha num app minimo
         run: |
-          mkdir -p fora; APP=$(find build/r/dd -name App.app -path '*iphonesimulator*' | head -1)
-          xcrun simctl list devices available | grep iPhone | head -30
+          M=$PWD/m; mkdir -p $M/App fora; cp teste/mini/main.swift apps/retrato/extras/Folha.swift $M/App/; cp teste/p*.jpg $M/App/
+          cat > $M/project.yml <<Y
+          name: Mini
+          options: {deploymentTarget: {iOS: "15.0"}}
+          targets:
+            Mini:
+              type: application
+              platform: iOS
+              scheme: {}
+              sources: [{path: App}]
+              info:
+                path: App/Info.plist
+                properties: {UILaunchScreen: {}, UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait], NSPhotoLibraryAddUsageDescription: x, CFBundleLocalizations: [pt-BR], CFBundleDevelopmentRegion: pt-BR}
+              settings: {base: {PRODUCT_BUNDLE_IDENTIFIER: br.teste.mini, PRODUCT_NAME: Mini, TARGETED_DEVICE_FAMILY: "1", SWIFT_VERSION: "5.0"}}
+          Y
+          cd $M && xcodegen generate && xcodebuild -project Mini.xcodeproj -scheme Mini -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -derivedDataPath dd build 2>&1 | grep -E "error:|BUILD" | sort -u; cd ..
+          APP=$(find m/dd -name Mini.app | head -1)
           D=$(xcrun simctl list devices available | grep -E "iPhone 1[67] Pro \(" | head -1 | grep -oE '[0-9A-F-]{36}')
-          xcrun simctl boot $D; xcrun simctl bootstatus $D -b
+          xcrun simctl boot $D; xcrun simctl bootstatus $D -b; sleep 60
           xcrun simctl install $D "$APP"
-          xcrun simctl privacy $D grant photos br.teste.retrato; xcrun simctl privacy $D grant camera br.teste.retrato
-          xcrun simctl addmedia $D teste/p0.jpg teste/p32.jpg teste/p-26.jpg || true
           xcrun simctl io $D recordVideo --codec h264 --force fora/ensaio.mp4 & V=$!; sleep 3
-          R="8:imagem,10:js _teste.abrirCamera(),16:soltar,30:virar,34:desvirar,38:comumshare,50:sair,54:share,64:raiox,68:sair,74:share,82:sair,86:share,92:sair,96:voltar,100:fechar"
-          SIMCTL_CHILD_RETRATO_ENSAIO="$R" xcrun simctl launch --stdout=$PWD/fora/saida.txt --stderr=$PWD/fora/erros.txt $D br.teste.retrato
+          R="10:comum,55:raiox,60:sair,70:folha,110:raiox,120:sair,130:folha,150:sair,160:folha,175:sair"
+          SIMCTL_CHILD_ROTEIRO="$R" xcrun simctl launch --stdout=$PWD/fora/saida.txt --stderr=$PWD/fora/erros.txt $D br.teste.mini
           T0=$(date +%s)
-          for i in 36 45 53 62 72 80 85 90 95 104; do while [ $(( $(date +%s) - T0 )) -lt $i ]; do sleep 0.2; done; xcrun simctl io $D screenshot fora/t$i.png >/dev/null 2>&1; echo "foto $i em $(( $(date +%s) - T0 ))"; done
+          for i in 8 30 58 67 90 118 128 145 158 180; do while [ $(( $(date +%s) - T0 )) -lt $i ]; do sleep 0.2; done; xcrun simctl io $D screenshot fora/t$i.png >/dev/null 2>&1; echo "foto $i em $(( $(date +%s) - T0 ))"; done
           kill -INT $V; sleep 4
-          head -c 3000 fora/saida.txt
-          C=$(xcrun simctl get_app_container $D br.teste.retrato data); cp -R "$C/Documents/ultimas" fora/ultimas || true; ls -R fora/ultimas | head -30
-          xcrun simctl spawn $D log show --last 3m --predicate 'process == "App" AND messageType >= 16' --style compact 2>/dev/null | tail -30 > fora/log.txt || true
-          ls ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null && cp ~/Library/Logs/DiagnosticReports/App*.ips fora/ || true
       - if: always()
         uses: actions/upload-artifact@v4
         with: {name: ensaio, path: fora, retention-days: 3}
