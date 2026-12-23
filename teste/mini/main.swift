@@ -21,6 +21,7 @@ final class Tela: UIViewController {
         case "sair": dismiss(animated: true)
         case "raiox": if let f = presentedViewController as? FolhaFotos { f.raioX() } else if let v = presentedViewController?.view { print(v.perform(NSSelectorFromString("recursiveDescription")).takeUnretainedValue()) }
         default:
+            FolhaFotos.topoReal = s == "folhb" ? 110 : 96
             let f = FolhaFotos(im, antigas: ant, arquivo: url); f.falhou = { print("FALHOU") }
             f.abrir(em: self, de: foto.convert(foto.bounds, to: nil)) { self.foto.isHidden = $0; print("atras", $0) }
         }

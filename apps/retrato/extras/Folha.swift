@@ -11,7 +11,7 @@ final class FolhaFotos: UIViewController {
     private let principal = UIImageView(), visto = UIImageView()
     private var k: CGFloat { view.bounds.width / 402 }
     /// quanto do topo da folha verdadeira (nome do arquivo e X) fica escondido atrás da nossa parte de cima
-    static var topoReal: CGFloat = 104
+    static var topoReal: CGFloat = 96
     /// a folha verdadeira não carregou: quem chamou abre a comum
     var falhou: (() -> Void)?
 
@@ -65,8 +65,7 @@ final class FolhaFotos: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = cor
         // a folha de verdade
-        addChild(real); caixa.clipsToBounds = true; caixa.addSubview(real.view); view.addSubview(caixa); real.didMove(toParent: self)
-        real.view.backgroundColor = .clear
+        caixa.clipsToBounds = true; view.addSubview(caixa)
         titulo.text = "1 Foto Selecionada"; titulo.font = .systemFont(ofSize: 17, weight: .semibold); titulo.textColor = .label
         titulo.adjustsFontSizeToFitWidth = true
         view.addSubview(titulo); view.addSubview(mini); mini.layer.shadowOpacity = 0
@@ -74,6 +73,13 @@ final class FolhaFotos: UIViewController {
         rolo.addSubview(vizinhas); rolo.addSubview(principal); principal.addSubview(visto); view.addSubview(rolo)
         fechar.setImage(UIImage(systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 18.5, weight: .medium)), for: .normal)
         fechar.tintColor = .label; fechar.addTarget(self, action: #selector(sair), for: .touchUpInside)
+    }
+    override func viewWillAppear(_ a: Bool) {
+        super.viewWillAppear(a)
+        if real.parent != nil { return }
+        // só entra com a folha já no tamanho certo
+        addChild(real); real.view.backgroundColor = .clear
+        caixa.addSubview(real.view); view.setNeedsLayout(); view.layoutIfNeeded(); real.didMove(toParent: self)
     }
     @objc private func sair() { presentingViewController?.dismiss(animated: true) }
 
@@ -84,7 +90,7 @@ final class FolhaFotos: UIViewController {
         // contatos começam em 384,7 a partir do topo da folha
         let topo = 377 * k
         caixa.frame = CGRect(x: 0, y: topo, width: W, height: max(0, view.bounds.height - topo))
-        real.view.frame = CGRect(x: 0, y: -Self.topoReal, width: W, height: caixa.bounds.height + Self.topoReal)
+        if real.parent != nil { real.view.frame = CGRect(x: 0, y: -Self.topoReal, width: W, height: caixa.bounds.height + Self.topoReal) }
         if montada { return }
         montada = true
         quadro(mini, imagem, q(31.3, 31.3, 64, 64), 14 * k)
@@ -117,7 +123,7 @@ final class FolhaFotos: UIViewController {
 
     // MARK: o voo da foto
     private var voo: UIImageView?, marca: UIImageView?, relogio: CADisplayLink?, atras: ((Bool) -> Void)?
-    private var partida = CGRect.zero, comecou: CFTimeInterval = 0
+    private var partida = CGRect.zero, comecou: CFTimeInterval = 0, subindo = false
 
     /// Sobe a folha com a foto voando de `de` (no espaço da janela) até a fileira. `atras` esconde/mostra a foto da tela de trás.
     func abrir(em tela: UIViewController, de: CGRect, atras: @escaping (Bool) -> Void) {
@@ -147,6 +153,10 @@ final class FolhaFotos: UIViewController {
         let H = j.bounds.height, k = self.k, fim = H - view.bounds.height
         let y = f.convert(CGPoint.zero, to: base).y
         let p = min(1, max(0, (H - y) / max(1, H - fim)))
+        // no primeiro quadro o iPhone já dá a folha como "em cima": espera ela aparecer lá embaixo para a foto sair junto
+        if !subindo {
+            if p < 0.6 { subindo = true; comecou = CACurrentMediaTime() } else if CACurrentMediaTime() - comecou < 0.7 { return }
+        }
         let alvo = CGRect(x: j.bounds.width / 2 - 92.5 * k, y: fim + 121.7 * k, width: 185 * k, height: 247 * k)
         func e(_ a: CGFloat, _ b: CGFloat) -> CGFloat { a + (b - a) * p }
         v.frame = CGRect(x: e(partida.minX, alvo.minX), y: e(partida.minY, alvo.minY), width: e(partida.width, alvo.width), height: e(partida.height, alvo.height))
