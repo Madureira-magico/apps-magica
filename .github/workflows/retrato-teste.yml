@@ -3,7 +3,7 @@ on:
   push:
     branches: [retrato-teste]
 permissions:
-  contents: write
+  contents: read
 jobs:
   testar:
     runs-on: macos-26-intel
@@ -46,38 +46,8 @@ jobs:
           Y
           cd $T && xcodegen generate
           xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -derivedDataPath ddr build 2>&1 | grep -E "error:|warning: .*retrato|extras|BUILD|\.swift:.*warning" | sort -u | tail -60
-      - name: Folha num app minimo
-        run: |
-          M=$PWD/m; mkdir -p $M/App fora; cp teste/mini/main.swift apps/retrato/extras/Folha.swift $M/App/; cp teste/p*.jpg $M/App/
-          cat > $M/project.yml <<Y
-          name: Mini
-          options: {deploymentTarget: {iOS: "15.0"}}
-          targets:
-            Mini:
-              type: application
-              platform: iOS
-              scheme: {}
-              sources: [{path: App}]
-              info:
-                path: App/Info.plist
-                properties: {UILaunchScreen: {}, UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait], NSPhotoLibraryAddUsageDescription: x, CFBundleLocalizations: [pt-BR], CFBundleDevelopmentRegion: pt-BR}
-              settings: {base: {PRODUCT_BUNDLE_IDENTIFIER: br.teste.mini, PRODUCT_NAME: Mini, TARGETED_DEVICE_FAMILY: "1", SWIFT_VERSION: "5.0"}}
-          Y
-          cd $M && xcodegen generate && xcodebuild -project Mini.xcodeproj -scheme Mini -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -derivedDataPath dd build 2>&1 | grep -E "error:|BUILD" | sort -u; cd ..
-          APP=$(find m/dd -name Mini.app | head -1)
-          D=$(xcrun simctl list devices available | grep -E "iPhone 1[67] Pro \(" | head -1 | grep -oE '[0-9A-F-]{36}')
-          xcrun simctl boot $D; xcrun simctl bootstatus $D -b; sleep 30
-          xcrun simctl install $D "$APP"
-          xcrun simctl io $D recordVideo --codec h264 --force fora/ensaio.mp4 & V=$!; sleep 3
-          R="8:folha,35:sair,45:folha,60:sair,70:folha,85:sair"
-          SIMCTL_CHILD_ROTEIRO="$R" xcrun simctl launch --stdout=$PWD/fora/saida.txt --stderr=$PWD/fora/erros.txt $D br.teste.mini
-          T0=$(date +%s)
-          for i in 95; do while [ $(( $(date +%s) - T0 )) -lt $i ]; do sleep 0.2; done; xcrun simctl io $D screenshot fora/t$i.png >/dev/null 2>&1; echo "foto $i em $(( $(date +%s) - T0 ))"; done
-          kill -INT $V; sleep 4
-      - if: always()
-        name: Guardar o resultado no ramo retrato-resultado
-        run: |
-          xcrun simctl shutdown all || true; sleep 5
-          cd fora && for f in t*.png; do sips -Z 1100 "$f" >/dev/null; done
-          git init -q -b retrato-resultado && git add -A && git -c user.name=robo -c user.email=robo@local commit -qm "ensaio"
-          for n in 1 2 3 4 5; do git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" retrato-resultado && break; sleep 15; done
+          echo "== ACAO"; find ddr -path "*App.app*" -name "*.actionsdata" | head; python3 - <<'P'
+          import glob,json
+          for f in glob.glob('ddr/**/App.app/Metadata.appintents/*.actionsdata',recursive=True):
+              d=json.load(open(f)); print('ACAO',[(k,v.get('title',{}).get('key'),v.get('openAppWhenRun')) for k,v in d['actions'].items()])
+          P

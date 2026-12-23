@@ -95,7 +95,7 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
             #endif
         }
         barra(true, false)
-        if direto { janela.abrirDireto(); Arquivo.permissao { [weak self] _ in self?.miniaturas() }; return }
+        if direto { janela.abrirDireto(); DispatchQueue.main.async { Atalhos.destampar() }; Arquivo.permissao { [weak self] _ in self?.miniaturas() }; return }
         janela.abrir { [weak self] in
             Arquivo.permissao { _ in self?.miniaturas() }
         }

@@ -124,6 +124,7 @@ final class FolhaFotos: UIViewController {
     // MARK: o voo da foto
     private var voo: UIImageView?, marca: UIImageView?, relogio: CADisplayLink?, atras: ((Bool) -> Void)?
     private var partida = CGRect.zero, comecou: CFTimeInterval = 0, subindo = false, apareceu = false
+    private var ultimo: CGFloat = 0, duvida = false
 
     /// Sobe a folha com a foto voando de `de` (no espaço da janela) até a fileira. `atras` esconde/mostra a foto da tela de trás.
     func abrir(em tela: UIViewController, de: CGRect, atras: @escaping (Bool) -> Void) {
@@ -164,6 +165,9 @@ final class FolhaFotos: UIViewController {
         if !subindo {
             if p < 0.6 { subindo = true; comecou = CACurrentMediaTime() } else if !apareceu { return }
         }
+        // num engasgo o iPhone informa a folha adiantada por um quadro: salto grande só vale se o quadro seguinte confirmar
+        if p - ultimo > 0.3, !duvida { duvida = true; return }
+        duvida = false; ultimo = p
         let alvo = CGRect(x: j.bounds.width / 2 - 92.5 * k, y: fim + 121.7 * k, width: 185 * k, height: 247 * k)
         func e(_ a: CGFloat, _ b: CGFloat) -> CGFloat { a + (b - a) * p }
         v.frame = CGRect(x: e(partida.minX, alvo.minX), y: e(partida.minY, alvo.minY), width: e(partida.width, alvo.width), height: e(partida.height, alvo.height))
