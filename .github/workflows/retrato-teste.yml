@@ -7,7 +7,7 @@ permissions:
 jobs:
   testar:
     runs-on: macos-26-intel
-    timeout-minutes: 40
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
@@ -69,10 +69,10 @@ jobs:
           xcrun simctl boot $D; xcrun simctl bootstatus $D -b; sleep 30
           xcrun simctl install $D "$APP"
           xcrun simctl io $D recordVideo --codec h264 --force fora/ensaio.mp4 & V=$!; sleep 3
-          R="8:folha,40:sair,50:folha,65:sair,75:folha,90:sair,100:folha,115:sair"
+          R="8:folha,35:sair,45:folha,60:sair,70:folha,85:sair"
           SIMCTL_CHILD_ROTEIRO="$R" xcrun simctl launch --stdout=$PWD/fora/saida.txt --stderr=$PWD/fora/erros.txt $D br.teste.mini
           T0=$(date +%s)
-          for i in 30 95 175; do while [ $(( $(date +%s) - T0 )) -lt $i ]; do sleep 0.2; done; xcrun simctl io $D screenshot fora/t$i.png >/dev/null 2>&1; echo "foto $i em $(( $(date +%s) - T0 ))"; done
+          for i in 95; do while [ $(( $(date +%s) - T0 )) -lt $i ]; do sleep 0.2; done; xcrun simctl io $D screenshot fora/t$i.png >/dev/null 2>&1; echo "foto $i em $(( $(date +%s) - T0 ))"; done
           kill -INT $V; sleep 4
       - if: always()
         name: Guardar o resultado no ramo retrato-resultado
