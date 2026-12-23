@@ -45,7 +45,6 @@ jobs:
               settings: {base: {PRODUCT_BUNDLE_IDENTIFIER: br.teste.retrato, PRODUCT_NAME: App, TARGETED_DEVICE_FAMILY: "1", SWIFT_VERSION: "5.0", ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon}}
           Y
           cd $T && xcodegen generate
-          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -derivedDataPath ddr build 2>&1 | grep -E "error:|warning: .*retrato|extras|BUILD|\.swift:.*warning" | sort -u | tail -60
       - name: Folha num app minimo
         run: |
           M=$PWD/m; mkdir -p $M/App fora; cp teste/mini/main.swift apps/retrato/extras/Folha.swift $M/App/; cp teste/p*.jpg $M/App/
@@ -66,7 +65,7 @@ jobs:
           cd $M && xcodegen generate && xcodebuild -project Mini.xcodeproj -scheme Mini -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -derivedDataPath dd build 2>&1 | grep -E "error:|BUILD" | sort -u; cd ..
           APP=$(find m/dd -name Mini.app | head -1)
           D=$(xcrun simctl list devices available | grep -E "iPhone 1[67] Pro \(" | head -1 | grep -oE '[0-9A-F-]{36}')
-          xcrun simctl boot $D; xcrun simctl bootstatus $D -b; sleep 60
+          xcrun simctl boot $D; xcrun simctl bootstatus $D -b; sleep 30
           xcrun simctl install $D "$APP"
           xcrun simctl io $D recordVideo --codec h264 --force fora/ensaio.mp4 & V=$!; sleep 3
           R="10:comum,55:raiox,60:sair,70:folha,110:raiox,120:sair,130:folha,150:sair,160:folha,175:sair"
