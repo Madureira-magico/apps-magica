@@ -5,7 +5,8 @@ import UIKit
 // Um número grande e inclinado por hora (ch_1 ... ch_12), trocado em corte seco na virada da hora.
 // Ponteiros, cores e logo vêm do kit (fundo #444444, números #ADB5BF, horas/minutos e logo brancos).
 // Apagado (pulso abaixado): só o fundo fica preto e o ponteiro dos segundos some.
-// Palavra: numa faixa da cor do fundo, rente à parte de baixo, que corta o número; a faixa cresce com a letra.
+// Palavra: numa faixa da cor do fundo, rente à parte de baixo, que corta o número e fica por cima dos ponteiros;
+// a faixa cresce com a letra.
 
 let CH_FUNDO = Color(red: 0x44 / 255, green: 0x44 / 255, blue: 0x44 / 255)
 let CH_NUMERO = Color(red: 0xAD / 255, green: 0xB5 / 255, blue: 0xBF / 255)
@@ -56,7 +57,12 @@ struct MostradorCircuit: View {
                 // logo/texto na área do "HERMÈS PARIS" (718,650 / 359 x 127), em branco como no kit
                 logoTexto(k: k, ky: ky)
 
-                // palavra: faixa da cor do fundo cortando o número, e a palavra na cor dos números
+                // ponteiros (horas, minutos e, acordado, os segundos)
+                ponteiro("ch_ph", ang: ha, k: k, cx: cx, cy: cy)
+                ponteiro("ch_pm", ang: ma, k: k, cx: cx, cy: cy)
+                if !esmaecido { ponteiro("ch_ps", ang: sa, k: k, cx: cx, cy: cy) }
+
+                // palavra: faixa da cor do fundo cortando o número e por cima dos ponteiros (a palavra nunca fica tapada)
                 if comPalavra {
                     Rectangle().fill(CH_FUNDO)
                         .frame(width: w, height: faixa * ky)
@@ -68,11 +74,6 @@ struct MostradorCircuit: View {
                         .fixedSize()
                         .position(x: cx, y: (2200 - f * 1.29) * ky)
                 }
-
-                // ponteiros (horas, minutos e, acordado, os segundos)
-                ponteiro("ch_ph", ang: ha, k: k, cx: cx, cy: cy)
-                ponteiro("ch_pm", ang: ma, k: k, cx: cx, cy: cy)
-                if !esmaecido { ponteiro("ch_ps", ang: sa, k: k, cx: cx, cy: cy) }
 
                 // pontinho de cima (mesmo lugar e tamanho do aviso do relógio)
                 if let cor = corPonto {
