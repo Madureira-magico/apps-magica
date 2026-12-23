@@ -2,7 +2,7 @@ import UIKit
 import WebKit
 
 /// Parte do iPhone só do app Retrato. A página (tela de ícones e Ajustes) manda recados:
-///   atalho (favorita escolhida no ícone do iPhone) | abrir {x,y,s,direto} abre a câmera crescendo do ícone | cfg | gravar {cfg} | vibrar
+///   atalho (favorita escolhida no ícone do iPhone ou ação "Abrir câmera" do app Atalhos) | abrir {x,y,s,direto} abre a câmera crescendo do ícone | cfg | gravar {cfg} | vibrar
 ///   ultimas | ver {id} | refazer {id, x, y, l, a, g, carta, salvar} | exportar {texto}
 @objc(PonteExtra)
 final class PonteExtra: NSObject, ExtraDoApp, WKScriptMessageHandlerWithReply {
@@ -19,6 +19,7 @@ final class PonteExtra: NSObject, ExtraDoApp, WKScriptMessageHandlerWithReply {
         cena.web = webView; cena.tela = tela
         cena.fechada = { [weak self] in self?.web?.evaluateJavaScript("window.camFechou&&camFechou()", completionHandler: nil) }
         Atalhos.atualizar()
+        Atalhos.cameraAberta = { [weak self] in self?.cena.aberta == true }
         Atalhos.chegou = { [weak self] in self?.web?.evaluateJavaScript("window.atalho&&atalho()", completionHandler: nil) }
         #if targetEnvironment(simulator)
         if let r = ProcessInfo.processInfo.environment["RETRATO_ENSAIO"] { ensaiar(r) }
@@ -73,8 +74,9 @@ final class PonteExtra: NSObject, ExtraDoApp, WKScriptMessageHandlerWithReply {
             cena.abrir(CGRect(x: n("x", 0) - s / 2, y: n("y", 0) - s / 2, width: s, height: s), direto: (m["direto"] as? Bool) == true); r(true)
         case "atalho":
             // qual favorita veio do ícone (uma vez só); a câmera já aberta só troca de carta
-            guard let c = Atalhos.pegar() else { return r(nil) }
-            Arquivo.por("carta", c)
+            guard let p = Atalhos.pegar() else { return r(nil) }
+            let c = p.isEmpty ? ((Arquivo.ajustes["carta"] as? String) ?? "9S") : p
+            if !p.isEmpty { Arquivo.por("carta", c) }
             let aberta = cena.aberta
             if aberta { cena.trocarCarta(c) }
             r(["carta": c, "aberta": aberta])
