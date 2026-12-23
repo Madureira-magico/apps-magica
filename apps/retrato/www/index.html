@@ -45,6 +45,24 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0}
 /* Ajustes */
 .tela{position:fixed;inset:0;z-index:40;display:none;background:#f2f2f7;color:#000;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 40px)}
 .tela.on{display:block}
+/* telas de tema entram pelo lado, como nos Ajustes do iPhone */
+.sub{z-index:41}
+.sub.entra{animation:entra .34s cubic-bezier(.2,.85,.25,1)}
+.tela.sai{display:block;z-index:45;pointer-events:none;animation:sai .28s cubic-bezier(.3,.2,.3,1) forwards}
+@keyframes entra{from{transform:translateX(100%)}}
+@keyframes sai{to{transform:translateX(100%)}}
+.ln{display:flex;align-items:center;gap:13px;width:100%;min-height:54px;padding:0 16px;border-top:1px solid #e9e9ee;font-size:17px;text-align:left}
+.ln:first-child{border-top:0}.ln:active{background:#e9e9ee}
+.ln i{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex:none}
+.ln svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ln b{font-weight:400;flex:1}.ln em{font-style:normal;color:#8a8a8f;font-size:16px}
+.ln::after{content:"";width:8px;height:8px;border:solid #c4c4c8;border-width:2px 2px 0 0;transform:rotate(45deg);margin-left:-3px;flex:none}
+.seg{display:flex;background:#eeeef0;border-radius:18px;padding:3px;margin-top:10px}
+.seg button{flex:1;height:34px;border-radius:16px;font-size:15px;font-weight:500}
+.seg .on{background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.14);font-weight:600}
+textarea{display:block;width:100%;border:0;outline:0;resize:none;background:#f2f2f7;border-radius:14px;padding:12px 14px;font:16px/1.38 -apple-system,system-ui,sans-serif;color:#000;margin:4px 0;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+#zPronto{display:none;position:fixed;z-index:60;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 18px) 20px 14px;text-align:right;color:#007aff;font-size:17px;font-weight:600;background:#f2f2f7}
+.digita #zPronto{display:block}.digita #tZap{padding-bottom:60vh}
 .tela header{display:flex;align-items:center;justify-content:space-between;min-height:44px}
 .tela header button{color:#007aff;font-size:17px;min-width:72px;height:44px;text-align:left}
 .tela header button:last-child{text-align:right;font-weight:600}
@@ -61,18 +79,18 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0}
 .ch::after{content:"";position:absolute;left:2px;top:2px;width:38px;height:24px;border-radius:12px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2);transition:left .2s}
 .ch.on{background:#34c759}.ch.on::after{left:22px}
 input[type=range]{width:100%;accent-color:#007aff;height:30px;margin:2px 0}
-#agora{display:flex;gap:18px;align-items:center;padding:16px 18px}
+#agora{display:flex;gap:16px;align-items:center;padding:12px 16px 4px}
 #agora .papel,.edit{background:linear-gradient(120deg,#fbfaf6,#e9e6dd)}
-#agora .papel{width:104px;height:140px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
-#agora img{width:88px}
+#agora .papel{width:62px;height:84px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none}
+#agora img{width:52px}
 #agora .nm{font-size:22px;font-weight:700;line-height:1.2}
 .naipes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px 14px 4px}
-.naipes button{height:52px;border-radius:14px;background:#f2f2f7;font-size:30px;line-height:52px}
+.naipes button{height:44px;border-radius:14px;background:#f2f2f7;font-size:26px;line-height:44px}
 .vals{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;padding:10px 14px 14px}
-.vals button{height:46px;border-radius:12px;background:#f2f2f7;font-size:19px;font-weight:600}
+.vals button{height:40px;border-radius:12px;background:#f2f2f7;font-size:19px;font-weight:600}
 .naipes .on,.vals .on{box-shadow:inset 0 0 0 2.5px #007aff;background:#e4f0ff}
-.favs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:14px}
-.favs button{height:60px;border-radius:14px;background:#f2f2f7;font-size:22px;font-weight:700}
+.favs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px 14px}
+.favs button{height:48px;border-radius:14px;background:#f2f2f7;font-size:20px;font-weight:700}
 .favs .on{box-shadow:inset 0 0 0 2.5px #ff9500;background:#fff3e0}
 #bPronto{display:none;width:calc(100% - 28px);height:50px;margin:0 14px 14px;border-radius:25px;background:#ff9500;color:#fff;font-size:17px;font-weight:600}
 #bPronto.on{display:block}
@@ -95,9 +113,8 @@ input[type=range]{width:100%;accent-color:#007aff;height:30px;margin:2px 0}
 <div id="favFundo"><div id="favIc"></div><div id="fav"></div></div>
 
 <div class="tela" id="ajustes">
-  <header><span></span><button id="aOk">OK</button></header>
-  <h1>Ajustes</h1>
-  <div class="tit" style="margin-top:0">CARTA</div>
+  <header><span style="min-width:72px"></span><b>Ajustes</b><button id="aOk">OK</button></header>
+  <div class="tit" style="margin-top:4px">CARTA</div>
   <div class="cx">
     <div id="agora"><div class="papel"><img id="agImg" alt=""></div><div><div class="nm" id="agNm"></div><small style="color:#8a8a8f;font-size:14px" id="agSub">é a carta que vai sair na próxima foto</small></div></div>
     <div class="naipes" id="naipes"></div><div class="vals" id="vals"></div>
@@ -105,17 +122,27 @@ input[type=range]{width:100%;accent-color:#007aff;height:30px;margin:2px 0}
   </div>
   <div class="tit">FAVORITAS (SEGURE O ÍCONE DA CÂMERA)</div>
   <div class="cx"><div class="favs" id="favs"></div></div>
-  <div class="nota">São as mesmas ao segurar o ícone do Retrato, no iPhone de verdade. Para trocar, toque numa: ela fica laranja. Escolha o naipe e o valor em cima e toque em Pronto.</div>
+  <div class="cx" style="margin-top:20px">
+    <button class="ln" data-abre="tArr"><i style="background:#ff9500"><svg viewBox="0 0 24 24"><path d="M9 11V5a2 2 0 1 1 4 0v5l5 1.5a2 2 0 0 1 1.4 2.4L18 20h-8l-4-5a1.6 1.6 0 0 1 3-2z"/></svg></i><b>Ao arrastar</b><em id="lTam"></em></button>
+    <button class="ln" data-abre="tPap"><i style="background:#5856d6"><svg viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11z"/></svg></i><b>Papel e tinta</b><em id="lTin"></em></button>
+    <button class="ln" data-abre="tZap"><i style="background:#34c759"><svg viewBox="0 0 24 24"><path d="M12 15V4m0 0L8 8m4-4 4 4M6 12v7h12v-7"/></svg></i><b>WhatsApp e AirDrop</b><em id="lZap"></em></button>
+  </div>
+  <div class="cx" style="margin-top:20px">
+    <button class="ln" data-abre="ultimas"><i style="background:#007aff"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="m4 16 5-5 4 4 2-2 5 5"/></svg></i><b>Últimas fotos</b><em></em></button>
+    <button class="ln" data-abre="tMais"><i style="background:#8e8e93"><svg viewBox="0 0 24 24"><path stroke-width="3" d="M5 12h.01M12 12h.01M19 12h.01"/></svg></i><b>Mais</b><em></em></button>
+  </div>
+</div>
 
-  <div class="tit">AO ARRASTAR</div>
+<div class="tela sub" id="tArr"><header><button data-volta="ajustes">‹ Ajustes</button><b>Ao arrastar</b><span style="min-width:72px"></span></header>
   <div class="cx">
     <div id="prevF"><img id="prevImg" alt=""></div>
     <div class="lin" style="border:0"><div class="t">Força do fantasma<input type="range" id="rFan" min="6" max="90"></div></div>
     <div class="lin"><div class="t"><span>Tamanho inicial: <b id="vTam"></b></span><input type="range" id="rTam" min="10" max="60"></div></div>
     <div class="lin"><div class="t">Lembrar o último tamanho<small>a próxima carta já vem do tamanho que você deixou na pinça</small></div><button class="ch" data-k="lembrar"></button></div>
   </div>
+</div>
 
-  <div class="tit">NO PAPEL</div>
+<div class="tela sub" id="tPap"><header><button data-volta="ajustes">‹ Ajustes</button><b>Papel e tinta</b><span style="min-width:72px"></span></header>
   <div class="cx">
     <div class="lin"><div class="t">Tinta<input type="range" id="rTin" min="2" max="98"><small style="display:flex;justify-content:space-between;margin:0"><span>mais clara</span><span id="vTin"></span><span>mais escura</span></small></div></div>
     <button class="lin b" style="width:100%;text-align:left" id="bTin"><span class="t">Ver na última foto</span></button>
@@ -123,41 +150,51 @@ input[type=range]{width:100%;accent-color:#007aff;height:30px;margin:2px 0}
     <div class="lin"><div class="t">Inclinação automática<small>acompanha o papel, se você não girar na pinça</small></div><button class="ch" data-k="inclinar"></button></div>
     <div class="lin"><div class="t">Desfoque igual ao da foto</div><button class="ch" data-k="desfocar"></button></div>
   </div>
+</div>
 
-  <div class="tit">COMPARTILHAR</div>
+<div class="tela sub" id="tZap"><header><button data-volta="ajustes">‹ Ajustes</button><b>WhatsApp e AirDrop</b><span style="min-width:72px"></span></header>
+  <div class="tit">TOCAR NO COMPARTILHAR</div>
   <div class="cx">
     <div class="lin"><div class="t">Folha igual à do Fotos<small>a foto voa para dentro da folha; desligado, usa a folha comum</small></div><button class="ch" data-k="folha"></button></div>
   </div>
+  <div class="tit">SEGURAR O COMPARTILHAR: WHATSAPP</div>
+  <div class="cx">
+    <div class="lin" style="display:block;padding-bottom:14px"><div>Mandar pelo</div><div class="seg" id="zVia"><button data-z="business">Business</button><button data-z="pessoal">Pessoal</button><button data-z="perguntar">Perguntar</button></div></div>
+    <div class="lin"><div class="t">Mensagem pronta<small>a conversa já abre com o texto escrito; é só enviar</small></div><button class="ch" data-k="zapTexto"></button></div>
+    <div class="lin" style="display:block"><textarea id="zMsg" rows="10" spellcheck="false"></textarea></div>
+    <button class="lin b" style="width:100%;text-align:left" id="zNome"><span class="t">Pôr {nome} no texto</span></button>
+    <button class="lin b" style="width:100%;text-align:left" id="zVolta"><span class="t">Voltar ao texto original</span></button>
+  </div>
+  <div class="nota">{nome} vira o nome que você digitar junto com o telefone. Sem nome, ele some e a frase fica certa. Pode pôr emoji e links. A foto você põe na conversa, em + › Fotos.</div>
+</div>
 
-  <div class="tit">TREINAR E CONFERIR</div>
+<div class="tela sub" id="tMais"><header><button data-volta="ajustes">‹ Ajustes</button><b>Mais</b><span style="min-width:72px"></span></header>
+  <div class="tit">TREINO E AJUDA</div>
   <div class="cx">
     <div class="lin"><div class="t">Modo treino<small>faz o efeito inteiro sem salvar nada no Fotos</small></div><button class="ch" data-k="treino"></button></div>
-    <button class="lin b" style="width:100%;text-align:left" id="bUlt"><span class="t">Últimas fotos</span></button>
     <button class="lin b" style="width:100%;text-align:left" id="bComo"><span class="t">Como usar</span></button>
   </div>
-
   <div class="tit">TELA DE INÍCIO</div>
   <div class="cx">
     <button class="lin b" style="width:100%;text-align:left" id="bPapel"><span class="t">Escolher papel de parede</span></button>
     <button class="lin b" style="width:100%;text-align:left" id="bPapelVolta"><span class="t">Voltar ao original</span></button>
   </div>
-
   <div class="tit">CÓPIA DOS AJUSTES</div>
   <div class="cx">
     <button class="lin b" style="width:100%;text-align:left" id="bExp"><span class="t">Exportar</span></button>
     <button class="lin b" style="width:100%;text-align:left" id="bImp"><span class="t">Importar</span></button>
   </div>
-  <div class="nota" style="text-align:center;margin-top:26px">Retrato 1.4<br><br>Cartas: “Vectorized Playing Cards” 1.3, © 2011 Chris Aguilar, licença LGPL 3 (gnu.org/licenses/lgpl-3.0), convertidas para imagem sem fundo. Naipe grande do Ás de Espadas: “Vector Playing Cards”, Byron Knoll.</div>
+  <div class="nota" style="text-align:center;margin-top:26px">Retrato 1.5<br><br>Cartas: “Vectorized Playing Cards” 1.3, © 2011 Chris Aguilar, licença LGPL 3 (gnu.org/licenses/lgpl-3.0), convertidas para imagem sem fundo. Naipe grande do Ás de Espadas: “Vector Playing Cards”, Byron Knoll.</div>
 </div>
 
-<div class="tela" id="ultimas"><header><button data-volta="ajustes">‹ Ajustes</button><b>Últimas fotos</b><span style="min-width:72px"></span></header><div class="nota" id="ulNota" style="margin:10px 4px"></div><div class="gal" id="gal"></div></div>
+<div class="tela sub" id="ultimas"><header><button data-volta="ajustes">‹ Ajustes</button><b>Últimas fotos</b><span style="min-width:72px"></span></header><div class="nota" id="ulNota" style="margin:10px 4px"></div><div class="gal" id="gal"></div></div>
 
-<div class="tela" id="editar"><header><button data-volta="ultimas">‹ Voltar</button><b id="edTit">Ajustar</b><span style="min-width:72px"></span></header>
+<div class="tela sub" id="editar"><header><button data-volta="ultimas">‹ Voltar</button><b id="edTit">Ajustar</b><span style="min-width:72px"></span></header>
   <div id="edCx" style="margin-top:8px"><img id="edIm" alt=""></div>
   <div class="nota" id="edNota"></div>
   <div class="duplo"><button class="s" id="edAj">Ajustar carta</button><button id="edSv">Salvar no Fotos</button></div></div>
 
-<div class="tela" id="como"><header><button data-volta="ajustes">‹ Ajustes</button><b>Como usar</b><span style="min-width:72px"></span></header>
+<div class="tela sub" id="como"><header><button data-volta="tMais">‹ Mais</button><b>Como usar</b><span style="min-width:72px"></span></header>
   <div class="cx" style="margin-top:12px">
     <div class="passo"><b>1. Escolha a carta.</b> Segure o ícone da Câmera, solte e toque numa favorita. A câmera já abre. Dá também para segurar o ícone do Retrato, na tela de início do iPhone. Ou use a ação <b>Abrir câmera</b> no app Atalhos: ela abre direto na câmera, com a última carta.</div>
     <div class="passo"><b>2. Ponha a carta no papel.</b> Polegar na fileira do zoom e arraste, sem tirar da tela. A carta aparece fraquinha, um pouco acima do dedo.</div>
@@ -166,12 +203,13 @@ input[type=range]{width:100%;accent-color:#007aff;height:30px;margin:2px 0}
     <div class="passo"><b>Ficou ruim?</b> Arraste a foto para baixo e faça outra. A vazia não vai para o Fotos.</div>
     <div class="passo"><b>5. Vire o iPhone para baixo.</b> A carta entra na hora, sem som, e a foto vai para o Fotos. Não aperte o botão lateral.</div>
     <div class="passo"><b>6. Mostre.</b> Pinça para ampliar. O botão de compartilhar, embaixo à esquerda, só funciona depois que a carta entra.</div>
-    <div class="passo"><b>Mandar para quem não está nos contatos:</b> segure o botão de compartilhar, digite o telefone e abra o WhatsApp. Na conversa, toque em + e em Fotos: a sua é a primeira.</div>
+    <div class="passo"><b>Mandar para quem não está nos contatos:</b> segure o botão de compartilhar, digite o telefone com DDD e, se quiser, o nome. A conversa abre com a mensagem pronta: envie, depois toque em + e em Fotos. A sua é a primeira.</div>
     <div class="passo"><b>Mostrar de novo:</b> a foto pronta fica na miniatura da câmera até você bater outra ou fechar o app.</div>
     <div class="passo"><b>Voltar para os ícones:</b> ponha o dedo em cima do FOTO e arraste para cima. Com a foto aberta, é no mesmo lugar.</div>
   </div></div>
 
 <input type="file" id="arqP" accept="image/*" style="display:none"><input type="file" id="arqI" accept=".json,application/json" style="display:none">
+<button id="zPronto">Pronto</button>
 <div id="toast"></div>
 <script>
 /* =====================================================================
@@ -331,8 +369,10 @@ const N={S:'♠',H:'♥',C:'♣',D:'♦'}, NOME={S:'Espadas',H:'Copas',C:'Paus',
 const VAL=['A','2','3','4','5','6','7','8','9','10','J','Q','K'], VN={A:'Ás',J:'Valete',Q:'Dama',K:'Rei'};
 const na=c=>c.slice(-1), va=c=>c.slice(0,-1), url=c=>'cartas/'+c+'.png';
 const curto=c=>va(c)+'<span class="'+('HD'.includes(na(c))?'verm':'')+'">'+N[na(c)]+'</span>', longo=c=>(VN[va(c)]||va(c))+' de '+NOME[na(c)];
+const MSG='Olá, {nome}! Aqui é o Ricardo Madureira, mágico. Nos conhecemos hoje no evento, e aqui está a nossa foto mágica! ✨\n\nSe quiser publicar ou me seguir, meu Instagram é @oricardomadureira:\nhttps://instagram.com/oricardomadureira';
+const VIAS={business:'Business',pessoal:'Pessoal',perguntar:'perguntar'};
 const valida=c=>typeof c==='string'&&N[na(c)]&&VAL.includes(va(c));
-let cfg={carta:'9S',fav:['9S','10H','2D','AS'],fantasma:.3,tamanho:.2,ultimo:.2,lembrar:true,dobras:true,inclinar:true,desfocar:true,treino:false,tinta:.5,folha:true};
+let cfg={carta:'9S',fav:['9S','10H','2D','AS'],fantasma:.3,tamanho:.2,ultimo:.2,lembrar:true,dobras:true,inclinar:true,desfocar:true,treino:false,tinta:.5,folha:true,zapVia:'business',zapTexto:true,zapMsg:MSG};
 /* o último tamanho é da câmera: a página só manda quando ele mexe na barrinha */
 const guardar=()=>{const c=Object.assign({},cfg);if(!mudouTam)delete c.ultimo;mudouTam=false;return nat('gravar',{cfg:c}).catch(()=>{});};
 let mudouTam=false;
@@ -384,10 +424,25 @@ $('#favFundo').addEventListener('click',e=>{
 
 /* ---------- ajustes ---------- */
 let trocando=-1, antes=[];   /* antes = as favoritas quando ele começou a trocar */
-function mostrar(id,manter){ document.querySelectorAll('.tela').forEach(t=>t.classList.toggle('on',t.id===id)); if(id&&!manter)$('#'+id).scrollTop=0; sis('estilo',id?'escuro':'claro'); }
+const PAI={ajustes:0,tArr:1,tPap:1,tZap:1,tMais:1,ultimas:1,como:2,editar:2};
+function mostrar(id,manter){ if(document.activeElement&&document.activeElement.id==='zMsg')document.activeElement.blur(); const de=document.querySelector('.tela.on:not(.sai)'), para=id?$('#'+id):null;
+  document.querySelectorAll('.tela').forEach(t=>{t.classList.remove('entra','sai');t.classList.toggle('on',t.id===id);});
+  if(de&&para&&de!==para){ if(PAI[id]>PAI[de.id]){ para.classList.add('entra'); de.classList.add('on'); setTimeout(()=>{ if(para.classList.contains('on')){de.classList.remove('on');para.classList.remove('entra');} },360); }
+    else { de.classList.add('sai'); setTimeout(()=>de.classList.remove('sai'),290); } }
+  if(id&&!manter)$('#'+id).scrollTop=0; sis('estilo',id?'escuro':'claro'); }
 function abrirAjustes(){ trocando=-1; encher(); mostrar('ajustes'); }
 $('#aOk').onclick=()=>{ trocando=-1; guardar(); mostrar(''); ti.acordarVidros(); };
-document.querySelectorAll('[data-volta]').forEach(b=>b.onclick=()=>{ mostrar(b.dataset.volta,b.dataset.volta==='ajustes'); if(b.dataset.volta==='ultimas')listar(); });
+document.querySelectorAll('[data-volta]').forEach(b=>b.onclick=()=>{ const v=b.dataset.volta; if(v==='ajustes')encher(); mostrar(v,true); if(v==='ultimas')listar(); });
+document.querySelectorAll('[data-abre]').forEach(b=>b.onclick=()=>{ trocando=-1; encher(); mostrar(b.dataset.abre); if(b.dataset.abre==='ultimas')listar(); });
+/* WhatsApp */
+$('#zVia').onclick=e=>{const b=e.target.closest('button');if(!b)return;cfg.zapVia=b.dataset.z;encher();guardar();};
+const zm=$('#zMsg'); let zDepois=0;
+zm.oninput=()=>{cfg.zapMsg=zm.value;clearTimeout(zDepois);zDepois=setTimeout(guardar,400);};
+zm.onfocus=()=>{document.body.classList.add('digita');setTimeout(()=>{const t=$('#tZap');t.scrollTo({top:t.scrollTop+zm.getBoundingClientRect().top-110,behavior:'smooth'});},120);};
+zm.onblur=()=>{document.body.classList.remove('digita');clearTimeout(zDepois);cfg.zapMsg=zm.value;guardar();window.scrollTo(0,0);};
+$('#zPronto').onclick=()=>zm.blur();
+$('#zNome').onclick=()=>{ if(/\{nome\}/i.test(zm.value)){toast('O texto já tem {nome}');return;} const p=zm.selectionStart||0;zm.value=zm.value.slice(0,p)+'{nome}'+zm.value.slice(p);cfg.zapMsg=zm.value;guardar();toast('{nome} entrou no texto'); };
+$('#zVolta').onclick=()=>{zm.value=cfg.zapMsg=MSG;guardar();toast('Texto original de volta');};
 function escolher(c){ if(!valida(c))return; if(trocando<0){cfg.carta=c;return;}
   /* sem repetição: se a carta já é outra favorita, as duas trocam de lugar */
   const f=antes.slice(), j=antes.indexOf(c); if(j>=0&&j!==trocando)f[j]=antes[trocando]; f[trocando]=c; cfg.fav=f; }
@@ -401,6 +456,8 @@ function encher(){
   $('#rFan').value=Math.round(cfg.fantasma*100); $('#rTam').value=Math.round(cfg.tamanho*100); $('#vTam').textContent=Math.round(cfg.tamanho*100)+'% da foto';
   $('#prevImg').src=url(cfg.carta); $('#prevImg').style.opacity=cfg.fantasma;
   document.querySelectorAll('.ch').forEach(b=>b.classList.toggle('on',!!cfg[b.dataset.k]));
+  $('#lTam').textContent=Math.round(cfg.tamanho*100)+'%'; $('#lTin').textContent=cfg.tinta===.5?'automática':(cfg.tinta>.5?'mais escura':'mais clara'); $('#lZap').textContent=VIAS[cfg.zapVia];
+  document.querySelectorAll('#zVia button').forEach(b=>b.classList.toggle('on',b.dataset.z===cfg.zapVia)); if(document.activeElement!==$('#zMsg'))$('#zMsg').value=cfg.zapMsg;
 }
 $('#naipes').onclick=e=>{const b=e.target.closest('button');if(!b)return;const c=trocando>=0?cfg.fav[trocando]:cfg.carta;escolher(va(c)+b.dataset.n);encher();guardar();};
 $('#vals').onclick=e=>{const b=e.target.closest('button');if(!b)return;const c=trocando>=0?cfg.fav[trocando]:cfg.carta;escolher(b.dataset.v+na(c));encher();guardar();};
@@ -409,7 +466,7 @@ $('#rFan').oninput=e=>{cfg.fantasma=e.target.value/100;$('#prevImg').style.opaci
 $('#bPronto').onclick=()=>{trocando=-1;encher();guardar();toast('Favorita trocada');};
 const verTinta=()=>{const v=Math.round((cfg.tinta-.5)*100);$('#vTin').textContent=v===0?'automática':'automática '+(v>0?'+':'−')+Math.abs(v);};
 $('#rTin').oninput=e=>{let v=+e.target.value;if(Math.abs(v-50)<4){v=50;e.target.value=50;}cfg.tinta=v/100;verTinta();}; $('#rTin').onchange=guardar;
-$('#bTin').onclick=async()=>{await guardar();const l=(await nat('ultimas').catch(()=>null))||[];if(!l.length){toast('Bata uma foto primeiro');return;}L=l;abrirFoto(l[0].id,'ajustes');};
+$('#bTin').onclick=async()=>{await guardar();const l=(await nat('ultimas').catch(()=>null))||[];if(!l.length){toast('Bata uma foto primeiro');return;}L=l;abrirFoto(l[0].id,'tPap');};
 $('#rTam').oninput=e=>{mudouTam=true;cfg.tamanho=cfg.ultimo=e.target.value/100;$('#vTam').textContent=e.target.value+'% da foto';}; $('#rTam').onchange=guardar;
 document.querySelectorAll('.ch').forEach(b=>b.onclick=()=>{cfg[b.dataset.k]=!cfg[b.dataset.k];b.classList.toggle('on',cfg[b.dataset.k]);guardar();});
 $('#bComo').onclick=()=>mostrar('como');
@@ -422,7 +479,7 @@ $('#arqP').onchange=()=>{const f=$('#arqP').files[0];$('#arqP').value='';if(!f)r
 $('#bExp').onclick=()=>nat('exportar',{texto:JSON.stringify({app:'retrato',cfg,papel})});
 $('#bImp').onclick=()=>$('#arqI').click();
 function limpo(o){ const r={}; for(const k in cfg){ if(!(k in o))continue; const v=o[k];
-  if(k==='carta'){if(valida(v))r[k]=v;} else if(k==='fav'){if(Array.isArray(v)&&v.length===4&&v.every(valida))r[k]=v;} else if(typeof v===typeof cfg[k]&&(typeof v!=='number'||(v>0&&v<=1)))r[k]=v; else if(typeof cfg[k]==='boolean'&&(v===0||v===1))r[k]=!!v; } return r; }
+  if(k==='carta'){if(valida(v))r[k]=v;} else if(k==='zapVia'){if(VIAS[v])r[k]=v;} else if(k==='fav'){if(Array.isArray(v)&&v.length===4&&v.every(valida))r[k]=v;} else if(typeof v===typeof cfg[k]&&(typeof v!=='number'||(v>0&&v<=1)))r[k]=v; else if(typeof cfg[k]==='boolean'&&(v===0||v===1))r[k]=!!v; } return r; }
 $('#arqI').onchange=async()=>{const f=$('#arqI').files[0];$('#arqI').value='';if(!f)return;try{const o=JSON.parse(await f.text());if(o.app!=='retrato')throw 0;Object.assign(cfg,limpo(o.cfg||{}));
   if(typeof o.papel==='string'&&/^data:image\/|^$/.test(o.papel)){papel=o.papel;try{localStorage.setItem('rt_papel',papel);}catch(_){}ti.papel(papel||null);}
   arrumarFav();mudouTam=true;guardar();encher();toast('Ajustes importados');}catch(_){toast('Esse arquivo não é do Retrato');}};
@@ -431,7 +488,6 @@ $('#arqI').onchange=async()=>{const f=$('#arqI').files[0];$('#arqI').value='';if
 let L=[],ed=null;
 async function listar(){ L=(await nat('ultimas').catch(()=>null))||[]; $('#ulNota').textContent=L.length?'As 10 últimas em que a carta entrou. Toque numa para conferir, ajustar a carta e salvar de novo.':'Nenhuma ainda. As fotos aparecem aqui depois que a carta entra.';
   $('#gal').innerHTML=L.map((f,i)=>'<button data-i="'+i+'" style="background-image:url('+f.mini+')"></button>').join(''); }
-$('#bUlt').onclick=()=>{mostrar('ultimas');listar();};
 $('#gal').onclick=e=>{const b=e.target.closest('button');if(b)abrirFoto(L[+b.dataset.i].id,'ultimas');};
 let abrindoFoto=false;
 async function abrirFoto(id,volta){ if(abrindoFoto)return; abrindoFoto=true; toast('Abrindo…',9000); const v=await nat('ver',{id}).catch(()=>null); abrindoFoto=false; if(!v){toast('Não consegui abrir essa foto');return;} $('#toast').classList.remove('on'); $('#editar [data-volta]').dataset.volta=volta; const d=v.dados||{};

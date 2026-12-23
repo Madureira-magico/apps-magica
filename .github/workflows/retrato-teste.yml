@@ -12,6 +12,8 @@ jobs:
       - uses: actions/checkout@v4
       - run: curl -fsSL --retry 5 -m 200 -o x.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip && unzip -q x.zip -d $HOME/x && echo "$HOME/x/xcodegen/bin" >> $GITHUB_PATH
         timeout-minutes: 5
+      - name: Mensagem do WhatsApp
+        run: swiftc apps/retrato/extras/Zap.swift teste/zap/main.swift -o z && ./z
       - name: Montar para o simulador
         run: |
           set -o pipefail

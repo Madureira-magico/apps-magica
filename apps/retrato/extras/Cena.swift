@@ -306,37 +306,26 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
     }
 
     // MARK: segurar o compartilhar = abrir o WhatsApp pelo número (sem salvar contato)
-    /// Só os números, com o código do país. Aceita com ou sem 55, com ou sem DDD (sem DDD = 11), e estrangeiro com +.
-    static func numeroZap(_ t: String) -> String? {
-        let d = t.filter { $0.isASCII && $0.isNumber }
-        if t.trimmingCharacters(in: .whitespaces).hasPrefix("+") { return (8...15).contains(d.count) ? d : nil }
-        var n = d
-        while n.hasPrefix("0") { n.removeFirst() }          // 021… vira 21…
-        switch n.count {
-        case 12, 13: return n.hasPrefix("55") ? n : nil      // já veio com o 55
-        case 10, 11: return "55" + n                         // DDD + número
-        case 8, 9: return "5511" + n                         // só o número
-        default: return nil
-        }
-    }
-    static func numeroBonito(_ n: String) -> String {
-        guard n.hasPrefix("55"), n.count == 12 || n.count == 13 else { return "+" + n }
-        let r = Array(n.dropFirst(2)), corpo = String(r[2...])
-        return "+55 (\(String(r[0..<2]))) \(corpo.dropLast(4))-\(corpo.suffix(4))"
-    }
     private weak var janelaZap: UIAlertController?
     private func pedirTelefone() {
         guard ultimaFoto != nil, vez == nil || vez!.revelada, tela?.presentedViewController == nil else { return }
-        let a = UIAlertController(title: "WhatsApp", message: "Digite o telefone com DDD", preferredStyle: .alert)
+        let a = UIAlertController(title: "WhatsApp", message: "Telefone com DDD", preferredStyle: .alert)
         a.addTextField { c in
-            c.keyboardType = .phonePad; c.placeholder = "11 98765-4321"; c.textAlignment = .center
-            c.font = .systemFont(ofSize: 22, weight: .medium); c.clearButtonMode = .whileEditing
+            c.keyboardType = .phonePad; c.placeholder = "11 98765-4321"
+            c.font = .systemFont(ofSize: 20, weight: .medium); c.clearButtonMode = .whileEditing
+            // +55 já desenhado; some se o número começar com + (estrangeiro)
+            let r = UILabel(); r.text = "+55 "; r.font = c.font; r.textColor = .secondaryLabel; r.sizeToFit()
+            c.leftView = r; c.leftViewMode = .always
             c.addTarget(self, action: #selector(self.mudouTelefone), for: .editingChanged)
+        }
+        a.addTextField { c in
+            c.placeholder = "Nome (opcional)"; c.font = .systemFont(ofSize: 20)
+            c.autocapitalizationType = .words; c.autocorrectionType = .no; c.clearButtonMode = .whileEditing; c.returnKeyType = .done
         }
         a.addAction(UIAlertAction(title: "Cancelar", style: .cancel))
         let abrir = UIAlertAction(title: "Abrir WhatsApp", style: .default) { [weak a] _ in
-            guard let n = Cena.numeroZap(a?.textFields?.first?.text ?? ""), let u = URL(string: "whatsapp://send?phone=" + n), let w = URL(string: "https://wa.me/" + n) else { return }
-            UIApplication.shared.open(u, options: [:]) { ok in if !ok { UIApplication.shared.open(w) } }
+            guard let n = Zap.numero(a?.textFields?.first?.text ?? "") else { return }
+            Zap.abrir(n, nome: a?.textFields?.last?.text ?? "")
         }
         abrir.isEnabled = false
         a.addAction(abrir); a.preferredAction = abrir
@@ -344,8 +333,9 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
         tela?.present(a, animated: true)
     }
     @objc private func mudouTelefone(_ c: UITextField) {
-        let n = Cena.numeroZap(c.text ?? "")
-        janelaZap?.message = n.map { Cena.numeroBonito($0) } ?? "Digite o telefone com DDD"
+        let t = c.text ?? "", n = Zap.numero(t)
+        c.leftViewMode = t.trimmingCharacters(in: .whitespaces).hasPrefix("+") ? .never : .always
+        janelaZap?.message = n.map { Zap.bonito($0) } ?? "Telefone com DDD"
         janelaZap?.actions.last?.isEnabled = n != nil
     }
 
