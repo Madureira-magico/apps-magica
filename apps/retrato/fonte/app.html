@@ -56,6 +56,8 @@ input[type=range]{width:100%;accent-color:#007aff;height:30px;margin:2px 0}
 .favs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:14px}
 .favs button{height:60px;border-radius:14px;background:#f2f2f7;font-size:22px;font-weight:700}
 .favs .on{box-shadow:inset 0 0 0 2.5px #ff9500;background:#fff3e0}
+#bPronto{display:none;width:calc(100% - 28px);height:50px;margin:0 14px 14px;border-radius:25px;background:#ff9500;color:#fff;font-size:17px;font-weight:600}
+#bPronto.on{display:block}
 #prevF{height:120px;border-radius:14px;margin:12px 14px 0;background:linear-gradient(120deg,#d8d4ca,#b9b3a6);display:flex;align-items:center;justify-content:center}
 #prevF img{height:104px}
 .gal{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
@@ -81,10 +83,11 @@ input[type=range]{width:100%;accent-color:#007aff;height:30px;margin:2px 0}
   <div class="cx">
     <div id="agora"><div class="papel"><img id="agImg" alt=""></div><div><div class="nm" id="agNm"></div><small style="color:#8a8a8f;font-size:14px" id="agSub">é a carta que vai sair na próxima foto</small></div></div>
     <div class="naipes" id="naipes"></div><div class="vals" id="vals"></div>
+    <button id="bPronto">Pronto</button>
   </div>
   <div class="tit">FAVORITAS (SEGURE O ÍCONE DA CÂMERA)</div>
   <div class="cx"><div class="favs" id="favs"></div></div>
-  <div class="nota">Toque numa favorita para trocar: ela fica laranja. Depois escolha o naipe e o valor em cima.</div>
+  <div class="nota">São as mesmas ao segurar o ícone do Retrato, no iPhone de verdade. Para trocar, toque numa: ela fica laranja. Escolha o naipe e o valor em cima e toque em Pronto.</div>
 
   <div class="tit">AO ARRASTAR</div>
   <div class="cx">
@@ -96,6 +99,8 @@ input[type=range]{width:100%;accent-color:#007aff;height:30px;margin:2px 0}
 
   <div class="tit">NO PAPEL</div>
   <div class="cx">
+    <div class="lin"><div class="t">Tinta<input type="range" id="rTin" min="2" max="98"><small style="display:flex;justify-content:space-between;margin:0"><span>mais clara</span><span id="vTin"></span><span>mais escura</span></small></div></div>
+    <button class="lin b" style="width:100%;text-align:left" id="bTin"><span class="t">Ver na última foto</span></button>
     <div class="lin"><div class="t">Seguir dobras<small>a carta entorta junto com o papel</small></div><button class="ch" data-k="dobras"></button></div>
     <div class="lin"><div class="t">Inclinação automática<small>acompanha o papel, se você não girar na pinça</small></div><button class="ch" data-k="inclinar"></button></div>
     <div class="lin"><div class="t">Desfoque igual ao da foto</div><button class="ch" data-k="desfocar"></button></div>
@@ -131,10 +136,10 @@ input[type=range]{width:100%;accent-color:#007aff;height:30px;margin:2px 0}
 
 <div class="tela" id="como"><header><button data-volta="ajustes">‹ Ajustes</button><b>Como usar</b><span style="min-width:72px"></span></header>
   <div class="cx" style="margin-top:12px">
-    <div class="passo"><b>1. Escolha a carta.</b> Segure o ícone da Câmera e toque numa favorita. A câmera já abre.</div>
+    <div class="passo"><b>1. Escolha a carta.</b> Segure o ícone da Câmera, solte e toque numa favorita. A câmera já abre. Dá também para segurar o ícone do Retrato, na tela de início do iPhone.</div>
     <div class="passo"><b>2. Ponha a carta no papel.</b> Polegar na fileira do zoom e arraste, sem tirar da tela. A carta aparece fraquinha, um pouco acima do dedo.</div>
     <div class="passo"><b>3. Gire ou mude o tamanho,</b> se precisar: encoste o indicador e faça a pinça.</div>
-    <div class="passo"><b>4. Solte.</b> A foto bate e já abre, com o papel vazio. Para desistir, solte na parte preta de baixo.</div>
+    <div class="passo"><b>4. Solte.</b> A foto bate e já abre, com o papel vazio. Não precisa arrastar: apareceu a carta, soltou, bateu.</div>
     <div class="passo"><b>Ficou ruim?</b> Arraste a foto para baixo e faça outra. A vazia não vai para o Fotos.</div>
     <div class="passo"><b>5. Vire o iPhone para baixo.</b> A carta entra na hora, sem som, e a foto vai para o Fotos. Não aperte o botão lateral.</div>
     <div class="passo"><b>6. Mostre.</b> Pinça para ampliar. O botão de compartilhar, embaixo à esquerda, só funciona depois que a carta entra.</div>
@@ -160,8 +165,13 @@ const VAL=['A','2','3','4','5','6','7','8','9','10','J','Q','K'], VN={A:'Ás',J:
 const na=c=>c.slice(-1), va=c=>c.slice(0,-1), url=c=>'cartas/'+c+'.png';
 const curto=c=>va(c)+'<span class="'+('HD'.includes(na(c))?'verm':'')+'">'+N[na(c)]+'</span>', longo=c=>(VN[va(c)]||va(c))+' de '+NOME[na(c)];
 const valida=c=>typeof c==='string'&&N[na(c)]&&VAL.includes(va(c));
-let cfg={carta:'9S',fav:['9S','10H','2D','AS'],fantasma:.3,tamanho:.2,ultimo:.2,lembrar:true,dobras:true,inclinar:true,desfocar:true,treino:false};
-const guardar=()=>nat('gravar',{cfg}).catch(()=>{});
+let cfg={carta:'9S',fav:['9S','10H','2D','AS'],fantasma:.3,tamanho:.2,ultimo:.2,lembrar:true,dobras:true,inclinar:true,desfocar:true,treino:false,tinta:.5};
+/* o último tamanho é da câmera: a página só manda quando ele mexe na barrinha */
+const guardar=()=>{const c=Object.assign({},cfg);if(!mudouTam)delete c.ultimo;mudouTam=false;return nat('gravar',{cfg:c}).catch(()=>{});};
+let mudouTam=false;
+/* favoritas repetidas (defeito da 1.1): devolve a original no lugar da cópia */
+function arrumarFav(){ const o=['9S','10H','2D','AS'],f=cfg.fav; let m=false;
+  for(const l of [o,VAL.map(v=>v+'S')]) f.forEach((c,i)=>{ if(f.filter(x=>x===c).length<2)return; const n=l===o?(f.includes(o[i])?null:o[i]):l.find(x=>!f.includes(x)); if(n){f[i]=n;m=true;} }); return m; }
 let tT=0; const toast=(t,ms)=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),ms||2200);};
 
 /* ---------- tela de ícones (peça pronta do Mosaic) ---------- */
@@ -174,8 +184,8 @@ addEventListener('resize',arrumar);
 
 /* ---------- câmera ---------- */
 let abrindo=false;
-function abrirCamera(){ if(abrindo)return; abrindo=true; const i=ti.icone(CAM); ti.pagina1();
-  nat('abrir',{x:i.x,y:i.y,s:i.s}).catch(()=>{}); if(!NAT)toast('A câmera abre só no iPhone'); setTimeout(()=>abrindo=false,700); }
+function abrirCamera(direto){ if(abrindo)return; abrindo=true; const i=ti.icone(CAM); ti.pagina1();
+  nat('abrir',{x:i.x,y:i.y,s:i.s,direto:direto===true}).catch(()=>{}); if(!NAT)toast('A câmera abre só no iPhone'); setTimeout(()=>abrindo=false,700); }
 window.camFechou=()=>{abrindo=false;ti.acordarVidros();};
 let hx=0,hy=0,hT=0,segurou=false,valido=false;
 hit.addEventListener('pointerdown',e=>{ if(!e.isPrimary)return; hx=e.clientX;hy=e.clientY;segurou=false;valido=true;hit.classList.add('on');clearTimeout(hT);hT=setTimeout(()=>{segurou=true;hit.classList.remove('on');abrirFav();},430); });
@@ -190,38 +200,47 @@ function abrirFav(){
   Object.assign(ic.style,{left:(i.x-i.s/2)+'px',top:(i.y-i.s/2)+'px',width:i.s+'px',height:i.s+'px',backgroundImage:'url(ini/pag1.webp)',backgroundSize:p.width+'px '+p.height+'px',backgroundPosition:-(i.x-p.left-i.s/2)+'px '+-(i.y-p.top-i.s/2)+'px'});
   f.innerHTML=cfg.fav.map(c=>'<button data-c="'+c+'"><i>★</i><span>'+curto(c)+'</span>'+(c===cfg.carta?'<em>✓</em>':'')+'</button>').join('')+'<hr><button data-c="outra"><i>⋯</i><span>Outra carta…</span></button>';
   const h=4*44+44+13+16; f.style.right=Math.max(12,innerWidth-(i.x+i.s/2))+'px'; f.style.top=(i.y-i.s/2-h-12)+'px';
-  tFav=Date.now(); $('#favFundo').classList.add('on');
+  toqueNovo=false; $('#favFundo').classList.add('on');
 }
-let tFav=0;
+/* só vale um toque que COMEÇOU com o menu aberto: soltar o dedo que segurou o ícone nunca fecha nem escolhe */
+let toqueNovo=false;
+$('#favFundo').addEventListener('pointerdown',()=>{toqueNovo=true;});
 $('#favFundo').addEventListener('click',e=>{
-  if(Date.now()-tFav<350)return;   /* o próprio dedo que segurou, soltando */
+  if(!toqueNovo)return; toqueNovo=false;
   const b=e.target.closest('button'); $('#favFundo').classList.remove('on'); if(!b)return;
   if(b.dataset.c==='outra'){ abrirAjustes(); return; }
-  escolher(b.dataset.c); guardar().then(()=>abrirCamera());
+  cfg.carta=b.dataset.c; guardar().then(()=>abrirCamera());
 });
 
 /* ---------- ajustes ---------- */
-let trocando=-1;
-function mostrar(id){ document.querySelectorAll('.tela').forEach(t=>t.classList.toggle('on',t.id===id)); if(id)$('#'+id).scrollTop=0; sis('estilo',id?'escuro':'claro'); }
+let trocando=-1, antes=[];   /* antes = as favoritas quando ele começou a trocar */
+function mostrar(id,manter){ document.querySelectorAll('.tela').forEach(t=>t.classList.toggle('on',t.id===id)); if(id&&!manter)$('#'+id).scrollTop=0; sis('estilo',id?'escuro':'claro'); }
 function abrirAjustes(){ trocando=-1; encher(); mostrar('ajustes'); }
-$('#aOk').onclick=()=>{ guardar(); mostrar(''); ti.acordarVidros(); };
-document.querySelectorAll('[data-volta]').forEach(b=>b.onclick=()=>{ mostrar(b.dataset.volta); if(b.dataset.volta==='ultimas')listar(); });
-function escolher(c){ if(!valida(c))return; if(trocando>=0)cfg.fav[trocando]=c; else cfg.carta=c; }
+$('#aOk').onclick=()=>{ trocando=-1; guardar(); mostrar(''); ti.acordarVidros(); };
+document.querySelectorAll('[data-volta]').forEach(b=>b.onclick=()=>{ mostrar(b.dataset.volta,b.dataset.volta==='ajustes'); if(b.dataset.volta==='ultimas')listar(); });
+function escolher(c){ if(!valida(c))return; if(trocando<0){cfg.carta=c;return;}
+  /* sem repetição: se a carta já é outra favorita, as duas trocam de lugar */
+  const f=antes.slice(), j=antes.indexOf(c); if(j>=0&&j!==trocando)f[j]=antes[trocando]; f[trocando]=c; cfg.fav=f; }
 function encher(){
   const c=trocando>=0?cfg.fav[trocando]:cfg.carta;
   $('#agImg').src=url(c); $('#agNm').textContent=longo(c); $('#agSub').textContent=trocando>=0?'trocando a favorita '+(trocando+1):'é a carta que vai sair na próxima foto';
   $('#naipes').innerHTML=Object.keys(N).map(n=>'<button data-n="'+n+'" class="'+('HD'.includes(n)?'verm ':'')+(n===na(c)?'on':'')+'">'+N[n]+'</button>').join('');
   $('#vals').innerHTML=VAL.map(v=>'<button data-v="'+v+'" class="'+(v===va(c)?'on':'')+'">'+v+'</button>').join('');
   $('#favs').innerHTML=cfg.fav.map((f,i)=>'<button data-i="'+i+'" class="'+(i===trocando?'on':'')+'">'+curto(f)+'</button>').join('');
+  $('#bPronto').classList.toggle('on',trocando>=0); $('#rTin').value=Math.round(cfg.tinta*100); verTinta();
   $('#rFan').value=Math.round(cfg.fantasma*100); $('#rTam').value=Math.round(cfg.tamanho*100); $('#vTam').textContent=Math.round(cfg.tamanho*100)+'% da foto';
   $('#prevImg').src=url(cfg.carta); $('#prevImg').style.opacity=cfg.fantasma;
   document.querySelectorAll('.ch').forEach(b=>b.classList.toggle('on',!!cfg[b.dataset.k]));
 }
 $('#naipes').onclick=e=>{const b=e.target.closest('button');if(!b)return;const c=trocando>=0?cfg.fav[trocando]:cfg.carta;escolher(va(c)+b.dataset.n);encher();guardar();};
 $('#vals').onclick=e=>{const b=e.target.closest('button');if(!b)return;const c=trocando>=0?cfg.fav[trocando]:cfg.carta;escolher(b.dataset.v+na(c));encher();guardar();};
-$('#favs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;trocando=trocando===i?-1:i;encher();if(trocando>=0)$('#ajustes').scrollTo({top:0,behavior:'smooth'});};
+$('#favs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;trocando=trocando===i?-1:i;antes=cfg.fav.slice();encher();if(trocando>=0)$('#ajustes').scrollTo({top:0,behavior:'smooth'});};
 $('#rFan').oninput=e=>{cfg.fantasma=e.target.value/100;$('#prevImg').style.opacity=cfg.fantasma;}; $('#rFan').onchange=guardar;
-$('#rTam').oninput=e=>{cfg.tamanho=cfg.ultimo=e.target.value/100;$('#vTam').textContent=e.target.value+'% da foto';}; $('#rTam').onchange=guardar;
+$('#bPronto').onclick=()=>{trocando=-1;encher();guardar();toast('Favorita trocada');};
+const verTinta=()=>{const v=Math.round((cfg.tinta-.5)*100);$('#vTin').textContent=v===0?'automática':'automática '+(v>0?'+':'−')+Math.abs(v);};
+$('#rTin').oninput=e=>{let v=+e.target.value;if(Math.abs(v-50)<4){v=50;e.target.value=50;}cfg.tinta=v/100;verTinta();}; $('#rTin').onchange=guardar;
+$('#bTin').onclick=async()=>{await guardar();const l=(await nat('ultimas').catch(()=>null))||[];if(!l.length){toast('Bata uma foto primeiro');return;}L=l;abrirFoto(l[0].id,'ajustes');};
+$('#rTam').oninput=e=>{mudouTam=true;cfg.tamanho=cfg.ultimo=e.target.value/100;$('#vTam').textContent=e.target.value+'% da foto';}; $('#rTam').onchange=guardar;
 document.querySelectorAll('.ch').forEach(b=>b.onclick=()=>{cfg[b.dataset.k]=!cfg[b.dataset.k];b.classList.toggle('on',cfg[b.dataset.k]);guardar();});
 $('#bComo').onclick=()=>mostrar('como');
 $('#bPapel').onclick=()=>$('#arqP').click();
@@ -236,15 +255,17 @@ function limpo(o){ const r={}; for(const k in cfg){ if(!(k in o))continue; const
   if(k==='carta'){if(valida(v))r[k]=v;} else if(k==='fav'){if(Array.isArray(v)&&v.length===4&&v.every(valida))r[k]=v;} else if(typeof v===typeof cfg[k]&&(typeof v!=='number'||(v>0&&v<=1)))r[k]=v; else if(typeof cfg[k]==='boolean'&&(v===0||v===1))r[k]=!!v; } return r; }
 $('#arqI').onchange=async()=>{const f=$('#arqI').files[0];$('#arqI').value='';if(!f)return;try{const o=JSON.parse(await f.text());if(o.app!=='retrato')throw 0;Object.assign(cfg,limpo(o.cfg||{}));
   if(typeof o.papel==='string'&&/^data:image\/|^$/.test(o.papel)){papel=o.papel;try{localStorage.setItem('rt_papel',papel);}catch(_){}ti.papel(papel||null);}
-  guardar();encher();toast('Ajustes importados');}catch(_){toast('Esse arquivo não é do Retrato');}};
+  arrumarFav();mudouTam=true;guardar();encher();toast('Ajustes importados');}catch(_){toast('Esse arquivo não é do Retrato');}};
 
 /* ---------- últimas fotos: conferir, ajustar e salvar de novo ---------- */
 let L=[],ed=null;
 async function listar(){ L=(await nat('ultimas').catch(()=>null))||[]; $('#ulNota').textContent=L.length?'As 10 últimas em que a carta entrou. Toque numa para conferir, ajustar a carta e salvar de novo.':'Nenhuma ainda. As fotos aparecem aqui depois que a carta entra.';
   $('#gal').innerHTML=L.map((f,i)=>'<button data-i="'+i+'" style="background-image:url('+f.mini+')"></button>').join(''); }
 $('#bUlt').onclick=()=>{mostrar('ultimas');listar();};
-$('#gal').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const id=L[+b.dataset.i].id,v=await nat('ver',{id}).catch(()=>null);if(!v)return;const d=v.dados||{};
-  ed={id,antes:v.antes,depois:v.depois,x:d.x||.5,y:d.y||.5,l:d.l||.2,a:d.a||0,carta:d.carta||cfg.carta,ajustando:false};mostrar('editar');pintar();};
+$('#gal').onclick=e=>{const b=e.target.closest('button');if(b)abrirFoto(L[+b.dataset.i].id,'ultimas');};
+let abrindoFoto=false;
+async function abrirFoto(id,volta){ if(abrindoFoto)return; abrindoFoto=true; toast('Abrindo…',9000); const v=await nat('ver',{id}).catch(()=>null); abrindoFoto=false; if(!v){toast('Não consegui abrir essa foto');return;} $('#toast').classList.remove('on'); $('#editar [data-volta]').dataset.volta=volta; const d=v.dados||{};
+  ed={id,antes:v.antes,depois:v.depois,x:d.x||.5,y:d.y||.5,l:d.l||.2,a:typeof d.r==='number'?d.r:(d.a||0),carta:d.carta||cfg.carta,ajustando:false,mudou:!!d.nova};mostrar('editar');pintar(); }
 function pintar(){ const im=$('#edIm'),cx=$('#edCx'); cx.style.backgroundImage='url('+(ed.ajustando?ed.antes:ed.depois)+')'; im.style.display=ed.ajustando?'':'none'; im.src=url(ed.carta);
   const t=new Image();t.onload=()=>{cx.style.aspectRatio=t.width+'/'+t.height;por();};t.src=ed.antes;
   $('#edNota').textContent=ed.ajustando?'Arraste com um dedo. Com dois, gire e mude o tamanho.':longo(ed.carta); $('#edAj').textContent=ed.ajustando?'Imprimir de novo':'Ajustar carta'; $('#edSv').style.display=ed.ajustando?'none':''; }
@@ -255,13 +276,16 @@ function marca(e){ const n=e.touches.length; if(!n||!ed||!ed.ajustando){g0=null;
 $('#edCx').addEventListener('touchmove',e=>{ if(!g0)return; e.preventDefault(); if(e.touches.length!==g0.n){marca(e);return;} const a=pt(e,0),b=g0.n>1?pt(e,1):null,m=b?[(a[0]+b[0])/2,(a[1]+b[1])/2]:a,W=$('#edCx').clientWidth,H=$('#edCx').clientHeight;
   ed.x=Math.min(1,Math.max(0,g0.x+(m[0]-g0.m[0])/W)); ed.y=Math.min(1,Math.max(0,g0.y+(m[1]-g0.m[1])/H));
   if(b){ed.l=Math.min(.9,Math.max(.06,g0.l*Math.hypot(b[0]-a[0],b[1]-a[1])/g0.d));ed.a=g0.a+Math.atan2(b[1]-a[1],b[0]-a[0])-g0.r;} por(); },{passive:false});
-let indo=false; const pedido=s=>nat('refazer',{id:ed.id,x:ed.x,y:ed.y,l:ed.l,a:ed.a,carta:ed.carta,salvar:s});
-$('#edAj').onclick=async()=>{ if(indo)return; if(!ed.ajustando){ed.ajustando=true;ed.mudou=true;pintar();return;} indo=true;toast('Imprimindo…',9000); const r=await pedido(false).catch(()=>null); indo=false;
-  if(typeof r==='string'){ed.depois=r;ed.ajustando=false;pintar();toast('Pronto. Confira e salve.');}else toast('Não consegui refazer essa foto'); };
-$('#edSv').onclick=async()=>{ if(indo)return; if(!ed.mudou){toast('Essa já está no Fotos. Ajuste a carta para salvar outra.');return;} indo=true;toast('Salvando…',9000); const r=await pedido(true).catch(()=>null); indo=false; if(r==='salva')ed.mudou=false; toast(r==='salva'?'Salva no Fotos':'Não consegui salvar. Confira o acesso às fotos em Ajustes do iPhone.',3200); };
+let indo=false; const pedido=()=>nat('refazer',{id:ed.id,x:ed.x,y:ed.y,l:ed.l,a:ed.a,carta:ed.carta});
+$('#edAj').onclick=async()=>{ if(indo)return; if(!ed.ajustando){ed.ajustando=true;ed.mudou=true;pintar();return;} indo=true;toast('Imprimindo…',9000); const r=await pedido().catch(()=>null); indo=false;
+  if(typeof r==='string'&&r){ed.depois=r;ed.ajustando=false;pintar();toast('Pronto. Confira e salve.');}else toast('Não consegui refazer essa foto'); };
+$('#edSv').onclick=async()=>{ if(indo)return; if(!ed.mudou){toast('Essa já está no Fotos. Ajuste a carta para salvar outra.');return;} indo=true;toast('Salvando…',9000); const r=await nat('salvar',{id:ed.id}).catch(()=>null); indo=false; if(r==='salva')ed.mudou=false; toast(r==='salva'?'Salva no Fotos':'Não consegui salvar. Confira o acesso às fotos em Ajustes do iPhone.',3200); };
 
 /* ---------- começar ---------- */
-(async()=>{ const c=await nat('cfg').catch(()=>null); if(c){Object.assign(cfg,limpo(c));} requestAnimationFrame(()=>{arrumar();ti.acordarVidros();}); sis('estilo','claro'); })();
+(async()=>{ const c=await nat('cfg').catch(()=>null); if(c){Object.assign(cfg,limpo(c));} if(arrumarFav())guardar(); requestAnimationFrame(()=>{arrumar();ti.acordarVidros();atalho();}); sis('estilo','claro'); })();
+/* favorita escolhida no ícone do Retrato, na tela de início do iPhone: direto para a câmera */
+async function atalho(){ const a=await nat('atalho').catch(()=>null); if(!a||!valida(a.carta))return; trocando=-1; cfg.carta=a.carta; $('#favFundo').classList.remove('on'); mostrar(''); if(!a.aberta){abrindo=false;abrirCamera(true);} }
+window.atalho=atalho;
 arrumar();
 window._teste={abrirCamera,abrirFav,abrirAjustes,mostrar,cfg:()=>cfg,passo:p=>nat('ensaio',{passo:p})};
 })();

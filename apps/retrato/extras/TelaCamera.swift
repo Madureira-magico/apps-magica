@@ -314,7 +314,9 @@ final class Toques: UIView {
             c.largura = min(0.9, max(0.06, larg0 * dd / dist0))
             var g = a - ang0; while g > .pi { g -= 2 * .pi }; while g < -.pi { g += 2 * .pi }
             let novo = giro0 + g
-            if c.girou || abs(novo) > 0.05 { c.girou = true; c.angulo = novo }
+            // giro pequeno (uns 8 graus) sai sem querer na pinça: não conta, e a inclinação automática continua valendo
+            if c.girou { c.angulo = novo }
+            else if abs(novo) > 0.14 { c.girou = true; giro0 -= novo > 0 ? 0.14 : -0.14; c.angulo = giro0 + g }
         }
         c.centro = fr(CGPoint(x: p.x + folga.dx, y: p.y + folga.dy))
         d.fantasma(c)
@@ -341,18 +343,15 @@ final class Toques: UIView {
                     let p = t.location(in: self), parado = hypot(p.x - inicio.x, p.y - inicio.y) < 9
                     let m = modo
                     if m == "carta" { voltarUmPouco(t.timestamp) }
-                    let carta = c, andou = hypot(p.x - inicio.x, p.y - inicio.y)
+                    let carta = c
                     let resta = dedo2
                     limpar()
                     if m == "espera" { d.tocouZoom(p.x) }
                     else if m == "foco", parado { d.focar(p) }
                     else if m == "carta" {
-                        // fora da imagem ou quase sem sair do lugar: cancela
-                        let dentro = p.y < d.imagem.bounds.height - 4 && p.y > 0
-                        if dentro, andou > 34 || carta.girou {
-                            Arquivo.por("ultimo", Double(carta.largura))
-                            d.soltou?(carta)
-                        } else { d.apagarFantasma() }
+                        // apareceu a carta, soltou, bateu: sempre
+                        Arquivo.por("ultimo", Double(carta.largura))
+                        d.soltou?(carta)
                     }
                     if resta != nil { modo = "fim"; dedo1 = resta }
                 }

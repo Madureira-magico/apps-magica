@@ -107,6 +107,9 @@ final class Janela: UIView {
         capaIcone.isHidden = true
     }
 
+    /// Já aberta, sem animação (vindo do atalho no ícone do iPhone).
+    func abrirDireto() { parar(); fundoBorrado(1); inteira() }
+
     func abrir(_ fim: @escaping () -> Void) {
         let I = icone, B = bounds
         capaIcone.isHidden = false; capaIcone.alpha = 1; preto.alpha = 0

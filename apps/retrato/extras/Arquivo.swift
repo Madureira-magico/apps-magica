@@ -9,7 +9,7 @@ enum Arquivo {
     static var ajustes: [String: Any] {
         get {
             var a: [String: Any] = ["carta": "9S", "fav": ["9S", "10H", "2D", "AS"], "fantasma": 0.3, "tamanho": 0.2, "ultimo": 0.2,
-                                    "lembrar": true, "dobras": true, "inclinar": true, "desfocar": true, "treino": false]
+                                    "lembrar": true, "dobras": true, "inclinar": true, "desfocar": true, "treino": false, "tinta": 0.5]
             for (k, v) in UserDefaults.standard.dictionary(forKey: "retrato") ?? [:] { a[k] = v }
             return a
         }
@@ -100,6 +100,10 @@ enum Arquivo {
     static func dados(_ id: String) -> [String: Any] {
         guard Int(id) != nil, let d = try? Data(contentsOf: pasta.appendingPathComponent(id).appendingPathComponent("dados.json")) else { return [:] }
         return ((try? JSONSerialization.jsonObject(with: d)) as? [String: Any]) ?? [:]
+    }
+    static func gravarDados(_ id: String, _ d: [String: Any]) {
+        guard Int(id) != nil, let j = try? JSONSerialization.data(withJSONObject: d) else { return }
+        try? j.write(to: pasta.appendingPathComponent(id).appendingPathComponent("dados.json"))
     }
     static func ler(_ id: String, _ nome: String) -> Data? {
         guard Int(id) != nil else { return nil }

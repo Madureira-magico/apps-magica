@@ -18,8 +18,8 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
     private struct Trabalho {        // a foto da vez
         let id = UUID()
         var vazia: Data, info: [CFString: Any], quando: Date
-        var lugar: TelaCamera.Carta, carta: String
-        var pronta: UIImage?, dados: Data?, mini: UIImage?
+        var lugar: TelaCamera.Carta, carta: String, tinta: Double
+        var pronta: UIImage?, dados: Data?, mini: UIImage?, giro = 0.0
         var revelada = false
     }
     private var vez: Trabalho?
@@ -72,7 +72,7 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
         return c.cropping(to: CGRect(x: 0.8445 * W - s / 2, y: 0.7115 * H - s / 2, width: s, height: s)).map { UIImage(cgImage: $0) }
     }()
 
-    func abrir(_ r: CGRect) {
+    func abrir(_ r: CGRect, direto: Bool = false) {
         guard !aberta, let w = web else { return }
         aberta = true; fechando = false
         frame = w.bounds; autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -94,11 +94,13 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
             #endif
         }
         barra(true, false)
+        if direto { janela.abrirDireto(); Arquivo.permissao { [weak self] _ in self?.miniaturas() }; return }
         janela.abrir { [weak self] in
             Arquivo.permissao { _ in self?.miniaturas() }
         }
     }
-    func trocarCarta(_ n: String) { camera.carta(Arquivo.carta(n)) }
+    /// Favorita escolhida no ícone do iPhone com a câmera já aberta: troca a carta e volta para a câmera.
+    func trocarCarta(_ n: String) { tela?.presentedViewController?.dismiss(animated: false); camera.carta(Arquivo.carta(n)); if !foto.isHidden { voltarCamera() } }
 
     func fechar() {
         guard aberta, !fechando else { return }
@@ -192,8 +194,9 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
         // a frontal grava a foto sem espelho: a carta troca de lado junto
         if motor.frontal { c.centro.x = 1 - c.centro.x; c.angulo = -c.angulo }
         let nome = (Arquivo.ajustes["carta"] as? String) ?? "9S"
-        let t = Trabalho(vazia: d, info: [:], quando: quando, lugar: c, carta: nome)
+        let t = Trabalho(vazia: d, info: [:], quando: quando, lugar: c, carta: nome, tinta: Double(Arquivo.num("tinta")))
         vez = t; virou = false
+        let tinta = t.tinta
         let dobras = Arquivo.sim("dobras"), inclinar = Arquivo.sim("inclinar"), desfocar = Arquivo.sim("desfocar")
         fila.async { [weak self] in
             guard let (cg, info) = Arquivo.abrir(d) else { return DispatchQueue.main.async { self?.ocupada = false; self?.vez = nil } }
@@ -204,12 +207,12 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
             guard let carta = Arquivo.carta(nome)?.cgImage else { return }
             let W = CGFloat(cg.width), H = CGFloat(cg.height)
             let p = PedidoImpressao(centro: CGPoint(x: c.centro.x * W, y: c.centro.y * H), largura: c.largura * W, angulo: c.angulo,
-                                    girou: c.girou, dobras: dobras, inclinar: inclinar, desfocar: desfocar)
-            guard let r = Impressora.imprimir(cg, carta: carta, p), let j = Arquivo.jpeg(r, info) else { return }
+                                    girou: c.girou, dobras: dobras, inclinar: inclinar, desfocar: desfocar, tinta: tinta)
+            guard let (r, giro) = Impressora.imprimir(cg, carta: carta, p), let j = Arquivo.jpeg(r, info) else { return }
             let mini = Arquivo.mini(j, 200)
             DispatchQueue.main.async {
                 guard let s = self, s.vez?.id == t.id else { return }
-                s.vez?.pronta = UIImage(cgImage: r); s.vez?.dados = j; s.vez?.info = info; s.vez?.mini = mini
+                s.vez?.pronta = UIImage(cgImage: r); s.vez?.dados = j; s.vez?.info = info; s.vez?.mini = mini; s.vez?.giro = giro
                 if s.virou { s.revelar(devagar: false) }
             }
         }
@@ -245,7 +248,7 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
         if let m = v.mini { antigas.insert(m, at: 0); camera.miniatura(m) }
         let c = v.lugar
         let dados: [String: Any] = ["x": Double(c.centro.x), "y": Double(c.centro.y), "l": Double(c.largura), "a": Double(c.angulo),
-                                    "g": c.girou, "carta": v.carta, "quando": v.quando.timeIntervalSince1970]
+                                    "g": c.girou, "r": v.giro, "tinta": v.tinta, "carta": v.carta, "quando": v.quando.timeIntervalSince1970]
         let vazia = v.vazia
         fila.async {
             // guarda em pé e leve, para ajustar depois no menu
