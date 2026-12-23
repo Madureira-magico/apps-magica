@@ -1,16 +1,24 @@
 import UIKit
 
+/// Camada que só segura os botões: onde não há botão, o toque passa para a foto que está atrás.
+final class Vazada: UIView {
+    override func hitTest(_ p: CGPoint, with e: UIEvent?) -> UIView? {
+        let v = super.hitTest(p, with: e)
+        return v === self ? nil : v
+    }
+}
+
 /// RETRATO — cópia da tela de uma foto no app Fotos (medida no iPhone 16 Pro).
 final class TelaFoto: UIView, UIScrollViewDelegate, UIGestureRecognizerDelegate {
     var fechou: (() -> Void)?
     var compartilhar: ((UIView) -> Void)?
-    var segredo: (() -> Void)?          // dois toques na data: revela sem virar o iPhone
+    var telefone: (() -> Void)?         // segurar o compartilhar: WhatsApp pelo número
     var barra: ((Bool, Bool) -> Void)?  // esconder, letras escuras
     var podeCompartilhar = false
     private let rolagem = UIScrollView()
     let foto = UIImageView()
     private let cor = UIView()
-    private let chrome = UIView()
+    private let chrome = Vazada()
     private let titulo = UILabel(), hora = UILabel()
     private let tira = UIView()
     private let cortar = UIView()
@@ -18,6 +26,7 @@ final class TelaFoto: UIView, UIScrollViewDelegate, UIGestureRecognizerDelegate 
     private var botaoShare: UIButton?
     private(set) var limpa = false      // sem botões, fundo preto
     private var arrastando = false
+    var ampliada: Bool { rolagem.zoomScale > 1.01 }
     private var k: CGFloat { bounds.width / 402 }
     private var ky: CGFloat { bounds.height / 874 }
     private var escura: Bool { traitCollection.userInterfaceStyle == .dark }
@@ -41,7 +50,8 @@ final class TelaFoto: UIView, UIScrollViewDelegate, UIGestureRecognizerDelegate 
         rolagem.addGestureRecognizer(dois); rolagem.addGestureRecognizer(um)
         let p = UIPanGestureRecognizer(target: self, action: #selector(descer)); p.delegate = self
         rolagem.addGestureRecognizer(p)
-        rolagem.panGestureRecognizer.require(toFail: p)
+        p.maximumNumberOfTouches = 1
+        rolagem.isScrollEnabled = false   // só passeia pela foto quando está ampliada
     }
     required init?(coder: NSCoder) { fatalError() }
 
@@ -73,11 +83,12 @@ final class TelaFoto: UIView, UIScrollViewDelegate, UIGestureRecognizerDelegate 
         titulo.font = .systemFont(ofSize: 17, weight: .semibold); hora.font = .systemFont(ofSize: 12.5, weight: .medium)
         for l in [titulo, hora] { l.textAlignment = .center; l.textColor = .label; t.contentView.addSubview(l) }
         titulo.frame = CGRect(x: 6, y: 8.5, width: 148.5, height: 21); hora.frame = CGRect(x: 6, y: 31, width: 148.5, height: 16)
-        let s = UITapGestureRecognizer(target: self, action: #selector(segredoTocado)); s.numberOfTapsRequired = 2
-        t.addGestureRecognizer(s); por(t, 200.8, 84)
+        por(t, 200.8, 84)
         let m = vidro(45, 45); m.contentView.addSubview(botao("ellipsis", 19, .bold, CGRect(x: 0, y: 0, width: 45, height: 45))); por(m, 363.6, 84)
         let c = vidro(48.6, 48.6), bs = botao("square.and.arrow.up", 21, .regular, CGRect(x: 0, y: -1.5, width: 48.6, height: 48.6))
         bs.addTarget(self, action: #selector(share), for: .touchUpInside); botaoShare = bs
+        let seg = UILongPressGestureRecognizer(target: self, action: #selector(segurouShare)); seg.minimumPressDuration = 0.45
+        bs.addGestureRecognizer(seg)
         c.contentView.addSubview(bs); por(c, 52, 822)
         let g = vidro(180, 48.6)
         for (n, x) in [("heart", 29.5), ("info.circle", 89.6), ("slider.horizontal.3", 149.8)] as [(String, CGFloat)] {
@@ -104,7 +115,7 @@ final class TelaFoto: UIView, UIScrollViewDelegate, UIGestureRecognizerDelegate 
         if rolagem.frame != bounds { rolagem.frame = bounds; encaixar() }
     }
     private func encaixar() {
-        rolagem.zoomScale = 1
+        rolagem.zoomScale = 1; rolagem.isScrollEnabled = false
         let s = foto.image?.size ?? CGSize(width: 3, height: 4)
         let f = min(bounds.width / max(1, s.width), bounds.height / max(1, s.height))
         let t = CGSize(width: s.width * f, height: s.height * f)
@@ -171,13 +182,20 @@ final class TelaFoto: UIView, UIScrollViewDelegate, UIGestureRecognizerDelegate 
     }
     @objc private func voltar() { fechou?() }
     @objc private func share() { if podeCompartilhar, let b = botaoShare { compartilhar?(b) } }
-    @objc private func segredoTocado() { segredo?() }
+    @objc private func segurouShare(_ g: UILongPressGestureRecognizer) {
+        guard g.state == .began, podeCompartilhar else { return }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        telefone?()
+    }
 
     // MARK: zoom
     func viewForZooming(in s: UIScrollView) -> UIView? { foto }
-    func scrollViewWillBeginZooming(_ s: UIScrollView, with v: UIView?) { if !limpa { sujar(true, 0.13) } }
+    func scrollViewWillBeginZooming(_ s: UIScrollView, with v: UIView?) { rolagem.isScrollEnabled = true; if !limpa { sujar(true, 0.13) } }
     func scrollViewDidZoom(_ s: UIScrollView) { centrar(); mostrarCortar(s.zoomScale > 1.35) }
-    func scrollViewDidEndZooming(_ s: UIScrollView, with v: UIView?, atScale e: CGFloat) { if e <= 1.01 { sujar(false, 0.2) } }
+    func scrollViewDidEndZooming(_ s: UIScrollView, with v: UIView?, atScale e: CGFloat) {
+        rolagem.isScrollEnabled = e > 1.01
+        if e <= 1.01 { sujar(false, 0.2) }
+    }
 
     // MARK: arrastar para baixo = descartar e voltar para a câmera
     override func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
@@ -206,6 +224,13 @@ final class TelaFoto: UIView, UIScrollViewDelegate, UIGestureRecognizerDelegate 
     }
 
     // MARK: entrar e sair pela miniatura da câmera
+    /// Garante que o fim acontece uma vez só, mesmo se o iPhone atrasar o aviso da animação.
+    private func umaVez(_ prazo: TimeInterval, _ f: @escaping () -> Void) -> () -> Void {
+        var foi = false
+        let g = { if !foi { foi = true; f() } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + prazo, execute: g)
+        return g
+    }
     func entrar(de r: CGRect, _ fim: @escaping () -> Void) {
         layoutIfNeeded()
         let alvo = lugarDaFoto
@@ -213,18 +238,20 @@ final class TelaFoto: UIView, UIScrollViewDelegate, UIGestureRecognizerDelegate 
         v.frame = r; v.layer.cornerRadius = r.width / 2
         addSubview(v)
         foto.isHidden = true; cor.alpha = 0; chrome.alpha = 0
+        let acabou = umaVez(0.6) { self.foto.isHidden = false; v.removeFromSuperview(); fim() }
         UIView.animate(withDuration: 0.42, delay: 0, usingSpringWithDamping: 0.92, initialSpringVelocity: 0.3, options: [.curveEaseOut]) {
             v.frame = alvo; v.layer.cornerRadius = 0
-        } completion: { _ in self.foto.isHidden = false; v.removeFromSuperview(); fim() }
+        } completion: { _ in acabou() }
         UIView.animate(withDuration: 0.22, delay: 0.06, options: []) { self.cor.alpha = 1; self.chrome.alpha = 1 }
     }
     func sair(para r: CGRect, _ fim: @escaping () -> Void) {
         let v = UIImageView(image: foto.image); v.contentMode = .scaleAspectFill; v.clipsToBounds = true
         v.frame = lugarDaFoto; addSubview(v)
         foto.isHidden = true
+        let acabou = umaVez(0.5) { v.removeFromSuperview(); self.foto.isHidden = false; self.rolagem.transform = .identity; self.arrastando = false; fim() }
         UIView.animate(withDuration: 0.34, delay: 0, usingSpringWithDamping: 0.95, initialSpringVelocity: 0.2, options: []) {
             v.frame = r; v.layer.cornerRadius = r.width / 2
-        } completion: { _ in v.removeFromSuperview(); self.foto.isHidden = false; self.rolagem.transform = .identity; self.arrastando = false; fim() }
+        } completion: { _ in acabou() }
         UIView.animate(withDuration: 0.2) { self.cor.alpha = 0; self.chrome.alpha = 0; self.cortar.alpha = 0 }
     }
 }

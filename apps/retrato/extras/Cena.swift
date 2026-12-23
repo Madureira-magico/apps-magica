@@ -39,11 +39,11 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
         camera.soltou = { [weak self] c in self?.bater(c) }
         camera.bateu = { [weak self] in self?.bater(nil) }
         camera.abrirMini = { [weak self] in self?.abrirUltima() }
-        let p = UIPanGestureRecognizer(target: self, action: #selector(puxarParaCima)); p.delegate = self; p.name = "cima"
+        let p = UIPanGestureRecognizer(target: self, action: #selector(puxarParaCima)); p.delegate = self; p.name = "cima"; p.maximumNumberOfTouches = 1
         janela.dentro.addGestureRecognizer(p)
         foto.fechou = { [weak self] in self?.voltarCamera() }
         foto.compartilhar = { [weak self] b in self?.compartilhar(b) }
-        foto.segredo = { [weak self] in self?.revelar(devagar: true) }
+        foto.telefone = { [weak self] in self?.pedirTelefone() }
         foto.barra = { [weak self] e, l in self?.barra(e, l) }
         virada.mudou = { [weak self] z in self?.girou(z) }
         let n = NotificationCenter.default
@@ -117,14 +117,18 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
     @objc private func puxarParaCima(_ g: UIPanGestureRecognizer) { puxar(g.state, g.translation(in: self), g.velocity(in: self)) }
     override func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
         guard g.name == "cima", let p = g as? UIPanGestureRecognizer else { return true }
+        if !foto.isHidden && foto.ampliada { return false }   // com zoom, o dedo passeia pela foto
         let v = p.velocity(in: self), l = p.location(in: self), t = p.translation(in: self)
-        return l.y - t.y > bounds.height - 34 && v.y < 0 && abs(v.y) > abs(v.x)
+        // começa no meio da última fileira (VÍDEO / FOTO / SIRI) e vai até o fim da tela;
+        // a miniatura, o botão de virar, o botão branco e a fileira do zoom ficam de fora
+        let k = bounds.width / 402, x = l.x - t.x, y = l.y - t.y
+        return y > bounds.height * 784 / 874 && abs(x - bounds.midX) < 116 * k && v.y < 0 && abs(v.y) > abs(v.x)
     }
     private func puxar(_ e: UIGestureRecognizer.State, _ t: CGPoint, _ v: CGPoint) {
         guard aberta, !fechando, !ocupada, !janela.andando || e != .began else { return }
         switch e {
         case .began, .changed: janela.puxar(t.x, t.y)
-        case .ended: if -t.y > 70 || v.y < -500 { fechar() } else { janela.devolver() }
+        case .ended: if -t.y > 45 || v.y < -300 { fechar() } else { janela.devolver() }
         case .cancelled, .failed: janela.devolver()
         default: break
         }
@@ -141,7 +145,9 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
         Arquivo.ultimas(9, 180) { [weak self] v in
             guard let s = self else { return }
             s.antigas = v
-            if let u = v.first { s.ultimaMini = u; s.camera.miniatura(u) }
+            // a foto montada fica na miniatura enquanto o app estiver aberto (até bater outra)
+            if s.ultimaFoto != nil, let m = s.ultimaMini { s.camera.miniatura(m) }
+            else if let u = v.first { s.ultimaMini = u; s.camera.miniatura(u) }
         }
     }
     private var lugarMini: CGRect { camera.mini.convert(camera.mini.bounds, to: foto) }
@@ -269,7 +275,7 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
             s.foto.podeCompartilhar = s.ultimaFoto != nil
             s.foto.isHidden = false
             s.foto.mostrar(im, quando: q)
-            s.foto.tirinha(Array(s.antigas.dropFirst()), s.antigas.first)
+            s.foto.tirinha(Array(s.antigas.dropFirst()), s.ultimaMini ?? s.antigas.first)
             s.foto.entrar(de: s.lugarMini) { s.ocupada = false }
             s.barra(false, s.traitCollection.userInterfaceStyle != .dark)
         }
@@ -286,6 +292,50 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
         let f = UIActivityViewController(activityItems: [u], applicationActivities: nil)
         f.popoverPresentationController?.sourceView = b
         tela?.present(f, animated: true)
+    }
+
+    // MARK: segurar o compartilhar = abrir o WhatsApp pelo número (sem salvar contato)
+    /// Só os números, com o código do país. Aceita com ou sem 55, com ou sem DDD (sem DDD = 11), e estrangeiro com +.
+    static func numeroZap(_ t: String) -> String? {
+        let d = t.filter { $0.isASCII && $0.isNumber }
+        if t.trimmingCharacters(in: .whitespaces).hasPrefix("+") { return (8...15).contains(d.count) ? d : nil }
+        var n = d
+        while n.hasPrefix("0") { n.removeFirst() }          // 021… vira 21…
+        switch n.count {
+        case 12, 13: return n.hasPrefix("55") ? n : nil      // já veio com o 55
+        case 10, 11: return "55" + n                         // DDD + número
+        case 8, 9: return "5511" + n                         // só o número
+        default: return nil
+        }
+    }
+    static func numeroBonito(_ n: String) -> String {
+        guard n.hasPrefix("55"), n.count == 12 || n.count == 13 else { return "+" + n }
+        let r = Array(n.dropFirst(2)), corpo = String(r[2...])
+        return "+55 (\(String(r[0..<2]))) \(corpo.dropLast(4))-\(corpo.suffix(4))"
+    }
+    private weak var janelaZap: UIAlertController?
+    private func pedirTelefone() {
+        guard ultimaFoto != nil, vez == nil || vez!.revelada, tela?.presentedViewController == nil else { return }
+        let a = UIAlertController(title: "WhatsApp", message: "Digite o telefone com DDD", preferredStyle: .alert)
+        a.addTextField { c in
+            c.keyboardType = .phonePad; c.placeholder = "11 98765-4321"; c.textAlignment = .center
+            c.font = .systemFont(ofSize: 22, weight: .medium); c.clearButtonMode = .whileEditing
+            c.addTarget(self, action: #selector(self.mudouTelefone), for: .editingChanged)
+        }
+        a.addAction(UIAlertAction(title: "Cancelar", style: .cancel))
+        let abrir = UIAlertAction(title: "Abrir WhatsApp", style: .default) { [weak a] _ in
+            guard let n = Cena.numeroZap(a?.textFields?.first?.text ?? ""), let u = URL(string: "whatsapp://send?phone=" + n), let w = URL(string: "https://wa.me/" + n) else { return }
+            UIApplication.shared.open(u, options: [:]) { ok in if !ok { UIApplication.shared.open(w) } }
+        }
+        abrir.isEnabled = false
+        a.addAction(abrir); a.preferredAction = abrir
+        janelaZap = a
+        tela?.present(a, animated: true)
+    }
+    @objc private func mudouTelefone(_ c: UITextField) {
+        let n = Cena.numeroZap(c.text ?? "")
+        janelaZap?.message = n.map { Cena.numeroBonito($0) } ?? "Digite o telefone com DDD"
+        janelaZap?.actions.last?.isEnabled = n != nil
     }
 
     #if targetEnvironment(simulator)
