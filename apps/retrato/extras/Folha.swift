@@ -11,7 +11,7 @@ final class FolhaFotos: UIViewController {
     private let principal = UIImageView(), visto = UIImageView()
     private var k: CGFloat { view.bounds.width / 402 }
     /// quanto do topo da folha verdadeira (nome do arquivo e X) fica escondido atrás da nossa parte de cima
-    static var topoReal: CGFloat = 96
+    static var topoReal: CGFloat = 104
     /// a folha verdadeira não carregou: quem chamou abre a comum
     var falhou: (() -> Void)?
 
@@ -33,11 +33,11 @@ final class FolhaFotos: UIViewController {
     required init?(coder: NSCoder) { fatalError() }
 
     private let cor = UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.11, alpha: 1) : UIColor(red: 242 / 255, green: 242 / 255, blue: 240 / 255, alpha: 1) }
-    private func vidro(_ r: CGRect) -> UIVisualEffectView {
-        let v: UIVisualEffectView
-        if #available(iOS 26.0, *) { v = UIVisualEffectView(effect: UIGlassEffect(style: .regular)); v.cornerConfiguration = .capsule() }
-        else { v = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterial)); v.layer.cornerRadius = r.height / 2; v.clipsToBounds = true }
-        v.frame = r
+    /// Botão da folha: quase da cor do fundo, só com um fio de borda (medido no original).
+    private func placa(_ r: CGRect, borda: UIColor, _ forca: CGFloat) -> UIView {
+        let v = UIView(frame: r)
+        v.backgroundColor = UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.1) : UIColor(white: 1, alpha: forca) }
+        v.layer.cornerRadius = r.height / 2; v.layer.borderWidth = 0.7; v.layer.borderColor = borda.cgColor
         return v
     }
     private func quadro(_ v: UIImageView, _ im: UIImage?, _ r: CGRect, _ canto: CGFloat) {
@@ -58,7 +58,7 @@ final class FolhaFotos: UIViewController {
     }
 
     private let mini = UIImageView(), titulo = UILabel(), opcoes = UILabel(), seta = UIImageView(), fechar = UIButton(type: .system)
-    private var pilula: UIVisualEffectView!, redondo: UIVisualEffectView!
+    private var pilula: UIView!, redondo: UIView!
     private var montada = false
 
     override func viewDidLoad() {
@@ -89,13 +89,15 @@ final class FolhaFotos: UIViewController {
         montada = true
         quadro(mini, imagem, q(31.3, 31.3, 64, 64), 14 * k)
         titulo.frame = q(110.8, 32, 220, 22)
-        pilula = vidro(q(110.3, 65.6, 107, 40)); view.addSubview(pilula)
+        let escuro = traitCollection.userInterfaceStyle == .dark
+        pilula = placa(q(110.3, 65.6, 107, 40), borda: UIColor(white: 1, alpha: escuro ? 0.12 : 0.85), 0.2); view.addSubview(pilula)
         opcoes.text = "Opções"; opcoes.font = .systemFont(ofSize: 17 * k); opcoes.textColor = .label
-        opcoes.frame = q(12.5, 9, 72, 22); pilula.contentView.addSubview(opcoes)
+        opcoes.frame = q(12.5, 9, 72, 22); pilula.addSubview(opcoes)
         seta.image = UIImage(systemName: "chevron.right", withConfiguration: UIImage.SymbolConfiguration(pointSize: 13 * k, weight: .semibold))
-        seta.tintColor = .secondaryLabel; seta.contentMode = .center; seta.frame = q(82, 10, 14, 20); pilula.contentView.addSubview(seta)
-        redondo = vidro(q(341.5, 15.5, 45, 45)); view.addSubview(redondo)
-        fechar.frame = redondo.bounds; redondo.contentView.addSubview(fechar)
+        seta.tintColor = .secondaryLabel; seta.contentMode = .center; seta.frame = q(82, 10, 14, 20); pilula.addSubview(seta)
+        redondo = placa(q(341.5, 15.5, 45, 45), borda: UIColor(white: escuro ? 1 : 0, alpha: escuro ? 0.12 : 0.2), 0.5)
+        redondo.layer.shadowOpacity = 0.05; redondo.layer.shadowRadius = 6; redondo.layer.shadowOffset = CGSize(width: 0, height: 3); view.addSubview(redondo)
+        fechar.frame = redondo.bounds; redondo.addSubview(fechar)
         titulo.font = .systemFont(ofSize: 17 * k, weight: .semibold)
         // fileira: a foto no meio, as anteriores à esquerda, nada à direita
         let w = 185 * k, h = 247 * k, vao = 8 * k, n = CGFloat(antigas.count), lado = (W - w) / 2
@@ -113,40 +115,59 @@ final class FolhaFotos: UIViewController {
         marca(visto, true)
     }
 
+    // MARK: o voo da foto
+    private var voo: UIImageView?, marca: UIImageView?, relogio: CADisplayLink?, atras: ((Bool) -> Void)?
+    private var partida = CGRect.zero, comecou: CFTimeInterval = 0
+
     /// Sobe a folha com a foto voando de `de` (no espaço da janela) até a fileira. `atras` esconde/mostra a foto da tela de trás.
     func abrir(em tela: UIViewController, de: CGRect, atras: @escaping (Bool) -> Void) {
-        let voo = UIImageView(); quadro(voo, imagem, de, 0)
-        tela.present(self, animated: true)
-        guard let tc = transitionCoordinator ?? tela.transitionCoordinator, let folha = presentationController else { return }
-        let palco = tc.containerView
+        guard let janela = tela.view.window else { return }
+        view.frame = CGRect(x: 0, y: 0, width: janela.bounds.width, height: janela.bounds.height - 62 * janela.bounds.width / 402)
         view.layoutIfNeeded()
-        let fim = folha.frameOfPresentedViewInContainerView, k = palco.bounds.width / 402
-        let alvo = CGRect(x: fim.minX + fim.width / 2 - 92.5 * k, y: fim.minY + 121.7 * k, width: 185 * k, height: 247 * k)
-        voo.frame = palco.convert(de, from: nil)
-        palco.addSubview(voo)
-        principal.isHidden = true; visto.alpha = 0
+        let v = UIImageView(); quadro(v, imagem, de, 0); v.isUserInteractionEnabled = false
+        let m = UIImageView(image: visto.image); m.alpha = 0; v.addSubview(m)
+        janela.addSubview(v)
+        voo = v; marca = m; partida = de; self.atras = atras; comecou = CACurrentMediaTime()
+        principal.isHidden = true
         vizinhas.transform = CGAffineTransform(translationX: -520 * k, y: 0)
         atras(true)
-        let pousou = { [weak self] in
-            guard voo.superview != nil else { return }
-            self?.principal.isHidden = false; voo.removeFromSuperview(); atras(false)
-        }
-        tc.animate(alongsideTransition: { _ in
-            palco.bringSubviewToFront(voo)
-            voo.frame = alvo; voo.layer.cornerRadius = 20 * k
-            self.vizinhas.transform = .identity
-        }, completion: { _ in pousou() })
-        // o ✓ entra no fim do voo, já na foto pousada
-        let marca = UIImageView(image: visto.image); marca.alpha = 0
-        marca.frame = CGRect(x: 185 * k - 33 * k, y: 247 * k - 33 * k, width: 24 * k, height: 24 * k); voo.addSubview(marca)
-        UIView.animate(withDuration: 0.2, delay: 0.28, options: []) { marca.alpha = 1 }
-        UIView.animate(withDuration: 0.2, delay: 0.28, options: []) { self.visto.alpha = 1 }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { pousou() }
+        let r = CADisplayLink(target: self, selector: #selector(seguir)); r.add(to: .main, forMode: .common); relogio = r
+        tela.present(self, animated: true)
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in
-            guard let s = self, s.presentingViewController != nil, s.real.view.subviews.isEmpty else { return }
-            s.presentingViewController?.dismiss(animated: false) { s.falhou?() }
+            guard let s = self, s.presentingViewController != nil else { return }
+            s.pousar()
+            if s.real.view.subviews.isEmpty { s.presentingViewController?.dismiss(animated: false) { s.falhou?() } }
         }
     }
+    /// A cada quadro: onde a folha está agora? A foto fica no mesmo ponto do caminho.
+    @objc private func seguir() {
+        guard let v = voo, let j = v.superview as? UIWindow ?? v.window else { return pousar() }
+        j.bringSubviewToFront(v)
+        guard view.window != nil, let f = view.layer.presentation(), let base = j.layer.presentation() else { return }
+        let H = j.bounds.height, k = self.k, fim = H - view.bounds.height
+        let y = f.convert(CGPoint.zero, to: base).y
+        let p = min(1, max(0, (H - y) / max(1, H - fim)))
+        let alvo = CGRect(x: j.bounds.width / 2 - 92.5 * k, y: fim + 121.7 * k, width: 185 * k, height: 247 * k)
+        func e(_ a: CGFloat, _ b: CGFloat) -> CGFloat { a + (b - a) * p }
+        v.frame = CGRect(x: e(partida.minX, alvo.minX), y: e(partida.minY, alvo.minY), width: e(partida.width, alvo.width), height: e(partida.height, alvo.height))
+        v.layer.cornerRadius = 20 * k * p
+        vizinhas.transform = CGAffineTransform(translationX: -520 * k * (1 - p), y: 0)
+        // o ✓ azul entra no fim
+        let t = CGFloat(CACurrentMediaTime() - comecou)
+        marca?.frame = CGRect(x: v.bounds.width - 33 * k, y: v.bounds.height - 33 * k, width: 24 * k, height: 24 * k)
+        marca?.alpha = p > 0.9 ? min(1, max(0, (t - 0.28) / 0.2)) : 0
+        if p > 0.9995, t > 0.48 { pousar() }
+    }
+    private func pousar() {
+        relogio?.invalidate(); relogio = nil
+        guard let v = voo else { return }
+        voo = nil; marca = nil
+        principal.isHidden = false; vizinhas.transform = .identity
+        v.removeFromSuperview()
+        atras?(false); atras = nil
+    }
+    override func viewWillDisappear(_ a: Bool) { super.viewWillDisappear(a); if isBeingDismissed { pousar() } }
+
     #if targetEnvironment(simulator)
     func raioX() { print(real.view.perform(NSSelectorFromString("recursiveDescription")).takeUnretainedValue()) }
     #endif
