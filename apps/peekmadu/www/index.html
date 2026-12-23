@@ -50,10 +50,10 @@ button{border:0;border-radius:12px;font-size:16px;font-weight:600;color:#fff;bac
 #testeRes b{color:#fff}
 #prevWrap{display:flex;justify-content:center;background:#000;border-radius:14px;padding:12px 0;border:1px solid #222}
 #dial{position:relative;width:280px;height:280px}
-#dial.bi{width:260px;height:318px}
-#dial .bif{display:none}
-#dial.bi .bif{display:block}
-#dial.bi img.cl{display:none}
+#dial.bi,#dial.circ{width:260px;height:318px}
+#dial .bif,#dial .chf{display:none}
+#dial.bi .bif,#dial.circ .chf{display:block}
+#dial.bi img.cl,#dial.circ img.cl{display:none}
 .tinta{background:#FE7700;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center}
 #dial img.face,#dial img.pt{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #caixa{position:absolute;border:1px dashed rgba(255,170,50,.8);pointer-events:none;display:none}
@@ -79,7 +79,7 @@ input[type=color]{width:56px;height:38px;border:0;border-radius:10px;background:
 </style>
 </head>
 <body>
-<h1>PeekMadu<span id="ver">versão 2.2</span></h1>
+<h1>PeekMadu<span id="ver">versão 2.3</span></h1>
 <div id="status"><span class="bola" id="stBola"></span><span id="stTxt">Procurando o relógio…</span></div>
 
 <div id="abas">
@@ -93,7 +93,7 @@ input[type=color]{width:56px;height:38px;border:0;border-radius:10px;background:
 <div class="aba on" id="aba-face">
   <div class="cx">
     <h2>Mostrador</h2>
-    <div class="seg" id="segMostrador" style="margin-top:0"><button data-v="classico">Clássico</button><button data-v="bicolor">Bicolor</button></div>
+    <div class="seg" id="segMostrador" style="margin-top:0"><button data-v="classico">Clássico</button><button data-v="bicolor">Bicolor</button><button data-v="circuit">Circuit H</button></div>
     <small style="margin-top:8px">No relógio, deslize o dedo para o lado para trocar na hora.</small>
   </div>
   <div class="cx">
@@ -105,6 +105,7 @@ input[type=color]{width:56px;height:38px;border:0;border-radius:10px;background:
         <img class="pt cl" id="pm" src="pm.png" alt="">
         <img class="pt cl" id="ps" src="ps.png" alt="">
         <img class="face bif" src="bicolor.png" alt="">
+        <img class="face chf" src="circuit.png" alt="">
         <div id="elLogo"></div>
         <div id="elTexto"></div>
         <div id="caixa"></div>
@@ -252,7 +253,7 @@ const PADRAO = {
   mostrador:'classico',
   logoOn:false, logo:'', logoEscala:1, logoDX:0, logoDY:0,
   textoOn:false, texto:'', textoEscala:1, textoDX:0, textoDY:0, textoCor:'#A4A4A4',
-  palavraEscala:1, palavraEscalaBi:1, palavraTimeout:60,
+  palavraEscala:1, palavraEscalaBi:1, palavraEscalaCH:1, palavraTimeout:60,
   injectId:'', injectApagar:['desenhos simples de','desenhos de','imagens de'],
   paint:{frase:true, vibrar:true, forte:false, direto:{on:false, email:'', senha:'', fixa:''},
     cores:{vermelho:{t:'Balão',v:1}, laranja:{t:'Cabelo',v:2}, verde:{t:'Camisa',v:3}, azul:{t:'Short',v:4}, amarelo:{t:'Sapatos',v:5}, preto:{t:'',v:0}}}
@@ -309,15 +310,17 @@ document.querySelectorAll('#abas div').forEach(a => a.onclick = () => {
 const DIAL = 1800;
 const BOX_CL = {cx:902, cy:566, w:419, h:152};      // Clássico: área da logo no quadro de 1800
 const BOX_BI = {cx:895, cy:586.5, w:500, h:173};    // Bicolor: área da logo no quadro de 1800 x 2200
+const BOX_CH = {cx:897.5, cy:713.5, w:359, h:127};  // Circuit H: área da logo no quadro de 1800 x 2200
 $('#ph').style.transform = 'rotate(305deg)';
 $('#pm').style.transform = 'rotate(60deg)';
 $('#ps').style.transform = 'rotate(180deg)';
 const kPrev = () => $('#dial').clientWidth / DIAL;
 function render(){
-  const bi = c.mostrador === 'bicolor';
+  const bi = c.mostrador === 'bicolor', ch = c.mostrador === 'circuit';
   $('#dial').classList.toggle('bi', bi);
-  document.querySelectorAll('#segMostrador button').forEach(b => b.classList.toggle('on', b.dataset.v === (bi ? 'bicolor' : 'classico')));
-  const BOX = bi ? BOX_BI : BOX_CL;
+  $('#dial').classList.toggle('circ', ch);
+  document.querySelectorAll('#segMostrador button').forEach(b => b.classList.toggle('on', b.dataset.v === (bi ? 'bicolor' : ch ? 'circuit' : 'classico')));
+  const BOX = bi ? BOX_BI : ch ? BOX_CH : BOX_CL;
   const kk = kPrev(), cx = BOX.cx * kk, cy = BOX.cy * kk;
   const cxEl = $('#caixa');
   cxEl.style.display = $('#verCaixa').classList.contains('on') ? 'block' : 'none';
@@ -335,19 +338,24 @@ function render(){
     // no Bicolor a logo é pintada na cor dos números (laranja)
     tin.style.width = lw; tin.style.height = lh;
     tin.style.webkitMaskImage = tin.style.maskImage = 'url("' + c.logo + '")';
-    img.style.display = bi ? 'none' : 'block'; tin.style.display = bi ? 'block' : 'none';
+    // no Circuit H a logo fica branca (como no kit)
+    tin.style.background = ch ? '#FFFFFF' : '#FE7700';
+    img.style.display = (bi || ch) ? 'none' : 'block'; tin.style.display = (bi || ch) ? 'block' : 'none';
   } else L.style.display = 'none';
   const T = $('#elTexto');
   if(c.textoOn && c.texto){
     T.style.display = 'block'; T.textContent = c.texto;
     T.style.left = (cx + c.textoDX*kk) + 'px'; T.style.top = (cy + c.textoDY*kk) + 'px';
-    T.style.color = bi ? '#FE7700' : c.textoCor; T.style.fontSize = (BOX.h * 0.62 * c.textoEscala * kk) + 'px';
+    T.style.color = bi ? '#FE7700' : ch ? '#FFFFFF' : c.textoCor; T.style.fontSize = (BOX.h * 0.62 * c.textoEscala * kk) + 'px';
   } else T.style.display = 'none';
   // tamanho da palavra: cada mostrador tem o seu (o Bicolor ocupa o lugar do 7, 6 e 5, bem maior)
-  $('#prevPal').style.fontSize = (bi ? 44 * (c.palavraEscalaBi || 1) : 32 * (c.palavraEscala || 1)) + 'px';
-  $('#palNota').textContent = bi ? 'Ajustando o tamanho do Bicolor (no relógio o 7, 6 e 5 somem e a palavra entra grande no lugar).' : 'Ajustando o tamanho do Clássico.';
-  $('#prevPal').style.color = bi ? '#FE7700' : '';
-  $('#corNota').textContent = bi ? 'No Bicolor o texto e a logo ficam sempre na cor dos números (laranja)' : 'Padrão = cor dos números';
+  $('#prevPal').style.fontSize = (bi ? 44 * (c.palavraEscalaBi || 1) : ch ? 30 * (c.palavraEscalaCH || 1) : 32 * (c.palavraEscala || 1)) + 'px';
+  $('#palNota').textContent = bi ? 'Ajustando o tamanho do Bicolor (no relógio o 7, 6 e 5 somem e a palavra entra grande no lugar).'
+    : ch ? 'Ajustando o tamanho do Circuit H (no relógio a palavra entra numa faixa cinza embaixo, que cresce junto com a letra).'
+    : 'Ajustando o tamanho do Clássico.';
+  $('#prevPal').style.color = bi ? '#FE7700' : ch ? '#ADB5BF' : '';
+  $('#corNota').textContent = bi ? 'No Bicolor o texto e a logo ficam sempre na cor dos números (laranja)'
+    : ch ? 'No Circuit H o texto e a logo ficam sempre brancos' : 'Padrão = cor dos números';
   document.querySelectorAll('#segTempo button').forEach(b => b.classList.toggle('on', +b.dataset.v === +c.palavraTimeout));
   document.querySelectorAll('.ch[data-k]').forEach(s => s.classList.toggle('on', !!c[s.dataset.k]));
   document.querySelectorAll('.ch[data-p]').forEach(s => s.classList.toggle('on', !!c.paint[s.dataset.p]));
@@ -383,8 +391,8 @@ const acoes = {
   txtMenos:()=>c.textoEscala=Math.max(0.1,r2(c.textoEscala-PASSO_TXT)),
   txtCima:()=>c.textoDY-=PASSO, txtBaixo:()=>c.textoDY+=PASSO, txtEsq:()=>c.textoDX-=PASSO, txtDir:()=>c.textoDX+=PASSO,
   txtCentro:()=>{c.textoDX=0;c.textoDY=0;},
-  palMais:()=>{ if(c.mostrador==='bicolor') c.palavraEscalaBi=Math.min(1.4,r2((c.palavraEscalaBi||1)+0.05)); else c.palavraEscala=Math.min(1.4,r2(c.palavraEscala+0.05)); },
-  palMenos:()=>{ if(c.mostrador==='bicolor') c.palavraEscalaBi=Math.max(0.3,r2((c.palavraEscalaBi||1)-0.05)); else c.palavraEscala=Math.max(0.5,r2(c.palavraEscala-0.05)); }
+  palMais:()=>{ if(c.mostrador==='bicolor') c.palavraEscalaBi=Math.min(1.4,r2((c.palavraEscalaBi||1)+0.05)); else if(c.mostrador==='circuit') c.palavraEscalaCH=Math.min(1.6,r2((c.palavraEscalaCH||1)+0.05)); else c.palavraEscala=Math.min(1.4,r2(c.palavraEscala+0.05)); },
+  palMenos:()=>{ if(c.mostrador==='bicolor') c.palavraEscalaBi=Math.max(0.3,r2((c.palavraEscalaBi||1)-0.05)); else if(c.mostrador==='circuit') c.palavraEscalaCH=Math.max(0.5,r2((c.palavraEscalaCH||1)-0.05)); else c.palavraEscala=Math.max(0.5,r2(c.palavraEscala-0.05)); }
 };
 document.querySelectorAll('[data-a]').forEach(el => {
   if(el.parentNode && el.parentNode.id === 'abas') return;

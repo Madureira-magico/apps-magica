@@ -41,6 +41,7 @@ final class Ajustes: NSObject, ObservableObject, WCSessionDelegate {
     @Published var textoCor: Color = Color(white: 0.643)   // #A4A4A4
     @Published var palavraEscala: CGFloat = 1
     @Published var palavraEscalaBi: CGFloat = 1        // tamanho da palavra no Bicolor (separado do Clássico)
+    @Published var palavraEscalaCH: CGFloat = 1        // tamanho da palavra no Circuit H
     @Published var palavraTimeout: Double = 60
     @Published var injectId: String = ""
     @Published var injectApagar: [String] = ["desenhos simples de", "desenhos de", "imagens de"]
@@ -48,7 +49,7 @@ final class Ajustes: NSObject, ObservableObject, WCSessionDelegate {
     @Published var paintVibrar: Bool = true
     @Published var paintForte: Bool = false
     @Published var direto = DiretoCfg()
-    @Published var mostrador: String = "classico"   // "classico" ou "bicolor"
+    @Published var mostrador: String = "classico"   // "classico", "bicolor" ou "circuit"
     @Published var cores: [String: CorAjuste] = [
         "vermelho": CorAjuste(t: "Balão", v: 1),
         "laranja": CorAjuste(t: "Cabelo", v: 2),
@@ -99,9 +100,11 @@ final class Ajustes: NSObject, ObservableObject, WCSessionDelegate {
         textoDX = numCG(o["textoDX"]) ?? 0
         textoDY = numCG(o["textoDY"]) ?? 0
         textoCor = corDeHex(o["textoCor"] as? String ?? "#A4A4A4")
-        mostrador = (o["mostrador"] as? String) == "bicolor" ? "bicolor" : "classico"
+        let mo = o["mostrador"] as? String ?? ""
+        mostrador = ["bicolor", "circuit"].contains(mo) ? mo : "classico"
         palavraEscala = numCG(o["palavraEscala"]) ?? 1
         palavraEscalaBi = numCG(o["palavraEscalaBi"]) ?? 1
+        palavraEscalaCH = numCG(o["palavraEscalaCH"]) ?? 1
         palavraTimeout = Double(numCG(o["palavraTimeout"]) ?? 60)
         injectId = (o["injectId"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         if let fs = o["injectApagar"] as? [Any] { injectApagar = fs.compactMap { $0 as? String } }
@@ -493,6 +496,8 @@ final class Postura: ObservableObject {
     }
 }
 
+let MOSTRADORES = ["classico", "bicolor", "circuit"]
+
 func carregar(_ nome: String) -> UIImage? {
     if let u = UIImage(named: nome) { return u }
     if let url = Bundle.main.url(forResource: nome, withExtension: "png"),
@@ -535,7 +540,14 @@ struct ContentView: View {
     @AppStorage("mostradorRecebido") private var mostradorRecebido = ""  // último que veio do iPhone
 
     @State private var saiuEm: Date? = nil
-    private var bicolor: Bool { (mostradorLocal.isEmpty ? aj.mostrador : mostradorLocal) == "bicolor" }
+    private var qualMostrador: String {
+        let v = mostradorLocal.isEmpty ? aj.mostrador : mostradorLocal
+        return MOSTRADORES.contains(v) ? v : "classico"
+    }
+    private var bicolor: Bool { qualMostrador == "bicolor" }
+    private var circuit: Bool { qualMostrador == "circuit" }
+    /// Bicolor e Circuit H usam o quadro de 1800 x 2200 (o pontinho fica no mesmo lugar)
+    private var quadro2200: Bool { bicolor || circuit }
     private var vendo: Bool { segurando && !menuAberto && !esmaecido }
     /// a palavra embaixo: a de agora, ou (segurando o dedo) a última que chegou
     private var palavraTela: String {
@@ -559,7 +571,10 @@ struct ContentView: View {
             let visBottom = cy + D * 0.436   // fundo visível do mostrador (p/ centralizar a palavra no espaço)
 
             Group {
-                if bicolor {
+                if circuit {
+                    MostradorCircuit(aj: aj, esmaecido: esmaecido,
+                                     corPonto: corPonto, palavra: olharPalavra ? palavraTela : "", w: w, h: h)
+                } else if bicolor {
                     MostradorBicolor(con: con, aj: aj, esmaecido: esmaecido,
                                      corPonto: corPontoBicolor, palavra: olharPalavra ? palavraTela : "", w: w, h: h)
                 } else {
@@ -649,8 +664,9 @@ struct ContentView: View {
                                    grossura: grossura, papel: zoomPostit ? nil : postit.papelNaTela)
                         if let cor = bicolor ? corPontoBicolor : corPonto {
                             Circle().fill(cor)
-                                .frame(width: bicolor ? 86 * w / 1800 : w * 0.043, height: bicolor ? 86 * w / 1800 : w * 0.043)
-                                .position(x: w / 2, y: bicolor ? 79 * h / 2200 : h * 0.040)
+                                .frame(width: quadro2200 ? (circuit ? 82 : 86) * w / 1800 : w * 0.043,
+                                       height: quadro2200 ? (circuit ? 82 : 86) * w / 1800 : w * 0.043)
+                                .position(x: w / 2, y: quadro2200 ? 79 * h / 2200 : h * 0.040)
                         }
                     }
                 }
@@ -670,7 +686,10 @@ struct ContentView: View {
                 DragGesture(minimumDistance: 20).onEnded { v in     // deslizar para o lado: troca o mostrador
                     let dx = v.translation.width, dy = v.translation.height
                     if abs(dx) > 40 && abs(dx) > abs(dy) * 1.5 {
-                        mostradorLocal = bicolor ? "classico" : "bicolor"
+                        // para a esquerda: o próximo; para a direita: o anterior (Clássico → Bicolor → Circuit H)
+                        let i = MOSTRADORES.firstIndex(of: qualMostrador) ?? 0
+                        let n = MOSTRADORES.count
+                        mostradorLocal = MOSTRADORES[(i + (dx < 0 ? 1 : n - 1)) % n]
                         WKInterfaceDevice.current().play(.click)
                     }
                 }
