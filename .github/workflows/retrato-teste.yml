@@ -60,10 +60,10 @@ jobs:
           xcrun simctl privacy $D grant photos br.teste.retrato; xcrun simctl privacy $D grant camera br.teste.retrato
           xcrun simctl addmedia $D teste/p0.jpg teste/p32.jpg teste/p-26.jpg || true
           xcrun simctl io $D recordVideo --codec h264 --force fora/ensaio.mp4 & V=$!; sleep 3
-          R="8:imagem,10:js _teste.abrirCamera(),30:deitar1,42:dedo por .45 .95,42.3:dedo mover .45 .88,42.6:dedo mover .45 .82,52:dedo mover .46 .83,58:dedo soltar .46 .83,72:virar,84:share,98:sair,104:empe,112:voltar,120:deitar2,126:dedo por .45 .95,126.3:dedo mover .45 .82,130:dedo mover .2 .5,130.3:dedo mover .06 .4,136:dedo soltar .06 .4,148:virar,156:voltar,162:empe,168:dedo por .5 .95,168.3:dedo mover .45 .8,174:dedo soltar .45 .8,186:virar,196:fechar"
+          R="8:imagem,20:js _teste.abrirCamera(),32:js _teste.abrirCamera(),44:js _teste.abrirCamera(),55:deitar1,67:dedo por .45 .95,67.3:dedo mover .45 .88,67.6:dedo mover .45 .82,77:dedo mover .46 .83,83:dedo soltar .46 .83,97:virar,109:share,123:sair,129:empe,137:voltar,145:deitar2,151:dedo por .45 .95,151.3:dedo mover .45 .82,155:dedo mover .2 .5,155.3:dedo mover .06 .4,161:dedo soltar .06 .4,173:virar,181:voltar,187:empe,193:dedo por .5 .95,193.3:dedo mover .45 .8,199:dedo soltar .45 .8,211:virar,221:fechar"
           SIMCTL_CHILD_RETRATO_ENSAIO="$R" xcrun simctl launch --stdout=$PWD/fora/saida.txt --stderr=$PWD/fora/erros.txt $D br.teste.retrato
           T0=$(date +%s)
-          for i in 210; do while [ $(( $(date +%s) - T0 )) -lt $i ]; do sleep 0.2; done; xcrun simctl io $D screenshot fora/t$i.png >/dev/null 2>&1; echo "foto $i em $(( $(date +%s) - T0 ))"; done
+          for i in 235; do while [ $(( $(date +%s) - T0 )) -lt $i ]; do sleep 0.2; done; xcrun simctl io $D screenshot fora/t$i.png >/dev/null 2>&1; echo "foto $i em $(( $(date +%s) - T0 ))"; done
           kill -INT $V; sleep 4
           head -c 3000 fora/saida.txt
           C=$(xcrun simctl get_app_container $D br.teste.retrato data); cp -R "$C/Documents/ultimas" fora/ultimas || true; ls -R fora/ultimas | head -30
