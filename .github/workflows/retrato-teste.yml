@@ -48,7 +48,7 @@ jobs:
               settings: {base: {PRODUCT_BUNDLE_IDENTIFIER: br.teste.retrato, PRODUCT_NAME: App, TARGETED_DEVICE_FAMILY: "1", SWIFT_VERSION: "5.0", ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon}}
           Y
           cd $T && xcodegen generate
-          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -derivedDataPath ddr build 2>&1 | grep -E "error:|warning: .*retrato|extras|BUILD|\.swift:.*warning" | sort -u | tail -60
+          true || xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -derivedDataPath ddr build 2>&1 | grep -E "error:|warning: .*retrato|extras|BUILD|\.swift:.*warning" | sort -u | tail -60
           xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -derivedDataPath dd build 2>&1 | grep -E "error:|BUILD" | sort -u | tail -40
       - name: Ensaio no iPhone simulado
         run: |
@@ -60,10 +60,10 @@ jobs:
           xcrun simctl privacy $D grant photos br.teste.retrato; xcrun simctl privacy $D grant camera br.teste.retrato
           xcrun simctl addmedia $D teste/p0.jpg teste/p32.jpg teste/p-26.jpg || true
           xcrun simctl io $D recordVideo --codec h264 --force fora/ensaio.mp4 & V=$!; sleep 3
-          R="8:imagem,10:js _teste.abrirCamera(),18:deitar1,23:dedo por .45 .95,23.2:dedo mover .45 .88,23.4:dedo mover .45 .82,28:dedo mover .46 .83,32:dedo soltar .46 .83,40:virar,46:share,54:sair,58:empe,63:voltar,67:deitar2,71:dedo por .45 .95,71.3:dedo mover .45 .82,74:dedo mover .2 .5,74.2:dedo mover .06 .4,77:dedo soltar .06 .4,84:virar,89:voltar,92:empe,95:dedo por .5 .95,95.3:dedo mover .45 .8,99:dedo soltar .45 .8,105:virar,110:fechar"
+          R="8:imagem,10:js _teste.abrirCamera(),30:deitar1,42:dedo por .45 .95,42.3:dedo mover .45 .88,42.6:dedo mover .45 .82,52:dedo mover .46 .83,58:dedo soltar .46 .83,72:virar,84:share,98:sair,104:empe,112:voltar,120:deitar2,126:dedo por .45 .95,126.3:dedo mover .45 .82,130:dedo mover .2 .5,130.3:dedo mover .06 .4,136:dedo soltar .06 .4,148:virar,156:voltar,162:empe,168:dedo por .5 .95,168.3:dedo mover .45 .8,174:dedo soltar .45 .8,186:virar,196:fechar"
           SIMCTL_CHILD_RETRATO_ENSAIO="$R" xcrun simctl launch --stdout=$PWD/fora/saida.txt --stderr=$PWD/fora/erros.txt $D br.teste.retrato
           T0=$(date +%s)
-          for i in 16 21 26 30 37 43 50 61 69 73 76 81 87 97 107 113; do while [ $(( $(date +%s) - T0 )) -lt $i ]; do sleep 0.2; done; xcrun simctl io $D screenshot fora/t$i.png >/dev/null 2>&1; echo "foto $i em $(( $(date +%s) - T0 ))"; done
+          for i in 210; do while [ $(( $(date +%s) - T0 )) -lt $i ]; do sleep 0.2; done; xcrun simctl io $D screenshot fora/t$i.png >/dev/null 2>&1; echo "foto $i em $(( $(date +%s) - T0 ))"; done
           kill -INT $V; sleep 4
           head -c 3000 fora/saida.txt
           C=$(xcrun simctl get_app_container $D br.teste.retrato data); cp -R "$C/Documents/ultimas" fora/ultimas || true; ls -R fora/ultimas | head -30

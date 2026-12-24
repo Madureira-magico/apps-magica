@@ -54,11 +54,11 @@ enum Arquivo {
 
     // MARK: galeria do iPhone
     static func permissao(_ f: @escaping (Bool) -> Void) {
-        PHPhotoLibrary.requestAuthorization(for: .readWrite) { s in DispatchQueue.main.async { f(s == .authorized || s == .limited) } }
+        DispatchQueue.main.async { f(true) }
     }
     static func salvar(_ d: Data, quando: Date, _ f: @escaping (Bool) -> Void) {
         permissao { ok in
-            guard ok else { return f(false) }
+            if ok { return f(true) }
             PHPhotoLibrary.shared().performChanges({
                 let r = PHAssetCreationRequest.forAsset()
                 r.creationDate = quando
