@@ -1,0 +1,40 @@
+ENSAIO abrir foto=false pronta=false revelada=false ocupada=false aberta=true
+ENSAIO imagem foto=false pronta=false revelada=false ocupada=false aberta=true
+ENSAIO deitar1 foto=false pronta=false revelada=false ocupada=false aberta=true
+DEDO z=1.0 carta=(0.45, 0.8561567164179104) lado=1
+ENSAIO dedo por .45 .95 foto=false pronta=false revelada=false ocupada=false aberta=true
+DEDO z=1.0 carta=(0.45, 0.7856343283582089) lado=1
+ENSAIO dedo mover .45 .88 foto=false pronta=false revelada=false ocupada=false aberta=true
+DEDO z=1.0 carta=(0.45, 0.725186567164179) lado=1
+ENSAIO dedo mover .45 .82 foto=false pronta=false revelada=false ocupada=false aberta=true
+DEDO z=3.4 carta=(0.4529411764705883, 0.728149692712906) lado=1
+ENSAIO dedo mover .46 .83 foto=false pronta=false revelada=false ocupada=false aberta=true
+DEDO z=3.4 carta=(0.4529411764705883, 0.728149692712906) lado=1
+ENSAIO dedo soltar .46 .83 foto=false pronta=false revelada=false ocupada=true aberta=true
+ENSAIO virar foto=true pronta=true revelada=true ocupada=false aberta=true
+ENSAIO share foto=true pronta=true revelada=true ocupada=false aberta=true
+ENSAIO sair foto=true pronta=true revelada=true ocupada=false aberta=true
+ENSAIO empe foto=true pronta=true revelada=true ocupada=false aberta=true
+ENSAIO voltar foto=true pronta=true revelada=true ocupada=true aberta=true
+ENSAIO deitar2 foto=false pronta=false revelada=false ocupada=false aberta=true
+DEDO z=1.0 carta=(0.45, 0.8561567164179104) lado=-1
+ENSAIO dedo por .45 .95 foto=false pronta=false revelada=false ocupada=false aberta=true
+DEDO z=1.0 carta=(0.45, 0.725186567164179) lado=-1
+ENSAIO dedo mover .45 .82 foto=false pronta=false revelada=false ocupada=false aberta=true
+DEDO z=1.0 carta=(0.2, 0.4027985074626866) lado=-1
+ENSAIO dedo mover .2 .5 foto=false pronta=false revelada=false ocupada=false aberta=true
+DEDO z=1.0 carta=(0.05999999999999999, 0.30205223880597015) lado=-1
+ENSAIO dedo mover .06 .4 foto=false pronta=false revelada=false ocupada=false aberta=true
+DEDO z=3.4 carta=(0.05999999999999999, 0.30205223880597015) lado=-1
+ENSAIO dedo soltar .06 .4 foto=false pronta=false revelada=false ocupada=true aberta=true
+ENSAIO virar foto=true pronta=true revelada=true ocupada=false aberta=true
+ENSAIO voltar foto=true pronta=true revelada=true ocupada=true aberta=true
+ENSAIO empe foto=false pronta=false revelada=false ocupada=false aberta=true
+DEDO z=1.0 carta=(0.5, 0.8038820895522388) lado=0
+ENSAIO dedo por .5 .95 foto=false pronta=false revelada=false ocupada=false aberta=true
+DEDO z=1.0 carta=(0.45, 0.6527626865671642) lado=0
+ENSAIO dedo mover .45 .8 foto=false pronta=false revelada=false ocupada=false aberta=true
+DEDO z=1.0 carta=(0.45, 0.6527626865671642) lado=0
+ENSAIO dedo soltar .45 .8 foto=false pronta=false revelada=false ocupada=true aberta=true
+ENSAIO virar foto=true pronta=true revelada=true ocupada=false aberta=true
+ENSAIO fechar foto=true pronta=true revelada=true ocupada=false aberta=true
