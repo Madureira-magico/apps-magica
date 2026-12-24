@@ -25,9 +25,11 @@ final class TelaFoto: UIView, UIScrollViewDelegate, UIGestureRecognizerDelegate 
     private var fixos = [(UIView, CGRect)]()
     private var botaoShare: UIButton?
     private(set) var limpa = false      // sem botões, fundo preto
-    private var arrastando = false
+    private(set) var arrastando = false
+    /// iPhone deitado: a tela inteira gira e os botões vão para as pontas
+    private var deitada: Bool { bounds.width > bounds.height }
     var ampliada: Bool { rolagem.zoomScale > 1.01 }
-    private var k: CGFloat { bounds.width / 402 }
+    private var k: CGFloat { min(bounds.width, bounds.height) / 402 }
     private var ky: CGFloat { bounds.height / 874 }
     private var escura: Bool { traitCollection.userInterfaceStyle == .dark }
 
@@ -109,10 +111,17 @@ final class TelaFoto: UIView, UIScrollViewDelegate, UIGestureRecognizerDelegate 
         cor.frame = bounds; chrome.frame = bounds
         for (v, r) in fixos {
             v.transform = .identity; v.bounds.size = r.size
-            v.center = CGPoint(x: r.minX * k, y: r.minY * ky); v.transform = CGAffineTransform(scaleX: k, y: k)
+            v.center = deitada ? noDeitado(r) : CGPoint(x: r.minX * k, y: r.minY * ky)
+            v.transform = CGAffineTransform(scaleX: k, y: k)
         }
-        cortar.center = CGPoint(x: 324 * k, y: 32 * ky)
+        tira.isHidden = deitada
+        cortar.center = deitada ? CGPoint(x: bounds.width - 100 * k, y: 26 * k) : CGPoint(x: 324 * k, y: 32 * ky)
         if rolagem.frame != bounds { rolagem.frame = bounds; encaixar() }
+    }
+    /// Mesmos botões, nas pontas da tela deitada (longe da câmera de cima).
+    private func noDeitado(_ r: CGRect) -> CGPoint {
+        let x: CGFloat = r.minX < 100 ? 90 * k : (r.minX > 300 ? bounds.width - 90 * k : bounds.midX)
+        return CGPoint(x: x, y: r.minY < 437 ? 40 * k : bounds.height - 44 * k)
     }
     private func encaixar() {
         rolagem.zoomScale = 1; rolagem.isScrollEnabled = false
@@ -164,11 +173,12 @@ final class TelaFoto: UIView, UIScrollViewDelegate, UIGestureRecognizerDelegate 
     // MARK: botões some/aparece
     private func sujar(_ v: Bool, _ dur: TimeInterval = 0) {
         limpa = v
-        barra?(v, !v && !escura)
+        acertarBarra()
         let f = { self.chrome.alpha = v ? 0 : 1; self.cor.backgroundColor = v ? .black : .systemBackground }
         if dur > 0 { UIView.animate(withDuration: dur, delay: 0, options: [.curveEaseOut, .allowUserInteraction, .beginFromCurrentState], animations: f) } else { f() }
         if !v { mostrarCortar(false) }
     }
+    func acertarBarra() { barra?(limpa || deitada, !limpa && !escura) }
     private func mostrarCortar(_ v: Bool) {
         let a: CGFloat = v ? 1 : 0
         if cortar.alpha != a { UIView.animate(withDuration: 0.2) { self.cortar.alpha = a } }
@@ -218,7 +228,7 @@ final class TelaFoto: UIView, UIScrollViewDelegate, UIGestureRecognizerDelegate 
             else {
                 UIView.animate(withDuration: 0.3, delay: 0, usingSpringWithDamping: 0.9, initialSpringVelocity: 0, options: []) {
                     self.rolagem.transform = .identity; self.cor.alpha = 1; self.chrome.alpha = self.limpa ? 0 : 1
-                } completion: { _ in self.arrastando = false; self.barra?(self.limpa, !self.limpa && !self.escura) }
+                } completion: { _ in self.arrastando = false; self.acertarBarra() }
             }
         default: break
         }

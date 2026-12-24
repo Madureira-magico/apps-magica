@@ -101,14 +101,19 @@ final class Motor: NSObject, AVCapturePhotoCaptureDelegate {
         }
     }
 
-    func bater(_ fim: @escaping (Data?) -> Void) {
+    /// lado: 0 em pé, 1 / -1 deitado (Giro.swift). A foto já sai na horizontal.
+    func bater(lado: Int, _ fim: @escaping (Data?) -> Void) {
         entregar = fim
         fila.async {
             guard self.sessao.isRunning, let con = self.saida.connection(with: .video) else {
                 return DispatchQueue.main.async { self.entregar?(nil); self.entregar = nil }
             }
-            if #available(iOS 17.0, *) { if con.isVideoRotationAngleSupported(90) { con.videoRotationAngle = 90 } }
-            else if con.isVideoOrientationSupported { con.videoOrientation = .portrait }
+            // a frontal enxerga espelhado: o giro é para o outro lado
+            let l = self.frontal ? -lado : lado
+            if #available(iOS 17.0, *) {
+                let g: CGFloat = l == 0 ? 90 : (l == 1 ? 0 : 180)
+                if con.isVideoRotationAngleSupported(g) { con.videoRotationAngle = g }
+            } else if con.isVideoOrientationSupported { con.videoOrientation = lado == 0 ? .portrait : (lado == 1 ? .landscapeRight : .landscapeLeft) }
             let s = AVCapturePhotoSettings()
             s.photoQualityPrioritization = .balanced
             if self.saida.supportedFlashModes.contains(self.flash) { s.flashMode = self.flash }
@@ -121,14 +126,22 @@ final class Motor: NSObject, AVCapturePhotoCaptureDelegate {
     }
 }
 
-/// Sabe quando a tela está virada para baixo.
+/// Sente a posição do iPhone: virado para baixo (só quando está vigiando) e em pé / deitado (sempre que a câmera está aberta).
 final class Virada {
     private let m = CMMotionManager()
-    var mudou: ((Double) -> Void)?   // gravidade no eixo da tela: 1 = virada para baixo, -1 = para cima
-    func ligar() {
+    private var vigiando = false
+    var mudou: ((Double) -> Void)?              // gravidade no eixo da tela: 1 = virada para baixo, -1 = para cima
+    var inclinou: ((Double, Double) -> Void)?   // gravidade no plano da tela
+    func sensor(_ sim: Bool) {
+        guard sim else { vigiando = false; m.stopDeviceMotionUpdates(); return }
         guard m.isDeviceMotionAvailable, !m.isDeviceMotionActive else { return }
         m.deviceMotionUpdateInterval = 1 / 40
-        m.startDeviceMotionUpdates(to: .main) { [weak self] d, _ in if let g = d?.gravity { self?.mudou?(g.z) } }
+        m.startDeviceMotionUpdates(to: .main) { [weak self] d, _ in
+            guard let s = self, let g = d?.gravity else { return }
+            s.inclinou?(g.x, g.y)
+            if s.vigiando { s.mudou?(g.z) }
+        }
     }
-    func desligar() { m.stopDeviceMotionUpdates() }
+    func ligar() { vigiando = true }
+    func desligar() { vigiando = false }
 }
