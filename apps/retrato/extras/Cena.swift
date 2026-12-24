@@ -382,6 +382,7 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
             if let u = Bundle.main.url(forResource: "teste", withExtension: "jpg", subdirectory: "www") { camera.quadro.image = UIImage(contentsOfFile: u.path) }
         case "fantasma": camera.fantasma(.init(centro: CGPoint(x: 0.62, y: 0.5), largura: 0.3, angulo: 0, girou: false))
         case "soltar": bater(.init(centro: CGPoint(x: 0.62, y: 0.5), largura: 0.3, angulo: 0, girou: false))
+        case "abrir": abrir(CGRect(x: 307, y: 590, width: 64, height: 64))
         case "deitar1": lado = 1; acertarLado()
         case "deitar2": lado = -1; acertarLado()
         case "empe": lado = 0; acertarLado()

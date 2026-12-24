@@ -55,15 +55,15 @@ jobs:
           mkdir -p fora; APP=$(find build/r/dd -name App.app -path '*iphonesimulator*' | head -1)
           xcrun simctl list devices available | grep iPhone | head -30
           D=$(xcrun simctl list devices available | grep -E "iPhone 1[67] Pro \(" | head -1 | grep -oE '[0-9A-F-]{36}')
-          xcrun simctl boot $D; xcrun simctl bootstatus $D -b
+          xcrun simctl boot $D; xcrun simctl bootstatus $D -b; sleep 60
           xcrun simctl install $D "$APP"
           xcrun simctl privacy $D grant photos br.teste.retrato; xcrun simctl privacy $D grant camera br.teste.retrato
           xcrun simctl addmedia $D teste/p0.jpg teste/p32.jpg teste/p-26.jpg || true
           xcrun simctl io $D recordVideo --codec h264 --force fora/ensaio.mp4 & V=$!; sleep 3
-          R="8:imagem,20:js _teste.abrirCamera(),32:js _teste.abrirCamera(),44:js _teste.abrirCamera(),55:deitar1,67:dedo por .45 .95,67.3:dedo mover .45 .88,67.6:dedo mover .45 .82,77:dedo mover .46 .83,83:dedo soltar .46 .83,97:virar,109:share,123:sair,129:empe,137:voltar,145:deitar2,151:dedo por .45 .95,151.3:dedo mover .45 .82,155:dedo mover .2 .5,155.3:dedo mover .06 .4,161:dedo soltar .06 .4,173:virar,181:voltar,187:empe,193:dedo por .5 .95,193.3:dedo mover .45 .8,199:dedo soltar .45 .8,211:virar,221:fechar"
+          R="20:abrir,25:imagem,40:deitar1,52:dedo por .45 .95,52.3:dedo mover .45 .88,52.6:dedo mover .45 .82,62:dedo mover .46 .83,68:dedo soltar .46 .83,82:virar,92:share,106:sair,112:empe,120:voltar,128:deitar2,134:dedo por .45 .95,134.3:dedo mover .45 .82,138:dedo mover .2 .5,138.3:dedo mover .06 .4,144:dedo soltar .06 .4,156:virar,164:voltar,170:empe,176:dedo por .5 .95,176.3:dedo mover .45 .8,182:dedo soltar .45 .8,194:virar,204:fechar"
           SIMCTL_CHILD_RETRATO_ENSAIO="$R" xcrun simctl launch --stdout=$PWD/fora/saida.txt --stderr=$PWD/fora/erros.txt $D br.teste.retrato
           T0=$(date +%s)
-          for i in 235; do while [ $(( $(date +%s) - T0 )) -lt $i ]; do sleep 0.2; done; xcrun simctl io $D screenshot fora/t$i.png >/dev/null 2>&1; echo "foto $i em $(( $(date +%s) - T0 ))"; done
+          for i in 225; do while [ $(( $(date +%s) - T0 )) -lt $i ]; do sleep 0.2; done; xcrun simctl io $D screenshot fora/t$i.png >/dev/null 2>&1; echo "foto $i em $(( $(date +%s) - T0 ))"; done
           kill -INT $V; sleep 4
           head -c 3000 fora/saida.txt
           C=$(xcrun simctl get_app_container $D br.teste.retrato data); cp -R "$C/Documents/ultimas" fora/ultimas || true; ls -R fora/ultimas | head -30
