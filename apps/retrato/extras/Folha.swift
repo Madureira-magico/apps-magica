@@ -10,6 +10,8 @@ final class FolhaFotos: UIViewController {
     private let caixa = UIView(), rolo = UIScrollView(), vizinhas = UIView()
     private let principal = UIImageView(), visto = UIImageView()
     private var k: CGFloat { view.bounds.width / 402 }
+    /// largura da foto na fileira: em pé 185; deitada, mais larga na mesma altura
+    private lazy var larg: CGFloat = { let a = imagem.size.width / max(1, imagem.size.height); return a > 0.7 && a < 0.8 ? 185 : min(330, max(139, 247 * a)) }()
     /// quanto do topo da folha verdadeira (nome do arquivo e X) fica escondido atrás da nossa parte de cima
     static var topoReal: CGFloat = 107
     /// a folha verdadeira não carregou: quem chamou abre a comum
@@ -106,32 +108,33 @@ final class FolhaFotos: UIViewController {
         fechar.frame = redondo.bounds; redondo.addSubview(fechar)
         titulo.font = .systemFont(ofSize: 17 * k, weight: .semibold)
         // fileira: a foto no meio, as anteriores à esquerda, nada à direita
-        let w = 185 * k, h = 247 * k, vao = 8 * k, n = CGFloat(antigas.count), lado = (W - w) / 2
+        let w = 185 * k, wp = larg * k, h = 247 * k, vao = 8 * k, n = CGFloat(antigas.count), lado = (W - wp) / 2
         rolo.frame = CGRect(x: 0, y: 121.7 * k, width: W, height: h)
-        rolo.contentSize = CGSize(width: n * (w + vao) + w, height: h)
+        rolo.contentSize = CGSize(width: n * (w + vao) + wp, height: h)
         rolo.contentInset = UIEdgeInsets(top: 0, left: n > 0 ? 16 * k : lado, bottom: 0, right: lado)
         rolo.contentOffset = CGPoint(x: n * (w + vao) - lado, y: 0)
         vizinhas.frame = CGRect(x: 0, y: 0, width: n * (w + vao), height: h)
-        func marca(_ v: UIImageView, _ sim: Bool) { v.image = bolinha(sim); v.frame = CGRect(x: w - 33 * k, y: h - 33 * k, width: 24 * k, height: 24 * k) }
+        func marca(_ v: UIImageView, _ sim: Bool, _ w: CGFloat) { v.image = bolinha(sim); v.frame = CGRect(x: w - 33 * k, y: h - 33 * k, width: 24 * k, height: 24 * k) }
         for (i, im) in antigas.enumerated() {
             let v = UIImageView(); quadro(v, im, CGRect(x: (n - 1 - CGFloat(i)) * (w + vao), y: 0, width: w, height: h), 20 * k)
-            let b = UIImageView(); marca(b, false); v.addSubview(b); vizinhas.addSubview(v)
+            let b = UIImageView(); marca(b, false, w); v.addSubview(b); vizinhas.addSubview(v)
         }
-        quadro(principal, imagem, CGRect(x: n * (w + vao), y: 0, width: w, height: h), 20 * k)
-        marca(visto, true)
+        quadro(principal, imagem, CGRect(x: n * (w + vao), y: 0, width: wp, height: h), 20 * k)
+        marca(visto, true, wp)
     }
 
     // MARK: o voo da foto
     private var voo: UIImageView?, marca: UIImageView?, relogio: CADisplayLink?, atras: ((Bool) -> Void)?
     private var partida = CGRect.zero, comecou: CFTimeInterval = 0, subindo = false, apareceu = false
-    private var ultimo: CGFloat = 0, duvida = false
+    private var ultimo: CGFloat = 0, duvida = false, giro: CGFloat = 0
 
     /// Sobe a folha com a foto voando de `de` (no espaço da janela) até a fileira. `atras` esconde/mostra a foto da tela de trás.
-    func abrir(em tela: UIViewController, de: CGRect, atras: @escaping (Bool) -> Void) {
+    func abrir(em tela: UIViewController, de: CGRect, giro g: CGFloat = 0, atras: @escaping (Bool) -> Void) {
         guard let janela = tela.view.window else { return }
         view.frame = CGRect(x: 0, y: 0, width: janela.bounds.width, height: janela.bounds.height - 62 * janela.bounds.width / 402)
         view.layoutIfNeeded()
         let v = UIImageView(); quadro(v, imagem, de, 0); v.isUserInteractionEnabled = false
+        giro = g; v.transform = CGAffineTransform(rotationAngle: g)
         let m = UIImageView(image: visto.image); m.alpha = 0; v.addSubview(m)
         janela.addSubview(v)
         voo = v; marca = m; partida = de; self.atras = atras; comecou = CACurrentMediaTime()
@@ -168,9 +171,11 @@ final class FolhaFotos: UIViewController {
         // num engasgo o iPhone informa a folha adiantada por um quadro: salto grande só vale se o quadro seguinte confirmar
         if p - ultimo > 0.3, !duvida { duvida = true; return }
         duvida = false; ultimo = p
-        let alvo = CGRect(x: j.bounds.width / 2 - 92.5 * k, y: fim + 121.7 * k, width: 185 * k, height: 247 * k)
+        let alvo = CGRect(x: j.bounds.width / 2 - larg / 2 * k, y: fim + 121.7 * k, width: larg * k, height: 247 * k)
         func e(_ a: CGFloat, _ b: CGFloat) -> CGFloat { a + (b - a) * p }
-        v.frame = CGRect(x: e(partida.minX, alvo.minX), y: e(partida.minY, alvo.minY), width: e(partida.width, alvo.width), height: e(partida.height, alvo.height))
+        v.bounds = CGRect(x: 0, y: 0, width: e(partida.width, alvo.width), height: e(partida.height, alvo.height))
+        v.center = CGPoint(x: e(partida.midX, alvo.midX), y: e(partida.midY, alvo.midY))
+        v.transform = CGAffineTransform(rotationAngle: giro * (1 - p))
         v.layer.cornerRadius = 20 * k * p
         vizinhas.transform = CGAffineTransform(translationX: -520 * k * (1 - p), y: 0)
         // o ✓ azul entra no fim

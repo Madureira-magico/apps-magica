@@ -10,6 +10,7 @@ enum Arquivo {
         get {
             var a: [String: Any] = ["carta": "9S", "fav": ["9S", "10H", "2D", "AS"], "fantasma": 0.3, "tamanho": 0.2, "ultimo": 0.2,
                                     "lembrar": true, "dobras": true, "inclinar": true, "desfocar": true, "treino": false, "tinta": 0.5, "folha": true,
+                                    "grupo": true, "pausaG": 0.5, "tamanhoG": 0.1, "ultimoG": 0.1,
                                     "zapVia": "business", "zapTexto": true, "zapMsg": Zap.original]
             for (k, v) in UserDefaults.standard.dictionary(forKey: "retrato") ?? [:] { a[k] = v }
             return a

@@ -47,6 +47,7 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
         foto.telefone = { [weak self] in self?.pedirTelefone() }
         foto.barra = { [weak self] e, l in self?.barra(e, l) }
         virada.mudou = { [weak self] z in self?.girou(z) }
+        virada.inclinou = { [weak self] x, y in self?.inclinou(x, y) }
         let n = NotificationCenter.default
         n.addObserver(self, selector: #selector(saiu), name: UIApplication.didEnterBackgroundNotification, object: nil)
         n.addObserver(self, selector: #selector(voltou), name: UIApplication.willEnterForegroundNotification, object: nil)
@@ -56,10 +57,36 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
     override func layoutSubviews() {
         super.layoutSubviews()
         janela.frame = bounds; trava.frame = bounds
-        camera.frame = janela.dentro.bounds; foto.frame = janela.dentro.bounds
+        camera.frame = janela.dentro.bounds; deitarFoto(ladoFoto)
     }
     @objc private func saiu() { if aberta { motor.desligar() } }
     @objc private func voltou() { if aberta { motor.ligar { _ in } } }
+
+    // MARK: em pé ou deitado
+    private var lado = 0, ladoFoto = 0
+    private var novoLado = 0, desde: CFTimeInterval = 0
+    /// Chega umas 40 vezes por segundo. O lado novo precisa durar um tiquinho para valer.
+    private func inclinou(_ x: Double, _ y: Double) {
+        let l = Giro.lado(x, y, atual: lado), agora = CACurrentMediaTime()
+        if l != novoLado { novoLado = l; desde = agora }
+        if l != lado, agora - desde > 0.08 { lado = l }
+        acertarLado()
+    }
+    private func acertarLado() {
+        if camera.lado != lado, camera.livre { camera.girar(lado) }
+        guard !foto.isHidden, ladoFoto != lado, !ocupada, !fechando, !janela.andando, !foto.arrastando, tela?.presentedViewController == nil else { return }
+        // a tela da foto acompanha, como no app Fotos
+        let l = lado
+        UIView.animate(withDuration: 0.32, delay: 0, options: [.curveEaseInOut, .allowUserInteraction]) { self.deitarFoto(l); self.foto.layoutIfNeeded() }
+        foto.acertarBarra()
+    }
+    private func deitarFoto(_ l: Int) {
+        ladoFoto = l
+        let b = janela.dentro.bounds
+        foto.bounds = CGRect(x: 0, y: 0, width: l == 0 ? b.width : b.height, height: l == 0 ? b.height : b.width)
+        foto.center = CGPoint(x: b.midX, y: b.midY)
+        foto.transform = CGAffineTransform(rotationAngle: Giro.angulo(l))
+    }
 
     private func barra(_ esconder: Bool, _ letrasEscuras: Bool) {
         web?.evaluateJavaScript("try{webkit.messageHandlers.estilo.postMessage('\(letrasEscuras ? "escuro" : "claro")');webkit.messageHandlers.barra.postMessage(\(esconder));}catch(_){}", completionHandler: nil)
@@ -83,6 +110,7 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
         layoutIfNeeded()
         descartar()
         foto.isHidden = true
+        deitarFoto(0); virada.sensor(true)
         janela.icone = r
         janela.preparar(fundo: f, icone: iconeCamera)
         camera.vaiAbrir(Arquivo.carta((Arquivo.ajustes["carta"] as? String) ?? "9S"))
@@ -112,7 +140,7 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
             guard let s = self else { return }
             s.isHidden = true; s.aberta = false; s.fechando = false
             s.descartar(); s.foto.isHidden = true
-            s.motor.desligar()
+            s.motor.desligar(); s.virada.sensor(false)
             s.fechada?()
         }
     }
@@ -157,7 +185,7 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
 
     // MARK: bater a foto
     private func bater(_ c: TelaCamera.Carta?) {
-        guard !ocupada, foto.isHidden, aberta, !fechando else { camera.apagarFantasma(); return }
+        guard !ocupada, foto.isHidden, aberta, !fechando else { camera.apagarFantasma(); camera.afastar(); return }
         ocupada = true
         if c != nil { camera.apagarFantasma() }
         let quando = Date()
@@ -169,10 +197,11 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { self.camera.piscar() }
         #if targetEnvironment(simulator)
-        let im = camera.quadro.image
+        let l = c?.lado ?? camera.lado
+        let im = camera.quadro.image.map { l == 0 ? $0 : UIImage(cgImage: $0.cgImage!, scale: 1, orientation: l == 1 ? .left : .right) }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { chegou(im?.jpegData(compressionQuality: 0.95)) }
         #else
-        motor.bater(chegou)
+        motor.bater(lado: c?.lado ?? camera.lado, chegou)
         #endif
     }
 
@@ -194,7 +223,9 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
     private func comCarta(_ d: Data, _ c0: TelaCamera.Carta, _ quando: Date) {
         var c = c0
         // a frontal grava a foto sem espelho: a carta troca de lado junto
-        if motor.frontal { c.centro.x = 1 - c.centro.x; c.angulo = -c.angulo }
+        if motor.frontal { c.centro.x = 1 - c.centro.x; c.angulo = -c.angulo; c.lado = -c.lado }
+        // da tela (sempre em pé) para a foto deitada
+        (c.centro, c.largura, c.angulo) = Giro.naFoto(c.centro, c.largura, c.angulo, lado: c.lado)
         let nome = (Arquivo.ajustes["carta"] as? String) ?? "9S"
         let t = Trabalho(vazia: d, info: [:], quando: quando, lugar: c, carta: nome, tinta: Double(Arquivo.num("tinta")))
         vez = t; virou = false
@@ -223,6 +254,7 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
         guard vez?.id == id, aberta, !fechando else { ocupada = false; return }
         let mini = Arquivo.mini(vez!.vazia, 200)
         foto.podeCompartilhar = false
+        deitarFoto(lado)
         foto.isHidden = false
         foto.mostrar(im, quando: vez!.quando)
         foto.tirinha(antigas, mini)
@@ -278,6 +310,7 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
             guard let s = self, s.foto.isHidden else { return }
             s.ocupada = true; s.vez = nil
             s.foto.podeCompartilhar = s.ultimaFoto != nil
+            s.deitarFoto(s.lado)
             s.foto.isHidden = false
             s.foto.mostrar(im, quando: q)
             s.foto.tirinha(Array(s.antigas.dropFirst()), s.ultimaMini ?? s.antigas.first)
@@ -302,7 +335,9 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
         if !Arquivo.sim("folha") { return comum() }
         let f = FolhaFotos(im, antigas: vizinhas, arquivo: u)
         f.falhou = comum
-        f.abrir(em: t, de: foto.convert(foto.lugarDaFoto, to: nil)) { [weak self] v in self?.foto.esconderFoto(v) }
+        // com o iPhone deitado a foto sai girada da tela e endireita no caminho
+        let r = foto.lugarDaFoto, m = foto.convert(CGPoint(x: r.midX, y: r.midY), to: nil)
+        f.abrir(em: t, de: CGRect(x: m.x - r.width / 2, y: m.y - r.height / 2, width: r.width, height: r.height), giro: Giro.angulo(ladoFoto)) { [weak self] v in self?.foto.esconderFoto(v) }
     }
 
     // MARK: segurar o compartilhar = abrir o WhatsApp pelo número (sem salvar contato)
@@ -347,6 +382,12 @@ final class Cena: UIView, UIGestureRecognizerDelegate {
             if let u = Bundle.main.url(forResource: "teste", withExtension: "jpg", subdirectory: "www") { camera.quadro.image = UIImage(contentsOfFile: u.path) }
         case "fantasma": camera.fantasma(.init(centro: CGPoint(x: 0.62, y: 0.5), largura: 0.3, angulo: 0, girou: false))
         case "soltar": bater(.init(centro: CGPoint(x: 0.62, y: 0.5), largura: 0.3, angulo: 0, girou: false))
+        case "deitar1": lado = 1; acertarLado()
+        case "deitar2": lado = -1; acertarLado()
+        case "empe": lado = 0; acertarLado()
+        case let q where q.hasPrefix("dedo "):      // "dedo por 0.5 0.95"
+            let v = q.split(separator: " "), t = camera.toques
+            t.ensaiar(String(v[1]), CGPoint(x: Double(v[2])! * t.bounds.width, y: Double(v[3])! * t.bounds.height)); print("DEDO", t.ensaioTexto)
         case "comum": bater(nil)
         case "virar": girou(0.95)
         case "desvirar": girou(-0.8)

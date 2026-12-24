@@ -505,6 +505,23 @@ enum Impressora {
         return borrar(F, 0.003 * larg)
     }
 
+    /// O granulado da própria foto naquele pedaço (foto à noite), para a tinta não ficar lisa demais.
+    /// Devolve os pontinhos por cor (0 a 255) e quanto usar: foto limpa, de dia = zero.
+    static func granulado(_ P: [UInt8], _ L: Plano, _ w: Int, _ h: Int, _ dentro: [Bool]) -> ([Plano], Float) {
+        let m = borrar(L, 1.5)
+        var v = [Float](), i = 0
+        while i < w * h { if dentro[i] { v.append(abs(L.p[i] - m.p[i]) * 255) }; i += 3 }
+        let s = percentil(v, 0.5) * 1.48, forca = min(1, max(0, (s - 1.2) / 1.3))
+        guard forca > 0 else { return ([], 0) }
+        var o = [Plano(w, h), Plano(w, h), Plano(w, h)]
+        for c in 0..<3 {
+            for i in 0..<(w * h) { o[c].p[i] = Float(P[i * 4 + c]) }
+            let b = borrar(o[c], 1.5), teto = 3 * s        // dobra e borda do papel não são granulado
+            for i in 0..<(w * h) { o[c].p[i] = min(teto, max(-teto, o[c].p[i] - b.p[i])) }
+        }
+        return (o, forca)
+    }
+
     /// A foto com a carta impressa e o ângulo em que ela ficou. A foto precisa estar em pé (sem rotação guardada).
     static func imprimir(_ foto: CGImage, carta: CGImage, _ p: PedidoImpressao) -> (CGImage, Double)? {
         let cs = foto.colorSpace.flatMap { $0.model == .rgb ? $0 : nil } ?? CGColorSpaceCreateDeviceRGB()
@@ -579,6 +596,7 @@ enum Impressora {
         // tinta: em lugar claro sai mais suave, em lugar escuro mais fechada; a barrinha do menu puxa um pouco para um lado ou outro
         let base = min(0.5, max(0.03, 0.17 + 0.13 * ml + Float(0.5 - p.tinta) * 0.28))
         let liso = borrar(L, 0.03 * larg)      // o relevo do papel aparece dentro da tinta
+        let (grao, forca) = granulado(P, L, w, h, dentro)
         for i in 0..<(w * h) {
             if min(I[0].p[i], I[1].p[i], I[2].p[i]) > 0.985 { continue }
             let rel = powf(min(1.5, max(0.7, L.p[i] / max(0.05, liso.p[i]))), 1.6) - 1
@@ -588,7 +606,9 @@ enum Impressora {
                 var t = min(1, base * 0.95 + (1 - base) * v + min(1, max(0, (v - 0.9) / 0.1)) * base * 0.05)
                 t = min(1, max(0, t * (1 + (1 - v) * rel)))
                 t += (1 - t) * F.p[i]
-                P[i * 4 + c] = UInt8(min(255, max(0, Float(P[i * 4 + c]) * t + 0.5)))
+                // a tinta escurece o papel e levaria o granulado junto: devolve o que faltou
+                let g = forca > 0 ? grao[c].p[i] * max(0, 0.8 - t) * forca : 0
+                P[i * 4 + c] = UInt8(min(255, max(0, Float(P[i * 4 + c]) * t + g + 0.5)))
             }
         }
 
