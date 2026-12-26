@@ -24,4 +24,7 @@ jobs:
           echo "saiu $?" >> log.txt
           rm -f t; cd ..
           git config user.name robo; git config user.email robo@localhost
-          git add saida-teste; git commit -qm "resultado do teste"; git push
+          tail -4 saida-teste/iphone.txt | cut -c1-300 | sed 's/^/::notice::iphone /'
+          grep "ERRO\|error:\|saiu" saida-teste/log.txt | head -5 | cut -c1-300 | sed 's/^/::notice::teste /'
+          git add saida-teste; git commit -qm "resultado do teste"
+          for i in 1 2 3 4 5 6; do git push && break; sleep 10; done
