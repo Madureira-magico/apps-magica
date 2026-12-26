@@ -35,10 +35,11 @@ button:active{opacity:.6}.azul{background:#0a84ff}.verm{color:#ff6b6b}
 .seg{display:flex;gap:6px}.seg button{height:40px;margin:0;background:#3a3a3c;border-radius:10px;font-size:14px}.seg button.on{background:#0a84ff}
 #reg{white-space:pre-wrap;word-break:break-word;font:11px/1.45 ui-monospace,Menlo,monospace;color:#c7c7cc;max-height:260px;overflow:auto;margin-top:10px}
 .some{display:none}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#000;z-index:9}
 </style>
 </head>
 <body>
-<h1>Caixinha<span>versão 1.0</span></h1>
+<h1>Caixinha<span>versão 1.1</span></h1>
 
 <div class="cx" id="cxChave">
   <h2>Chave da pulseira</h2>
@@ -128,7 +129,7 @@ function pintar(e) {
   $('barra').firstElementChild.style.width = (e.enviando !== null ? Math.max(3, e.andamento * 100) : 0) + '%';
   let i = '';
   if (e.enviando !== null) i = 'Enviando ' + (e.enviando || 'a tela preta') + '… ' + Math.round(e.andamento * 100) + '%';
-  else if (e.tempo) i = 'Chegou em ' + e.tempo.toFixed(1).replace('.', ',') + ' segundos (' + e.kb + ' KB)';
+  else if (e.tempo) i = 'Chegou em ' + e.tempo.toFixed(1).replace('.', ',') + ' segundos' + (e.kb ? ' (' + e.kb + ' KB)' : '');
   if (e.enviando === null && e.origem && e.fase !== 'pronta') i = 'Última: ' + e.ultima + ' (' + e.origem + '). Vai quando conectar.';
   texto($('info'), i);
   let er = e.erro ? 'Não deu: ' + e.erro + '.' : '';

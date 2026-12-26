@@ -42,7 +42,7 @@ final class Pulseira: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     }
     func recomecar() {
         chaveRecusada = false; erro = ""
-        if let p = aparelho, p.state != .disconnected { largar("reconectando") } else { procurar() }
+        if let p = aparelho, p.state != .disconnected { largar("reconectando") } else { volta += 1; procurar() }
     }
     func esquecer() {
         segredo = nil; pendente = nil; enviando = nil; naTela = nil
@@ -68,7 +68,7 @@ final class Pulseira: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
             let d = self?.fabrica(p, lugar) ?? []
             bytes = d.count
             return d
-        }, fim: { [weak self, weak c] falha in
+        }, preta: p.isEmpty, fim: { [weak self, weak c] falha in
             guard let s = self, let c = c, s.conversa === c else { return }
             s.enviando = nil; s.andamento = 0
             if let f = falha {
@@ -163,12 +163,17 @@ final class Pulseira: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     }
     func centralManager(_ c: CBCentralManager, didFailToConnect p: CBPeripheral, error: Error?) {
         aoRegistrar("não conectou: \(error?.localizedDescription ?? "?")")
-        limpar(); voltarDepois()
+        limpar(); avisarPareamento(error); voltarDepois()
+    }
+    /// o iPhone lembra de um pareamento que a pulseira já apagou: só o dono resolve, nos Ajustes
+    private func avisarPareamento(_ e: Error?) {
+        guard let e = e as? CBError, e.code == .peerRemovedPairingInformation else { return }
+        erro = "abra Ajustes › Bluetooth, toque no i ao lado da Redmi e escolha Esquecer Este Dispositivo"
     }
     func centralManager(_ c: CBCentralManager, didDisconnectPeripheral p: CBPeripheral, error: Error?) {
         guard p === aparelho else { return }
         aoRegistrar("desconectou" + (error.map { ": \($0.localizedDescription)" } ?? ""))
-        limpar()
+        limpar(); avisarPareamento(error)
         if chaveRecusada || segredo == nil { return }
         voltarDepois()
     }
@@ -198,7 +203,7 @@ final class Pulseira: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
         }
         k.registro = { [weak self] in self?.aoRegistrar($0) }
         k.progresso = { [weak self] in self?.andamento = $0 }
-        k.aoAbrir = { [weak self] in self?.fase = "pronta"; self?.tocarFila() }
+        k.aoAbrir = { [weak self] in self?.fase = "pronta"; self?.conversa?.seApresentar(); self?.tocarFila() }
         k.aoNegar = { [weak self] motivo in
             guard let s = self else { return }
             if motivo == "chave" {

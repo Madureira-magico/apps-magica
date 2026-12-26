@@ -251,10 +251,11 @@ final class Canal {
 // ====== a conversa: senha, lista de mostradores, apagar, instalar, ativar ======
 struct Rosto: Equatable { let id: String; let nome: String; let ativo: Bool; let podeApagar: Bool }
 
-struct Falha: Error { let texto: String; let caiu: Bool }   // caiu = vale a pena reconectar e tentar de novo
+struct Falha: Error { let texto: String; let caiu: Bool; var cheia = false }   // caiu = vale a pena reconectar e tentar de novo; cheia = recusou o envio
 
 final class Conversa {
     static let A = "167219911", B = "167219912"      // os dois lugares que se revezam
+    static let P = "167219910"                       // a tela preta
     let ler = Canal(contaIndice: true)
     let comando = Canal(contaIndice: true)
     let atividade = Canal(contaIndice: true)
@@ -358,21 +359,65 @@ final class Conversa {
         pedir(4, 2, PB.b(6, PB.t(2, id))) { f($0 != nil) }
     }
 
-    /// põe um mostrador novo no lugar que NÃO está na tela e vira para ele
-    func mostrar(_ fabrica: @escaping (String) -> Bytes, fim: @escaping (Falha?) -> Void) {
+    /// os mostradores feitos por nós (inclusive os testes PARIS, MADONNA...)
+    static func nosso(_ r: Rosto) -> Bool { r.id.hasPrefix("1672199") }
+    /// o relógio de fábrica que nunca é apagado
+    static func reserva(_ l: [Rosto]) -> Rosto? {
+        let f = l.filter { !nosso($0) }
+        return f.first { $0.nome.lowercased().contains("activity") } ?? f.first
+    }
+
+    /// Põe a palavra no lugar (A ou B) que NÃO está na tela e vira para ele. O preto (P) fica sempre guardado: voltar para ele é só virar.
+    /// Se a pulseira recusar por falta de espaço: 1) apaga o que não está em uso; 2) mostra o preto (ou o relógio) e apaga a palavra antiga;
+    /// 3) mostra o relógio de fábrica e apaga tudo que é nosso.
+    func mostrar(_ fabrica: @escaping (String) -> Bytes, preta: Bool = false, fim: @escaping (Falha?) -> Void) {
         guard aberta else { return fim(Falha(texto: "a pulseira não está conectada", caiu: true)) }
+        tentar(0, preta, fabrica, fim)
+    }
+    private func tentar(_ etapa: Int, _ preta: Bool, _ fabrica: @escaping (String) -> Bytes, _ fim: @escaping (Falha?) -> Void) {
         lista { [weak self] l in
             guard let self = self else { return }
             guard let l = l else { return fim(Falha(texto: "a pulseira não respondeu", caiu: true)) }
-            self.registro("mostradores: " + l.map { "\($0.nome)\($0.ativo ? " (na tela)" : "")" }.joined(separator: ", "))
-            let alvo = l.first(where: { $0.ativo })?.id == Conversa.A ? Conversa.B : Conversa.A
-            let dados = fabrica(alvo)
-            if l.contains(where: { $0.id == alvo }) {
-                self.apagar(alvo) { ok in
-                    guard ok else { return fim(Falha(texto: "a pulseira não respondeu ao apagar", caiu: true)) }
-                    self.instalar(alvo, dados, primeira: false, fim)
+            self.registro("mostradores: " + l.map { "\($0.nome)\($0.podeApagar ? "" : " (fixo)")\($0.ativo ? " (na tela)" : "")" }.joined(separator: ", "))
+            let ativo = l.first { $0.ativo }, fabricaReserva = Conversa.reserva(l), preto = l.first { $0.id == Conversa.P }
+            if preta, preto != nil { return self.virar(Conversa.P, 1, fim) }
+            let seguir: (Rosto?) -> Void = { naTela in
+                let alvo = preta ? Conversa.P : naTela?.id == Conversa.A ? Conversa.B : Conversa.A
+                let aindaTem = etapa == 0 && l.contains { $0.id == alvo }
+                let por = {
+                    self.instalar(alvo, fabrica(alvo), primeira: !aindaTem) { f in
+                        guard let f = f, f.cheia, etapa < 3 else { return fim(f) }
+                        self.registro("sem espaço? abrindo lugar (\(etapa + 1))")
+                        self.tentar(etapa + 1, preta, fabrica, fim)
+                    }
                 }
-            } else { self.instalar(alvo, dados, primeira: true, fim) }
+                guard aindaTem else { return por() }
+                self.apagar(alvo) { $0 ? por() : fim(Falha(texto: "a pulseira não respondeu ao apagar", caiu: true)) }
+            }
+            switch etapa {
+            case 0:                       // aproveita para tirar os testes antigos que ficaram guardados
+                self.apagarTodos(l.filter { Conversa.nosso($0) && !$0.ativo && ![Conversa.A, Conversa.B, Conversa.P].contains($0.id) }) { seguir(ativo) }
+            case 1:
+                self.apagarTodos(l.filter { $0.podeApagar && !$0.ativo && $0.id != fabricaReserva?.id && $0.id != Conversa.P }) { seguir(ativo) }
+            default:
+                guard let r = etapa == 2 ? (preto ?? fabricaReserva) : fabricaReserva else { return fim(Falha(texto: "a pulseira está sem espaço", caiu: false)) }
+                let limpar = { self.apagarTodos(l.filter { Conversa.nosso($0) && $0.id != r.id }) { seguir(r) } }
+                if let a = ativo, Conversa.nosso(a), a.id != r.id { self.virar(r.id, 1) { f in if let f = f { fim(f) } else { limpar() } } } else { limpar() }
+            }
+        }
+    }
+    private func apagarTodos(_ l: [Rosto], _ f: @escaping () -> Void) {
+        guard let r = l.first else { return f() }
+        registro("apagando \(r.nome)")
+        apagar(r.id) { [weak self] _ in self?.apagarTodos(Array(l.dropFirst()), f) }
+    }
+    /// bateria e versão da pulseira, só para o registro
+    func seApresentar() {
+        pedir(2, 1, []) { [weak self] r in
+            if let n = r?.dentro(4)?.dentro(2)?.dentro(1)?.num(1) { self?.registro("bateria da pulseira: \(n)%") }
+        }
+        pedir(2, 2, []) { [weak self] r in
+            if let v = r?.dentro(4)?.dentro(3)?.texto(2) { self?.registro("versão da pulseira: \(v)") }
         }
     }
     private func instalar(_ id: String, _ d: Bytes, primeira: Bool, _ fim: @escaping (Falha?) -> Void) {
@@ -391,7 +436,10 @@ final class Conversa {
         let md5 = Conta.md5(d)
         pedir(22, 0, PB.b(24, PB.b(1, PB.n(1, 16) + PB.b(2, md5) + PB.n(3, d.count)))) { [weak self] r in
             guard let self = self else { return }
-            guard let a = r?.dentro(24)?.dentro(2) else { return fim(Falha(texto: "a pulseira não aceitou começar o envio", caiu: true)) }
+            guard let r = r else { return fim(Falha(texto: "a pulseira não respondeu ao começo do envio", caiu: true)) }
+            guard let a = r.dentro(24)?.dentro(2) else {
+                return fim(Falha(texto: "a pulseira não aceitou começar o envio (código \(r.num(100) ?? -1))", caiu: false, cheia: true))
+            }
             guard (a.num(2) ?? 0) == 0, (a.num(4) ?? 0) == 0 else {
                 return fim(Falha(texto: "a pulseira não aceitou o envio (código \(a.num(2) ?? 0), posição \(a.num(4) ?? 0))", caiu: true))
             }

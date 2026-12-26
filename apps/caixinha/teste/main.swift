@@ -1,6 +1,7 @@
 import Foundation
 import CoreGraphics
 import ImageIO
+setvbuf(stdout, nil, _IOLBF, 0)
 
 // Teste do Caixinha sem iPhone: uma pulseira de mentira que responde como a de verdade.
 var erros = 0
@@ -32,7 +33,7 @@ final class Falsa {
     var rostos: [(String, Bool, Bool)] = [("100", true, false), ("167219901", false, true)]
     var arquivos: [String: Bytes] = [:]
     var instalando = "", tamanho = 0, md5 = Bytes(), recebido = Bytes(), maiorQt = 0
-    var perder = true, calar = false, statusForcado: Int? = nil, ignorarVirar = 0
+    var limite = 99, perder = true, calar = false, statusForcado: Int? = nil, ignorarVirar = 0
     var rx: [Int: (Int, [Int: Bytes], Bool)] = [:]
     var tx: [Bytes] = [], txPedacos: Bytes? = nil
     init(_ s: Bytes, _ c: Conversa) {
@@ -94,11 +95,11 @@ final class Falsa {
             dentro = true
             responder(PB.n(1, 1) + PB.n(2, 27) + PB.b(3, PB.b(33, PB.n(1, 1))))
         case (4, 0):
-            let l = rostos.map { r in PB.b(1, PB.t(1, r.0) + PB.t(2, "mostrador número \(r.0)") + PB.n(3, r.1 ? 1 : 0) + PB.n(4, r.2 ? 1 : 0)) }.flatMap { $0 }
+            let l = rostos.map { r in PB.b(1, PB.t(1, r.0) + PB.t(2, nomes[r.0] ?? "mostrador número \(r.0)") + PB.n(3, r.1 ? 1 : 0) + PB.n(4, r.2 ? 1 : 0)) }.flatMap { $0 }
             responder(PB.n(1, 4) + PB.n(2, 0) + PB.b(6, PB.b(1, l)))
         case (4, 2):
             let id = c.dentro(6)!.texto(2)!
-            confere(rostos.first { $0.0 == id }?.1 != true, "nunca apaga o que está na tela")
+            confere(rostos.first { $0.0 == id }?.1 != true && rostos.first { $0.0 == id }?.2 == true, "só apaga o que pode e não está na tela")
             rostos.removeAll { $0.0 == id }
             responder(PB.n(1, 4) + PB.n(2, 2) + PB.b(6, PB.n(4, 1)))
         case (4, 4):
@@ -108,6 +109,7 @@ final class Falsa {
         case (22, 0):
             let r = c.dentro(24)!.dentro(1)!; md5 = r.bytes(2)!; recebido = []
             confere(r.num(1) == 16 && r.num(3) == tamanho, "pedido de envio")
+            if rostos.count >= limite { return responder(PB.n(1, 22) + PB.n(2, 0) + PB.n(100, 1)) }
             responder(PB.n(1, 22) + PB.n(2, 0) + PB.b(24, PB.b(2, PB.b(1, md5) + PB.n(2, 0) + PB.n(4, 0) + (chunk.map { PB.n(5, $0) } ?? []))))
         case (4, 1):
             let id = c.dentro(6)!.texto(2)!
@@ -116,6 +118,7 @@ final class Falsa {
         default: confere(false, "mensagem inesperada")
         }
     }
+    var nomes: [String: String] = [:]
     var esperado = Bytes()
     func bloco(_ d: Bytes) {
         let n = Int(d[0]) | Int(d[1]) << 8, q = Int(d[2]) | Int(d[3]) << 8
@@ -144,14 +147,14 @@ for (max, chunk) in [(182, nil), (244, 4096), (20, nil), (509, 2048)] as [(Int, 
         if i == 1 { f.ignorarVirar = 1 }
         var r: Falha?? = nil, ult = 0.0
         c.progresso = { ult = $0 }
-        c.mostrar({ Mostrador.arquivo(Mostrador.deitar(Mostrador.escrever(p, tamanho: "media"), virada: false), id: $0, titulo: p, rapido: false) }, fim: { r = .some($0) })
+        c.mostrar({ Mostrador.arquivo(Mostrador.deitar(Mostrador.escrever(p, tamanho: "media"), virada: false), id: $0, titulo: p, rapido: false) }, preta: p.isEmpty, fim: { r = .some($0) })
         girar(60) { r != nil }
         confere(r != nil && r! == nil && ult == 1, "mandou '\(p)' \(r.flatMap { $0 }?.texto ?? "")")
         let ativo = f.rostos.first { $0.1 }?.0 ?? ""
-        confere(ativo == (i % 2 == 0 ? Conversa.A : Conversa.B), "na tela o lugar certo")
+        confere(ativo == [Conversa.A, Conversa.B, Conversa.P, Conversa.A][i], "na tela o lugar certo")
         confere(Bytes((f.arquivos[ativo] ?? [])[safe: 40..<49]) == Bytes(ativo.utf8), "identificação dentro do arquivo")
     }
-    confere(f.maiorQt <= 4, "no máximo dois mostradores nossos")
+    confere(f.maiorQt <= 5, "no máximo duas palavras e o preto")
     f.statusForcado = 3
     var r: Falha?? = nil
     c.mostrar({ _ in Bytes(repeating: 0, count: 500) }, fim: { r = .some($0) }); girar(5) { r != nil }
@@ -169,6 +172,35 @@ do {
     f.calar = true
     c.mostrar({ _ in [] }, fim: { r = .some($0) }); girar(9) { r != nil }
     confere(r.flatMap { $0 }?.caiu == true, "pulseira muda vira aviso, sem travar")
+}
+
+// ---- pulseira cheia ----
+for (nome, limite, apagaFabrica, parisNaTela) in [("fábrica fixa, PARIS na tela", 5, false, true), ("fábrica fixa, PARIS guardado", 5, false, false),
+                                                  ("dá para apagar a fábrica", 5, true, true), ("sem saída", 4, false, false)] as [(String, Int, Bool, Bool)] {
+    print("--- cheia: \(nome)")
+    let c = Conversa(segredo: segredo), f = Falsa(segredo, c)
+    f.limite = limite
+    f.nomes = ["100": "Rainbow", "101": "Activity", "102": "Digits", "103": "Pointer", "167219901": "PARIS"]
+    f.rostos = []
+    for id in ["100", "101", "102", "103"] { f.rostos.append((id, id == "102" && !parisNaTela, apagaFabrica)) }
+    f.rostos.append(("167219901", parisNaTela, true))
+    var abriu = false
+    c.aoAbrir = { abriu = true }; c.registro = { print("      " + $0) }; c.comecar(); girar(5) { abriu }
+    var envios = 0
+    for (i, p) in ["ROMA", "LONDRES", "", "MILÃO", "", "PARIS", "OSLO"].enumerated() {
+        var r: Falha?? = nil
+        let antes = envios
+        c.mostrar({ envios += 1; return Mostrador.arquivo(Mostrador.deitar(Mostrador.escrever(p, tamanho: "pequena"), virada: false), id: $0, titulo: p, rapido: true) },
+                  preta: p.isEmpty, fim: { r = .some($0) })
+        girar(30) { r != nil }
+        if limite == 4 { confere(r.flatMap { $0 }?.cheia == true, "avisa que não coube"); break }
+        let ativo = f.rostos.first { $0.1 }?.0 ?? ""
+        confere(r != nil && r! == nil && (p.isEmpty ? ativo == Conversa.P : [Conversa.A, Conversa.B].contains(ativo)), "'\(p)' na tela")
+        confere(f.rostos.contains { $0.0 == "101" }, "o relógio reserva continua")
+        if i > 0 { confere(!f.rostos.contains { $0.0 == "167219901" }, "PARIS foi apagado") }
+        if apagaFabrica && i == 4 { confere(envios == antes, "voltar ao preto não envia nada") }
+        if apagaFabrica && i > 1 { confere(f.rostos.contains { $0.0 == Conversa.P }, "o preto continua guardado") }
+    }
 }
 
 // ---- desenhos ----
