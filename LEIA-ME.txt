@@ -50,7 +50,7 @@ https://madureira-magico.github.io/apps-magica/lousa/assistente.html
   caixinha/www/      o app Caixinha: manda a palavra do Wiki/Inject para a pulseira Redmi Band Pro escondida na caixa de baralho
   caixinha/extras/   parte do iPhone só do Caixinha: conversa com a pulseira (Protocolo, Pulseira), desenho da palavra
                     (Mostrador), Wiki e Inject (Fontes); a chave da pulseira fica só no iPhone dele
-  caixinha/teste/    teste com uma pulseira de mentira (não vai para o app)
+  caixinha/teste/    teste com uma pulseira de mentira (não vai para o app); 1.1: abre espaço na pulseira sozinho e guarda uma tela preta
 
 sites/w/          o site da enciclopédia Wikipeido (efeito tipo WikiTest), vai para o ar em
                   https://madureira-magico.github.io/apps-magica/w/
