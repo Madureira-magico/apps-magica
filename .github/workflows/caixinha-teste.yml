@@ -1,0 +1,27 @@
+name: Testar Caixinha
+on:
+  push:
+    branches: [caixinha-teste]
+concurrency:
+  group: caixinha-teste
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  testar:
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: testar
+        run: |
+          mkdir -p saida-teste; cd saida-teste; set +e
+          E=../apps/caixinha/extras
+          L="perl -e alarm(shift);exec(@ARGV)"
+          $L 250 xcrun -sdk iphoneos swiftc -O -wmo -swift-version 5 -target arm64-apple-ios15.0 -module-name App -parse-as-library -Xfrontend -solver-expression-time-threshold=15 -Xfrontend -warn-long-expression-type-checking=2000 -c ../comum/*.swift $E/*.swift -o /tmp/a.o > iphone.txt 2>&1
+          echo "saiu $?" >> iphone.txt
+          $L 250 swiftc -O -Xfrontend -solver-expression-time-threshold=15 $E/Protocolo.swift $E/Receita.swift $E/Mostrador.swift ../apps/caixinha/teste/main.swift -o t > log.txt 2>&1 && $L 400 ./t ../apps/caixinha/teste/valores.json >> log.txt 2>&1
+          echo "saiu $?" >> log.txt
+          rm -f t; cd ..
+          git config user.name robo; git config user.email robo@localhost
+          git add saida-teste; git commit -qm "resultado do teste"; git push

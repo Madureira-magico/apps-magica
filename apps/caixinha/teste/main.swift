@@ -91,7 +91,7 @@ final class Falsa {
         case (1, 27):
             let p = c.dentro(3)!.dentro(32)!
             confere(p.bytes(1)! == esperado, "prova do iPhone")
-            confere(PB(dec.abrir(p.bytes(2)!, 0))?.texto(3) == "iPhone", "dados do iPhone")
+            confere(PB(dec.abrir(p.bytes(2)!, 0))?.texto(3) == (cv.receita.perfil == "samsung" ? "SM-G973F" : "iPhone"), "dados do celular")
             dentro = true
             responder(PB.n(1, 1) + PB.n(2, 27) + PB.b(3, PB.b(33, PB.n(1, 1))))
         case (4, 0):
@@ -109,17 +109,22 @@ final class Falsa {
         case (22, 0):
             let r = c.dentro(24)!.dentro(1)!; md5 = r.bytes(2)!; recebido = []
             confere(r.num(1) == 16 && r.num(3) == tamanho, "pedido de envio")
-            if rostos.count >= limite { return responder(PB.n(1, 22) + PB.n(2, 0) + PB.n(100, 1)) }
+            if rostos.count >= limite || recusar() { return responder(PB.n(1, 22) + PB.n(2, 0) + PB.n(100, 1)) }
             responder(PB.n(1, 22) + PB.n(2, 0) + PB.b(24, PB.b(2, PB.b(1, md5) + PB.n(2, 0) + PB.n(4, 0) + (chunk.map { PB.n(5, $0) } ?? []))))
         case (4, 1):
             let id = c.dentro(6)!.texto(2)!
             if ignorarVirar > 0 { ignorarVirar -= 1 } else { rostos = rostos.map { ($0.0, $0.0 == id, $0.2) } }
             responder(PB.n(1, 4) + PB.n(2, 1) + PB.b(6, PB.n(4, 1)))
+        case (2, 3):
+            let r = c.dentro(4)!.dentro(4)!
+            confere((r.dentro(1)?.num(1) ?? 0) > 2000 && r.dentro(2)?.num(2) != nil && r.dentro(3)?.texto(3) != nil, "acertou a hora")
+            horas += 1
+        case (2, _), (7, _), (8, _), (10, _), (17, _): perguntas += 1; responder(PB.n(1, c.num(1)!) + PB.n(2, c.num(2)!) + PB.n(100, 1))
         default: confere(false, "mensagem inesperada")
         }
     }
     var nomes: [String: String] = [:]
-    var esperado = Bytes()
+    var esperado = Bytes(), horas = 0, perguntas = 0, recusar: () -> Bool = { false }
     func bloco(_ d: Bytes) {
         let n = Int(d[0]) | Int(d[1]) << 8, q = Int(d[2]) | Int(d[3]) << 8
         if q == 1 { recebido = [] }
@@ -201,6 +206,42 @@ for (nome, limite, apagaFabrica, parisNaTela) in [("fábrica fixa, PARIS na tela
         if apagaFabrica && i == 4 { confere(envios == antes, "voltar ao preto não envia nada") }
         if apagaFabrica && i > 1 { confere(f.rostos.contains { $0.0 == Conversa.P }, "o preto continua guardado") }
     }
+}
+
+// ---- teste das formas de envio, com uma pulseira que só aceita uma delas ----
+for (nome, aceita, esperada) in [
+    ("só com pausa", { $0.pausa > 0 && $0.perfil == "ios" }, 8), ("primeira já serve", { !$0.paris }, 1),
+    ("só o PARIS", { $0.paris }, 0), ("nada serve", { _ in false }, 0), ("só sem abertura", { !$0.abertura && !$0.paris }, 10), ("direto", { $0.direto }, 6)
+] as [(String, (Receita) -> Bool, Int)] {
+    print("--- receitas: \(nome)")
+    let t = Testador()
+    var c: Conversa! = nil, f: Falsa! = nil, acabou = false, achou: Receita? = nil, paris = false, enviados = 0
+    var guardados: [(String, Bool, Bool)] = [("101", true, false)], caiuUma = false
+    func ligar(_ r: Receita) {
+        c?.encerrar()
+        let k = Conversa(segredo: segredo, receita: r); c = k
+        f = Falsa(segredo, k); f.rostos = guardados
+        f.recusar = { !aceita(k.receita) }
+        k.aoAbrir = { t.abriu(k.receita) }
+        k.aoNegar = { confere(false, "não entrou: \($0)") }
+        k.comecar()
+    }
+    t.reconectar = { ligar($0) }
+    t.enviar = { r, fim in
+        enviados += 1
+        if nome == "nada serve" && enviados == 3 && !caiuUma {          // a ligação cai no meio
+            caiuUma = true; t.caiu(); ligar(r); return
+        }
+        c.receita = r
+        c.mostrar({ Mostrador.arquivo(Mostrador.telaInteira(Mostrador.deitar(Mostrador.escrever("ROMA", tamanho: "pequena"), virada: false)), id: $0, titulo: "x", rapido: true) },
+                  teste: true, fim: { x in guardados = f.rostos; fim(x) })
+    }
+    t.fim = { achou = $0; paris = $1; acabou = true }
+    t.comecar(sessao: nil); girar(90) { acabou }
+    confere(acabou && !t.ativo, "o teste termina")
+    confere(esperada == 0 ? achou == nil : achou == Receita.plano[esperada - 1], "resultado certo (\(achou?.nome ?? "nenhuma"))")
+    confere(paris == (nome == "só o PARIS"), "aviso do PARIS certo")
+    confere(enviados == (esperada == 0 ? Receita.plano.count : esperada), "fez \(enviados) tentativas")
 }
 
 // ---- desenhos ----

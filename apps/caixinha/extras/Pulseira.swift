@@ -11,7 +11,11 @@ final class Pulseira: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     private(set) var tamanho = 0              // KB do último envio
     private(set) var erro = ""
     var aoRegistrar: (String) -> Void = { _ in }
-    var fabrica: (String, String) -> Bytes = { _, _ in [] }     // (palavra, lugar) -> arquivo
+    var fabrica: (String, String, Receita) -> Bytes = { _, _, _ in [] }     // (palavra, lugar, receita) -> arquivo
+    private(set) var receita = Receita()
+    private(set) var recado = ""              // resultado do teste das formas de envio
+    private let testador = Testador()
+    var teste: (Int, Int)? { testador.ativo ? (testador.numero, testador.total) : nil }
     var pronta: Bool { fase == "pronta" }
 
     private var central: CBCentralManager? = nil
@@ -32,7 +36,58 @@ final class Pulseira: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     private let cAtividade = CBUUID(string: "0053"), cEnvio = CBUUID(string: "0055")
     private let guardado = "pulseiraID"
 
+    override init() {
+        super.init()
+        if let d = UserDefaults.standard.data(forKey: "receita"), let r = try? JSONDecoder().decode(Receita.self, from: d) { receita = r }
+        testador.registro = { [weak self] in self?.aoRegistrar($0) }
+        testador.reconectar = { [weak self] r in
+            guard let s = self else { return }
+            s.receita = r
+            if s.aparelho?.state == .connected { s.largar("para se apresentar de outro jeito") }
+        }
+        testador.enviar = { [weak self] r, fim in self?.enviarTeste(r, fim) }
+        testador.fim = { [weak self] r, paris in
+            guard let s = self else { return }
+            if let r = r {
+                s.receita = r
+                if let d = try? JSONEncoder().encode(r) { UserDefaults.standard.set(d, forKey: "receita") }
+                s.recado = "Achei uma forma que funciona. O app já vai usar essa."
+            } else {
+                s.receita = Receita()
+                s.recado = paris ? "Só o arquivo PARIS entrou. Copie o registro." : "Nenhuma forma funcionou. Copie o registro."
+            }
+            s.tocarFila()
+        }
+    }
+
     // ---- comandos do app ----
+    func testar() {
+        guard segredo != nil, !testador.ativo, enviando == nil else { return }
+        recado = ""; erro = ""; pendente = nil
+        testador.comecar(sessao: pronta ? conversa?.receita : nil)
+    }
+    private func enviarTeste(_ r: Receita, _ fim: @escaping (Falha?) -> Void) {
+        guard pronta, let c = conversa else { return fim(Falha(texto: "sem ligação", caiu: true)) }
+        let p = r.paris ? "PARIS" : "ROMA"
+        receita = r; c.receita = r
+        enviando = p; andamento = 0; inicioEnvio = Date()
+        var bytes = 0
+        c.mostrar({ [weak self] lugar in
+            let d = self?.fabrica(p, lugar, r) ?? []
+            bytes = d.count
+            return d
+        }, teste: true, fim: { [weak self, weak c] f in
+            guard let s = self, let c = c, s.conversa === c else { return }
+            s.enviando = nil; s.andamento = 0
+            if f == nil {
+                s.naTela = p
+                s.tempo = Date().timeIntervalSince(s.inicioEnvio); s.tamanho = bytes / 1000
+                s.aoRegistrar(String(format: "na pulseira em %.1f s (%d KB)", s.tempo, s.tamanho))
+            }
+            fim(f)
+            if f?.caiu == true { s.largar(f?.texto ?? "") }
+        })
+    }
     func ligar(_ chave: Bytes) {
         segredo = chave; chaveRecusada = false; erro = ""
         if central == nil {
@@ -45,7 +100,7 @@ final class Pulseira: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
         if let p = aparelho, p.state != .disconnected { largar("reconectando") } else { volta += 1; procurar() }
     }
     func esquecer() {
-        segredo = nil; pendente = nil; enviando = nil; naTela = nil
+        segredo = nil; pendente = nil; enviando = nil; naTela = nil; testador.parar()
         largar("chave apagada"); central?.stopScan()
         fase = "parada"
     }
@@ -60,12 +115,12 @@ final class Pulseira: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     }
 
     private func tocarFila() {
-        guard pronta, enviando == nil, let p = pendente, let c = conversa else { return }
+        guard pronta, !testador.ativo, enviando == nil, let p = pendente, let c = conversa else { return }
         pendente = nil; enviando = p; andamento = 0; tentativas += 1; inicioEnvio = Date()
         aoRegistrar(p.isEmpty ? "mandando a tela preta" : "mandando \(p)")
         var bytes = 0
         c.mostrar({ [weak self] lugar in
-            let d = self?.fabrica(p, lugar) ?? []
+            let d = self?.fabrica(p, lugar, c.receita) ?? []
             bytes = d.count
             return d
         }, preta: p.isEmpty, fim: { [weak self, weak c] falha in
@@ -121,6 +176,7 @@ final class Pulseira: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     private func limpar() {
         volta += 1
         conversa?.encerrar(); conversa = nil
+        if testador.ativo { testador.caiu(); enviando = nil; andamento = 0 }
         fila = []; esperandoEscrita = false; faltamAvisos = []
         if let e = enviando {
             // caiu no meio do envio: tenta de novo quando voltar, se não chegou palavra mais nova
@@ -192,7 +248,7 @@ final class Pulseira: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
             aoRegistrar("faltam canais: achei \(achei.keys.map { $0.uuidString })")
             return largar("sem canais")
         }
-        let k = Conversa(segredo: segredo)
+        let k = Conversa(segredo: segredo, receita: receita)
         conversa = k
         let maximo = max(20, p.maximumWriteValueLength(for: .withoutResponse))
         aoRegistrar("canais: " + achei.values.map { "\($0.uuid.uuidString)/\($0.properties.rawValue)" }.sorted().joined(separator: " ") + ", \(maximo) por vez")
@@ -203,7 +259,11 @@ final class Pulseira: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
         }
         k.registro = { [weak self] in self?.aoRegistrar($0) }
         k.progresso = { [weak self] in self?.andamento = $0 }
-        k.aoAbrir = { [weak self] in self?.fase = "pronta"; self?.conversa?.seApresentar(); self?.tocarFila() }
+        k.aoAbrir = { [weak self] in 
+            guard let s = self, let c = s.conversa else { return }
+            s.fase = "pronta"
+            if s.testador.ativo { s.testador.abriu(c.receita) } else { c.seApresentar(); s.tocarFila() }
+        }
         k.aoNegar = { [weak self] motivo in
             guard let s = self else { return }
             if motivo == "chave" {
