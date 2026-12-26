@@ -1,0 +1,1056 @@
+ok    cifrar 0 bytes
+ok    abrir 0 bytes
+ok    cifrar 1 bytes
+ok    abrir 1 bytes
+ok    cifrar 15 bytes
+ok    abrir 15 bytes
+ok    cifrar 16 bytes
+ok    abrir 16 bytes
+ok    cifrar 17 bytes
+ok    abrir 17 bytes
+ok    cifrar 240 bytes
+ok    abrir 240 bytes
+ok    cifrar 2048 bytes
+ok    abrir 2048 bytes
+ok    cifrar 5000 bytes
+ok    abrir 5000 bytes
+ok    chaves da conversa
+ok    crc32
+ok    chave com 0x e espaços
+ok    chave com 31 letras recusada
+ok    arquivo igual ao que já fizemos
+--- escrita de 182, bloco 0
+ok    prova do iPhone
+ok    dados do celular
+ok    acertou a hora
+ok    entrou
+ok    só apaga o que pode e não está na tela
+ok    pedido de envio
+ok    arquivo chegou inteiro (154504 bytes, 76 blocos)
+ok    mandou 'PARIS' 
+ok    na tela o lugar certo
+ok    identificação dentro do arquivo
+ok    pedido de envio
+ok    arquivo chegou inteiro (120136 bytes, 59 blocos)
+ok    mandou 'MADONNA' 
+ok    na tela o lugar certo
+ok    identificação dentro do arquivo
+ok    pedido de envio
+ok    arquivo chegou inteiro (69160 bytes, 34 blocos)
+ok    mandou '' 
+ok    na tela o lugar certo
+ok    identificação dentro do arquivo
+ok    só apaga o que pode e não está na tela
+ok    pedido de envio
+ok    arquivo chegou inteiro (209416 bytes, 103 blocos)
+ok    mandou 'TORRE EIFFEL' 
+ok    na tela o lugar certo
+ok    identificação dentro do arquivo
+ok    no máximo duas palavras e o preto
+ok    só apaga o que pode e não está na tela
+ok    recusa vira aviso, sem travar
+--- escrita de 244, bloco 4096
+ok    prova do iPhone
+ok    dados do celular
+ok    acertou a hora
+ok    entrou
+ok    só apaga o que pode e não está na tela
+ok    pedido de envio
+ok    arquivo chegou inteiro (154504 bytes, 38 blocos)
+ok    mandou 'PARIS' 
+ok    na tela o lugar certo
+ok    identificação dentro do arquivo
+ok    pedido de envio
+ok    arquivo chegou inteiro (120136 bytes, 30 blocos)
+ok    mandou 'MADONNA' 
+ok    na tela o lugar certo
+ok    identificação dentro do arquivo
+ok    pedido de envio
+ok    arquivo chegou inteiro (69160 bytes, 17 blocos)
+ok    mandou '' 
+ok    na tela o lugar certo
+ok    identificação dentro do arquivo
+ok    só apaga o que pode e não está na tela
+ok    pedido de envio
+ok    arquivo chegou inteiro (209416 bytes, 52 blocos)
+ok    mandou 'TORRE EIFFEL' 
+ok    na tela o lugar certo
+ok    identificação dentro do arquivo
+ok    no máximo duas palavras e o preto
+ok    só apaga o que pode e não está na tela
+ok    recusa vira aviso, sem travar
+--- escrita de 20, bloco 0
+ok    prova do iPhone
+ok    dados do celular
+ok    acertou a hora
+ok    entrou
+ok    só apaga o que pode e não está na tela
+ok    pedido de envio
+ok    arquivo chegou inteiro (150616 bytes, 74 blocos)
+ok    mandou 'ROMA' 
+ok    na tela o lugar certo
+ok    identificação dentro do arquivo
+ok    no máximo duas palavras e o preto
+ok    recusa vira aviso, sem travar
+--- escrita de 509, bloco 2048
+ok    prova do iPhone
+ok    dados do celular
+ok    acertou a hora
+ok    entrou
+ok    só apaga o que pode e não está na tela
+ok    pedido de envio
+ok    arquivo chegou inteiro (154504 bytes, 76 blocos)
+ok    mandou 'PARIS' 
+ok    na tela o lugar certo
+ok    identificação dentro do arquivo
+ok    pedido de envio
+ok    arquivo chegou inteiro (120136 bytes, 59 blocos)
+ok    mandou 'MADONNA' 
+ok    na tela o lugar certo
+ok    identificação dentro do arquivo
+ok    pedido de envio
+ok    arquivo chegou inteiro (69160 bytes, 34 blocos)
+ok    mandou '' 
+ok    na tela o lugar certo
+ok    identificação dentro do arquivo
+ok    só apaga o que pode e não está na tela
+ok    pedido de envio
+ok    arquivo chegou inteiro (209416 bytes, 103 blocos)
+ok    mandou 'TORRE EIFFEL' 
+ok    na tela o lugar certo
+ok    identificação dentro do arquivo
+ok    no máximo duas palavras e o preto
+ok    só apaga o que pode e não está na tela
+ok    recusa vira aviso, sem travar
+ok    chave errada é avisada
+ok    prova do iPhone
+ok    dados do celular
+ok    acertou a hora
+ok    pulseira muda vira aviso, sem travar
+--- cheia: fábrica fixa, PARIS na tela
+      pedindo para entrar
+      a chave confere, terminando de entrar
+ok    prova do iPhone
+ok    dados do celular
+      entrou na pulseira (samsung com abertura)
+ok    acertou a hora
+      pulseira: 8.8 código 1
+      pulseira: 8.10 código 1
+      pulseira: 8.12 código 1
+      pulseira: 8.14 código 1
+      pulseira: 8.21 código 1
+      pulseira: 8.42 código 1
+      pulseira: 8.35 código 1
+      pulseira: 7.6 código 1
+      pulseira: 7.9 código 1
+      pulseira: 17.0 código 1
+      pulseira: 17.14 código 1
+      pulseira: 17.10 código 1
+      pulseira: 17.8 código 1
+      pulseira: 10.5 código 1
+      pulseira: 2.78 código 1
+      pulseira: 2.9 código 1
+      pulseira: 2.29 código 1
+      pulseira: 2.7 código 1
+      pulseira: 2.51 código 1
+      pulseira: 2.53 código 1
+      pulseira: 2.39 código 1
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), PARIS (na tela)
+      app: 4.4 080410043211320f0a0931363732313939313110c8e102
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a1808101210441d9ce5bcbe788b0b9bdfdb048899d418c8e102
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (1)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), PARIS (na tela)
+      app: 4.4 080410043211320f0a0931363732313939313110c8e102
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a1808101210441d9ce5bcbe788b0b9bdfdb048899d418c8e102
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (2)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), PARIS (na tela)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+      apagando PARIS
+ok    só apaga o que pode e não está na tela
+      pulseira: 4.2 0804100232022001
+      app: 4.4 080410043211320f0a0931363732313939313110c8e102
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a1808101210441d9ce5bcbe788b0b9bdfdb048899d418c8e102
+ok    pedido de envio
+      pulseira: 22.0 08161000c2011812160a10441d9ce5bcbe788b0b9bdfdb04
+      enviando 45256 bytes em 23 blocos de 2048
+ok    arquivo chegou inteiro (45256 bytes, 23 blocos)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+ok    'ROMA' na tela
+ok    o relógio reserva continua
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219911 (na tela)
+      app: 4.4 080410043211320f0a0931363732313939313210e8f401
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a18081012108baf95e69349125f36425802b4b4c54518e8f401
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (1)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219911 (na tela)
+      app: 4.4 080410043211320f0a0931363732313939313210e8f401
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a18081012108baf95e69349125f36425802b4b4c54518e8f401
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (2)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219911 (na tela)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+      apagando mostrador número 167219911
+ok    só apaga o que pode e não está na tela
+      pulseira: 4.2 0804100232022001
+      app: 4.4 080410043211320f0a0931363732313939313110e8f401
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a18081012102aaf05522f3ba57f542a15196438af1018e8f401
+ok    pedido de envio
+      pulseira: 22.0 08161000c2011812160a102aaf05522f3ba57f542a151964
+      enviando 31336 bytes em 16 blocos de 2048
+ok    arquivo chegou inteiro (31336 bytes, 16 blocos)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+ok    'LONDRES' na tela
+ok    o relógio reserva continua
+ok    PARIS foi apagado
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219911 (na tela)
+      app: 4.4 080410043210320e0a0931363732313939313010e81c
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c201190a1708101210303705de95479fcacd216dbb7cd1424c18e81c
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (1)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219911 (na tela)
+      app: 4.4 080410043210320e0a0931363732313939313010e81c
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c201190a1708101210303705de95479fcacd216dbb7cd1424c18e81c
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (2)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219911 (na tela)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+      apagando mostrador número 167219911
+ok    só apaga o que pode e não está na tela
+      pulseira: 4.2 0804100232022001
+      app: 4.4 080410043210320e0a0931363732313939313010e81c
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c201190a1708101210303705de95479fcacd216dbb7cd1424c18e81c
+ok    pedido de envio
+      pulseira: 22.0 08161000c2011812160a10303705de95479fcacd216dbb7c
+      enviando 3688 bytes em 2 blocos de 2048
+ok    arquivo chegou inteiro (3688 bytes, 2 blocos)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+ok    '' na tela
+ok    o relógio reserva continua
+ok    PARIS foi apagado
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219910 (na tela)
+      app: 4.4 080410043211320f0a0931363732313939313110a8cd02
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a18081012109fc62667f21dc7e4036988f436191b8618a8cd02
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (1)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219910 (na tela)
+      app: 4.4 080410043211320f0a0931363732313939313110a8cd02
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a18081012109fc62667f21dc7e4036988f436191b8618a8cd02
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (2)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219910 (na tela)
+      app: 4.4 080410043211320f0a0931363732313939313110a8cd02
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a18081012109fc62667f21dc7e4036988f436191b8618a8cd02
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (3)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219910 (na tela)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+      apagando mostrador número 167219910
+ok    só apaga o que pode e não está na tela
+      pulseira: 4.2 0804100232022001
+      app: 4.4 080410043211320f0a0931363732313939313110a8cd02
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a18081012109fc62667f21dc7e4036988f436191b8618a8cd02
+ok    pedido de envio
+      pulseira: 22.0 08161000c2011812160a109fc62667f21dc7e4036988f436
+      enviando 42664 bytes em 21 blocos de 2048
+ok    arquivo chegou inteiro (42664 bytes, 21 blocos)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+ok    'MILÃO' na tela
+ok    o relógio reserva continua
+ok    PARIS foi apagado
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219911 (na tela)
+      app: 4.4 080410043210320e0a0931363732313939313010e81c
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c201190a1708101210303705de95479fcacd216dbb7cd1424c18e81c
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (1)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219911 (na tela)
+      app: 4.4 080410043210320e0a0931363732313939313010e81c
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c201190a1708101210303705de95479fcacd216dbb7cd1424c18e81c
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (2)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219911 (na tela)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+      apagando mostrador número 167219911
+ok    só apaga o que pode e não está na tela
+      pulseira: 4.2 0804100232022001
+      app: 4.4 080410043210320e0a0931363732313939313010e81c
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c201190a1708101210303705de95479fcacd216dbb7cd1424c18e81c
+ok    pedido de envio
+      pulseira: 22.0 08161000c2011812160a10303705de95479fcacd216dbb7c
+      enviando 3688 bytes em 2 blocos de 2048
+ok    arquivo chegou inteiro (3688 bytes, 2 blocos)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+ok    '' na tela
+ok    o relógio reserva continua
+ok    PARIS foi apagado
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219910 (na tela)
+      app: 4.4 080410043211320f0a0931363732313939313110a8f702
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a1808101210d70dfde3bec2930baa406a7be4e3914518a8f702
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (1)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219910 (na tela)
+      app: 4.4 080410043211320f0a0931363732313939313110a8f702
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a1808101210d70dfde3bec2930baa406a7be4e3914518a8f702
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (2)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219910 (na tela)
+      app: 4.4 080410043211320f0a0931363732313939313110a8f702
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a1808101210d70dfde3bec2930baa406a7be4e3914518a8f702
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (3)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219910 (na tela)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+      apagando mostrador número 167219910
+ok    só apaga o que pode e não está na tela
+      pulseira: 4.2 0804100232022001
+      app: 4.4 080410043211320f0a0931363732313939313110a8f702
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a1808101210d70dfde3bec2930baa406a7be4e3914518a8f702
+ok    pedido de envio
+      pulseira: 22.0 08161000c2011812160a10d70dfde3bec2930baa406a7be4
+      enviando 48040 bytes em 24 blocos de 2048
+ok    arquivo chegou inteiro (48040 bytes, 24 blocos)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+ok    'PARIS' na tela
+ok    o relógio reserva continua
+ok    PARIS foi apagado
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219911 (na tela)
+      app: 4.4 080410043211320f0a0931363732313939313210a8e502
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a18081012100d18c2be411bf8257ac581dd63eb0d5818a8e502
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (1)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219911 (na tela)
+      app: 4.4 080410043211320f0a0931363732313939313210a8e502
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a18081012100d18c2be411bf8257ac581dd63eb0d5818a8e502
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (2)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219911 (na tela)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+      apagando mostrador número 167219911
+ok    só apaga o que pode e não está na tela
+      pulseira: 4.2 0804100232022001
+      app: 4.4 080410043211320f0a0931363732313939313110a8e502
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a18081012100602cbfd214f3aecfabcae662473a25618a8e502
+ok    pedido de envio
+      pulseira: 22.0 08161000c2011812160a100602cbfd214f3aecfabcae6624
+      enviando 45736 bytes em 23 blocos de 2048
+ok    arquivo chegou inteiro (45736 bytes, 23 blocos)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+ok    'OSLO' na tela
+ok    o relógio reserva continua
+ok    PARIS foi apagado
+--- cheia: fábrica fixa, PARIS guardado
+      pedindo para entrar
+      a chave confere, terminando de entrar
+ok    prova do iPhone
+ok    dados do celular
+      entrou na pulseira (samsung com abertura)
+ok    acertou a hora
+      pulseira: 8.8 código 1
+      pulseira: 8.10 código 1
+      pulseira: 8.12 código 1
+      pulseira: 8.14 código 1
+      pulseira: 8.21 código 1
+      pulseira: 8.42 código 1
+      pulseira: 8.35 código 1
+      pulseira: 7.6 código 1
+      pulseira: 7.9 código 1
+      pulseira: 17.0 código 1
+      pulseira: 17.14 código 1
+      pulseira: 17.10 código 1
+      pulseira: 17.8 código 1
+      pulseira: 10.5 código 1
+      pulseira: 2.78 código 1
+      pulseira: 2.9 código 1
+      pulseira: 2.29 código 1
+      pulseira: 2.7 código 1
+      pulseira: 2.51 código 1
+      pulseira: 2.53 código 1
+      pulseira: 2.39 código 1
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo) (na tela), Pointer (fixo), PARIS
+      apagando PARIS
+ok    só apaga o que pode e não está na tela
+      pulseira: 4.2 0804100232022001
+      app: 4.4 080410043211320f0a0931363732313939313110c8e102
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a1808101210441d9ce5bcbe788b0b9bdfdb048899d418c8e102
+ok    pedido de envio
+      pulseira: 22.0 08161000c2011812160a10441d9ce5bcbe788b0b9bdfdb04
+      enviando 45256 bytes em 23 blocos de 2048
+ok    arquivo chegou inteiro (45256 bytes, 23 blocos)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+ok    'ROMA' na tela
+ok    o relógio reserva continua
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219911 (na tela)
+      app: 4.4 080410043211320f0a0931363732313939313210e8f401
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a18081012108baf95e69349125f36425802b4b4c54518e8f401
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (1)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219911 (na tela)
+      app: 4.4 080410043211320f0a0931363732313939313210e8f401
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a18081012108baf95e69349125f36425802b4b4c54518e8f401
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (2)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219911 (na tela)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+      apagando mostrador número 167219911
+ok    só apaga o que pode e não está na tela
+      pulseira: 4.2 0804100232022001
+      app: 4.4 080410043211320f0a0931363732313939313110e8f401
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a18081012102aaf05522f3ba57f542a15196438af1018e8f401
+ok    pedido de envio
+      pulseira: 22.0 08161000c2011812160a102aaf05522f3ba57f542a151964
+      enviando 31336 bytes em 16 blocos de 2048
+ok    arquivo chegou inteiro (31336 bytes, 16 blocos)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+ok    'LONDRES' na tela
+ok    o relógio reserva continua
+ok    PARIS foi apagado
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219911 (na tela)
+      app: 4.4 080410043210320e0a0931363732313939313010e81c
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c201190a1708101210303705de95479fcacd216dbb7cd1424c18e81c
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (1)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219911 (na tela)
+      app: 4.4 080410043210320e0a0931363732313939313010e81c
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c201190a1708101210303705de95479fcacd216dbb7cd1424c18e81c
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (2)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219911 (na tela)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+      apagando mostrador número 167219911
+ok    só apaga o que pode e não está na tela
+      pulseira: 4.2 0804100232022001
+      app: 4.4 080410043210320e0a0931363732313939313010e81c
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c201190a1708101210303705de95479fcacd216dbb7cd1424c18e81c
+ok    pedido de envio
+      pulseira: 22.0 08161000c2011812160a10303705de95479fcacd216dbb7c
+      enviando 3688 bytes em 2 blocos de 2048
+ok    arquivo chegou inteiro (3688 bytes, 2 blocos)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+ok    '' na tela
+ok    o relógio reserva continua
+ok    PARIS foi apagado
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219910 (na tela)
+      app: 4.4 080410043211320f0a0931363732313939313110a8cd02
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a18081012109fc62667f21dc7e4036988f436191b8618a8cd02
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (1)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219910 (na tela)
+      app: 4.4 080410043211320f0a0931363732313939313110a8cd02
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a18081012109fc62667f21dc7e4036988f436191b8618a8cd02
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (2)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219910 (na tela)
+      app: 4.4 080410043211320f0a0931363732313939313110a8cd02
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a18081012109fc62667f21dc7e4036988f436191b8618a8cd02
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (3)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219910 (na tela)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+      apagando mostrador número 167219910
+ok    só apaga o que pode e não está na tela
+      pulseira: 4.2 0804100232022001
+      app: 4.4 080410043211320f0a0931363732313939313110a8cd02
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a18081012109fc62667f21dc7e4036988f436191b8618a8cd02
+ok    pedido de envio
+      pulseira: 22.0 08161000c2011812160a109fc62667f21dc7e4036988f436
+      enviando 42664 bytes em 21 blocos de 2048
+ok    arquivo chegou inteiro (42664 bytes, 21 blocos)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+ok    'MILÃO' na tela
+ok    o relógio reserva continua
+ok    PARIS foi apagado
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219911 (na tela)
+      app: 4.4 080410043210320e0a0931363732313939313010e81c
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c201190a1708101210303705de95479fcacd216dbb7cd1424c18e81c
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (1)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219911 (na tela)
+      app: 4.4 080410043210320e0a0931363732313939313010e81c
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c201190a1708101210303705de95479fcacd216dbb7cd1424c18e81c
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (2)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219911 (na tela)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+      apagando mostrador número 167219911
+ok    só apaga o que pode e não está na tela
+      pulseira: 4.2 0804100232022001
+      app: 4.4 080410043210320e0a0931363732313939313010e81c
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c201190a1708101210303705de95479fcacd216dbb7cd1424c18e81c
+ok    pedido de envio
+      pulseira: 22.0 08161000c2011812160a10303705de95479fcacd216dbb7c
+      enviando 3688 bytes em 2 blocos de 2048
+ok    arquivo chegou inteiro (3688 bytes, 2 blocos)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+ok    '' na tela
+ok    o relógio reserva continua
+ok    PARIS foi apagado
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219910 (na tela)
+      app: 4.4 080410043211320f0a0931363732313939313110a8f702
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a1808101210d70dfde3bec2930baa406a7be4e3914518a8f702
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (1)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219910 (na tela)
+      app: 4.4 080410043211320f0a0931363732313939313110a8f702
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a1808101210d70dfde3bec2930baa406a7be4e3914518a8f702
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (2)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219910 (na tela)
+      app: 4.4 080410043211320f0a0931363732313939313110a8f702
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a1808101210d70dfde3bec2930baa406a7be4e3914518a8f702
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (3)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219910 (na tela)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+      apagando mostrador número 167219910
+ok    só apaga o que pode e não está na tela
+      pulseira: 4.2 0804100232022001
+      app: 4.4 080410043211320f0a0931363732313939313110a8f702
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a1808101210d70dfde3bec2930baa406a7be4e3914518a8f702
+ok    pedido de envio
+      pulseira: 22.0 08161000c2011812160a10d70dfde3bec2930baa406a7be4
+      enviando 48040 bytes em 24 blocos de 2048
+ok    arquivo chegou inteiro (48040 bytes, 24 blocos)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+ok    'PARIS' na tela
+ok    o relógio reserva continua
+ok    PARIS foi apagado
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219911 (na tela)
+      app: 4.4 080410043211320f0a0931363732313939313210a8e502
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a18081012100d18c2be411bf8257ac581dd63eb0d5818a8e502
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (1)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219911 (na tela)
+      app: 4.4 080410043211320f0a0931363732313939313210a8e502
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a18081012100d18c2be411bf8257ac581dd63eb0d5818a8e502
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (2)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo), Pointer (fixo), mostrador número 167219911 (na tela)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+      apagando mostrador número 167219911
+ok    só apaga o que pode e não está na tela
+      pulseira: 4.2 0804100232022001
+      app: 4.4 080410043211320f0a0931363732313939313110a8e502
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a18081012100602cbfd214f3aecfabcae662473a25618a8e502
+ok    pedido de envio
+      pulseira: 22.0 08161000c2011812160a100602cbfd214f3aecfabcae6624
+      enviando 45736 bytes em 23 blocos de 2048
+ok    arquivo chegou inteiro (45736 bytes, 23 blocos)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+ok    'OSLO' na tela
+ok    o relógio reserva continua
+ok    PARIS foi apagado
+--- cheia: dá para apagar a fábrica
+      pedindo para entrar
+      a chave confere, terminando de entrar
+ok    prova do iPhone
+ok    dados do celular
+      entrou na pulseira (samsung com abertura)
+ok    acertou a hora
+      pulseira: 8.8 código 1
+      pulseira: 8.10 código 1
+      pulseira: 8.12 código 1
+      pulseira: 8.14 código 1
+      pulseira: 8.21 código 1
+      pulseira: 8.42 código 1
+      pulseira: 8.35 código 1
+      pulseira: 7.6 código 1
+      pulseira: 7.9 código 1
+      pulseira: 17.0 código 1
+      pulseira: 17.14 código 1
+      pulseira: 17.10 código 1
+      pulseira: 17.8 código 1
+      pulseira: 10.5 código 1
+      pulseira: 2.78 código 1
+      pulseira: 2.9 código 1
+      pulseira: 2.29 código 1
+      pulseira: 2.7 código 1
+      pulseira: 2.51 código 1
+      pulseira: 2.53 código 1
+      pulseira: 2.39 código 1
+      pulseira: 4.0 lista
+      mostradores: Rainbow, Activity, Digits, Pointer, PARIS (na tela)
+      app: 4.4 080410043211320f0a0931363732313939313110c8e102
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a1808101210441d9ce5bcbe788b0b9bdfdb048899d418c8e102
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (1)
+      pulseira: 4.0 lista
+      mostradores: Rainbow, Activity, Digits, Pointer, PARIS (na tela)
+      apagando Rainbow
+ok    só apaga o que pode e não está na tela
+      pulseira: 4.2 0804100232022001
+      apagando Digits
+ok    só apaga o que pode e não está na tela
+      pulseira: 4.2 0804100232022001
+      apagando Pointer
+ok    só apaga o que pode e não está na tela
+      pulseira: 4.2 0804100232022001
+      app: 4.4 080410043211320f0a0931363732313939313110c8e102
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a1808101210441d9ce5bcbe788b0b9bdfdb048899d418c8e102
+ok    pedido de envio
+      pulseira: 22.0 08161000c2011812160a10441d9ce5bcbe788b0b9bdfdb04
+      enviando 45256 bytes em 23 blocos de 2048
+ok    arquivo chegou inteiro (45256 bytes, 23 blocos)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+ok    'ROMA' na tela
+ok    o relógio reserva continua
+      pulseira: 4.0 lista
+      mostradores: Activity, PARIS, mostrador número 167219911 (na tela)
+      apagando PARIS
+ok    só apaga o que pode e não está na tela
+      pulseira: 4.2 0804100232022001
+      app: 4.4 080410043211320f0a0931363732313939313210e8f401
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a18081012108baf95e69349125f36425802b4b4c54518e8f401
+ok    pedido de envio
+      pulseira: 22.0 08161000c2011812160a108baf95e69349125f36425802b4
+      enviando 31336 bytes em 16 blocos de 2048
+ok    arquivo chegou inteiro (31336 bytes, 16 blocos)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+ok    'LONDRES' na tela
+ok    o relógio reserva continua
+ok    PARIS foi apagado
+      pulseira: 4.0 lista
+      mostradores: Activity, mostrador número 167219911, mostrador número 167219912 (na tela)
+      app: 4.4 080410043210320e0a0931363732313939313010e81c
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c201190a1708101210303705de95479fcacd216dbb7cd1424c18e81c
+ok    pedido de envio
+      pulseira: 22.0 08161000c2011812160a10303705de95479fcacd216dbb7c
+      enviando 3688 bytes em 2 blocos de 2048
+ok    arquivo chegou inteiro (3688 bytes, 2 blocos)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+ok    '' na tela
+ok    o relógio reserva continua
+ok    PARIS foi apagado
+ok    o preto continua guardado
+      pulseira: 4.0 lista
+      mostradores: Activity, mostrador número 167219911, mostrador número 167219912, mostrador número 167219910 (na tela)
+ok    só apaga o que pode e não está na tela
+      pulseira: 4.2 0804100232022001
+      app: 4.4 080410043211320f0a0931363732313939313110a8cd02
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a18081012109fc62667f21dc7e4036988f436191b8618a8cd02
+ok    pedido de envio
+      pulseira: 22.0 08161000c2011812160a109fc62667f21dc7e4036988f436
+      enviando 42664 bytes em 21 blocos de 2048
+ok    arquivo chegou inteiro (42664 bytes, 21 blocos)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+ok    'MILÃO' na tela
+ok    o relógio reserva continua
+ok    PARIS foi apagado
+ok    o preto continua guardado
+      pulseira: 4.0 lista
+      mostradores: Activity, mostrador número 167219912, mostrador número 167219910, mostrador número 167219911 (na tela)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+ok    '' na tela
+ok    o relógio reserva continua
+ok    PARIS foi apagado
+ok    voltar ao preto não envia nada
+ok    o preto continua guardado
+      pulseira: 4.0 lista
+      mostradores: Activity, mostrador número 167219912, mostrador número 167219910 (na tela), mostrador número 167219911
+ok    só apaga o que pode e não está na tela
+      pulseira: 4.2 0804100232022001
+      app: 4.4 080410043211320f0a0931363732313939313110a8f702
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a1808101210d70dfde3bec2930baa406a7be4e3914518a8f702
+ok    pedido de envio
+      pulseira: 22.0 08161000c2011812160a10d70dfde3bec2930baa406a7be4
+      enviando 48040 bytes em 24 blocos de 2048
+ok    arquivo chegou inteiro (48040 bytes, 24 blocos)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+ok    'PARIS' na tela
+ok    o relógio reserva continua
+ok    PARIS foi apagado
+ok    o preto continua guardado
+      pulseira: 4.0 lista
+      mostradores: Activity, mostrador número 167219912, mostrador número 167219910, mostrador número 167219911 (na tela)
+ok    só apaga o que pode e não está na tela
+      pulseira: 4.2 0804100232022001
+      app: 4.4 080410043211320f0a0931363732313939313210a8e502
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a18081012100d18c2be411bf8257ac581dd63eb0d5818a8e502
+ok    pedido de envio
+      pulseira: 22.0 08161000c2011812160a100d18c2be411bf8257ac581dd63
+      enviando 45736 bytes em 23 blocos de 2048
+ok    arquivo chegou inteiro (45736 bytes, 23 blocos)
+      pulseira: 4.1 0804100132022001
+      pulseira: 4.0 lista
+ok    'OSLO' na tela
+ok    o relógio reserva continua
+ok    PARIS foi apagado
+ok    o preto continua guardado
+--- cheia: sem saída
+      pedindo para entrar
+      a chave confere, terminando de entrar
+ok    prova do iPhone
+ok    dados do celular
+      entrou na pulseira (samsung com abertura)
+ok    acertou a hora
+      pulseira: 8.8 código 1
+      pulseira: 8.10 código 1
+      pulseira: 8.12 código 1
+      pulseira: 8.14 código 1
+      pulseira: 8.21 código 1
+      pulseira: 8.42 código 1
+      pulseira: 8.35 código 1
+      pulseira: 7.6 código 1
+      pulseira: 7.9 código 1
+      pulseira: 17.0 código 1
+      pulseira: 17.14 código 1
+      pulseira: 17.10 código 1
+      pulseira: 17.8 código 1
+      pulseira: 10.5 código 1
+      pulseira: 2.78 código 1
+      pulseira: 2.9 código 1
+      pulseira: 2.29 código 1
+      pulseira: 2.7 código 1
+      pulseira: 2.51 código 1
+      pulseira: 2.53 código 1
+      pulseira: 2.39 código 1
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo) (na tela), Pointer (fixo), PARIS
+      apagando PARIS
+ok    só apaga o que pode e não está na tela
+      pulseira: 4.2 0804100232022001
+      app: 4.4 080410043211320f0a0931363732313939313110c8e102
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a1808101210441d9ce5bcbe788b0b9bdfdb048899d418c8e102
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (1)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo) (na tela), Pointer (fixo)
+      app: 4.4 080410043211320f0a0931363732313939313110c8e102
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a1808101210441d9ce5bcbe788b0b9bdfdb048899d418c8e102
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (2)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo) (na tela), Pointer (fixo)
+      app: 4.4 080410043211320f0a0931363732313939313110c8e102
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a1808101210441d9ce5bcbe788b0b9bdfdb048899d418c8e102
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+      sem espaço? abrindo lugar (3)
+      pulseira: 4.0 lista
+      mostradores: Rainbow (fixo), Activity (fixo), Digits (fixo) (na tela), Pointer (fixo)
+      app: 4.4 080410043211320f0a0931363732313939313110c8e102
+      pulseira: 4.4 0804100432022800
+      app: 22.0 08161000c2011a0a1808101210441d9ce5bcbe788b0b9bdfdb048899d418c8e102
+ok    pedido de envio
+      pulseira: 22.0 08161000a00601
+ok    avisa que não coube
+--- receitas: só com pausa
+ok    prova do iPhone
+ok    dados do celular
+ok    acertou a hora
+ok    pedido de envio
+ok    pedido de envio
+ok    pedido de envio
+ok    pedido de envio
+ok    pedido de envio
+ok    pedido de envio
+ok    prova do iPhone
+ok    dados do celular
+ok    acertou a hora
+ok    pedido de envio
+ok    pedido de envio
+ok    arquivo chegou inteiro (217672 bytes, 107 blocos)
+ok    o teste termina
+ok    resultado certo (ios com abertura, pausa 2 s)
+ok    aviso do PARIS certo
+ok    fez 8 tentativas
+--- receitas: primeira já serve
+ok    prova do iPhone
+ok    dados do celular
+ok    acertou a hora
+ok    pedido de envio
+ok    arquivo chegou inteiro (217672 bytes, 107 blocos)
+ok    o teste termina
+ok    resultado certo (samsung com abertura)
+ok    aviso do PARIS certo
+ok    fez 1 tentativas
+--- receitas: só o PARIS
+ok    prova do iPhone
+ok    dados do celular
+ok    acertou a hora
+ok    pedido de envio
+ok    pedido de envio
+ok    pedido de envio
+ok    pedido de envio
+ok    arquivo chegou inteiro (217672 bytes, 107 blocos)
+ok    pedido de envio
+ok    pedido de envio
+ok    prova do iPhone
+ok    dados do celular
+ok    acertou a hora
+ok    pedido de envio
+ok    pedido de envio
+ok    só apaga o que pode e não está na tela
+ok    pedido de envio
+ok    arquivo chegou inteiro (217672 bytes, 107 blocos)
+ok    prova do iPhone
+ok    dados do celular
+ok    pedido de envio
+ok    só apaga o que pode e não está na tela
+ok    pedido de envio
+ok    arquivo chegou inteiro (217672 bytes, 107 blocos)
+ok    prova do iPhone
+ok    dados do celular
+ok    pedido de envio
+ok    o teste termina
+ok    resultado certo (nenhuma)
+ok    aviso do PARIS certo
+ok    fez 12 tentativas
+--- receitas: nada serve
+ok    prova do iPhone
+ok    dados do celular
+ok    acertou a hora
+ok    pedido de envio
+ok    pedido de envio
+ok    prova do iPhone
+ok    dados do celular
+ok    acertou a hora
+ok    pedido de envio
+ok    pedido de envio
+ok    pedido de envio
+ok    prova do iPhone
+ok    dados do celular
+ok    acertou a hora
+ok    pedido de envio
+ok    pedido de envio
+ok    pedido de envio
+ok    prova do iPhone
+ok    dados do celular
+ok    pedido de envio
+ok    pedido de envio
+ok    prova do iPhone
+ok    dados do celular
+ok    pedido de envio
+ok    o teste termina
+ok    resultado certo (nenhuma)
+ok    aviso do PARIS certo
+ok    fez 12 tentativas
+--- receitas: só sem abertura
+ok    prova do iPhone
+ok    dados do celular
+ok    acertou a hora
+ok    pedido de envio
+ok    pedido de envio
+ok    pedido de envio
+ok    pedido de envio
+ok    pedido de envio
+ok    pedido de envio
+ok    prova do iPhone
+ok    dados do celular
+ok    acertou a hora
+ok    pedido de envio
+ok    pedido de envio
+ok    pedido de envio
+ok    prova do iPhone
+ok    dados do celular
+ok    pedido de envio
+ok    arquivo chegou inteiro (217672 bytes, 107 blocos)
+ok    o teste termina
+ok    resultado certo (samsung sem abertura)
+ok    aviso do PARIS certo
+ok    fez 10 tentativas
+--- receitas: direto
+ok    prova do iPhone
+ok    dados do celular
+ok    acertou a hora
+ok    pedido de envio
+ok    pedido de envio
+ok    pedido de envio
+ok    pedido de envio
+ok    pedido de envio
+ok    pedido de envio
+ok    arquivo chegou inteiro (217672 bytes, 107 blocos)
+ok    o teste termina
+ok    resultado certo (samsung com abertura, direto)
+ok    aviso do PARIS certo
+ok    fez 6 tentativas
+ok    Paris pequena 64x232 44 KB
+ok    Madonna pequena 36x232 25 KB
+ok    IA pequena 64x80 15 KB
+ok    Coração pequena 56x232 38 KB
+ok    Torre Eiffel pequena 116x232 80 KB
+ok    Leonardo da Vinci pequena 72x232 50 KB
+ok    Paralelepípedo pequena 28x224 18 KB
+ok    Cataratas do Iguaçu Paraná pequena 136x228 93 KB
+ok    Paris media 88x324 85 KB
+ok    Madonna media 52x328 51 KB
+ok    IA media 88x112 29 KB
+ok    Coração media 76x328 74 KB
+ok    Torre Eiffel media 152x308 140 KB
+ok    Leonardo da Vinci media 100x328 98 KB
+ok    Paralelepípedo media 40x324 38 KB
+ok    Cataratas do Iguaçu Paraná media 152x252 114 KB
+ok    Paris grande 88x328 86 KB
+ok    Madonna grande 52x328 51 KB
+ok    IA grande 124x160 59 KB
+ok    Coração grande 76x328 74 KB
+ok    Torre Eiffel grande 152x308 140 KB
+ok    Leonardo da Vinci grande 100x328 98 KB
+ok    Paralelepípedo grande 40x324 38 KB
+ok    Cataratas do Iguaçu Paraná grande 152x252 114 KB
+::notice::Caixinha: todos os testes passaram
+saiu 0
