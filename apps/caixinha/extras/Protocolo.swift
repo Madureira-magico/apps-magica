@@ -423,7 +423,10 @@ final class Conversa {
                     }
                 }
                 guard aindaTem else { return por() }
-                self.apagar(alvo) { $0 ? por() : fim(Falha(texto: "a pulseira não respondeu ao apagar", caiu: true)) }
+                let tirar = { self.apagar(alvo) { $0 ? por() : fim(Falha(texto: "a pulseira não respondeu ao apagar", caiu: true)) } }
+                if naTela?.id == alvo, let r = fabricaReserva {      // o que está na tela não pode ser apagado: mostra o relógio antes
+                    self.virar(r.id, 1) { f in if let f = f { fim(f) } else { tirar() } }
+                } else { tirar() }
             }
             switch etapa {
             case 0:                       // aproveita para tirar os testes antigos que ficaram guardados
