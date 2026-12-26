@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Caixinha</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+input,#reg{-webkit-user-select:text;user-select:text}
+html,body{margin:0;background:#000;color:#fff;font:16px/1.4 -apple-system,system-ui,sans-serif}
+html{height:100%;overflow:hidden}
+body{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding:calc(10px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+h1{font-size:30px;margin:4px 0 12px;font-weight:800}
+h1 span{color:#8e8e93;font-size:13px;font-weight:500;margin-left:6px}
+.cx{background:#1c1c1e;border-radius:14px;padding:14px;margin-bottom:12px}
+.cx h2{font-size:13px;color:#8e8e93;margin:0 0 10px;font-weight:600}
+small{color:#98989f;font-size:13px;display:block;line-height:1.4;margin-top:8px}
+input{width:100%;height:46px;border-radius:10px;border:0;padding:0 12px;font-size:17px;background:#2c2c2e;color:#fff;outline:none;font-family:inherit}
+button{border:0;border-radius:12px;font-size:16px;font-weight:600;color:#fff;background:#2c2c2e;font-family:inherit;width:100%;height:46px;margin-top:10px}
+button:active{opacity:.6}.azul{background:#0a84ff}.verm{color:#ff6b6b}
+.lin{display:flex;align-items:center;gap:10px;min-height:34px;font-size:15px}
+.lin b{font-weight:600}.lin em{font-style:normal;color:#98989f;margin-left:auto;text-align:right;font-size:14px}
+.bola{width:11px;height:11px;border-radius:50%;background:#555;flex:none}
+.bola.ok{background:#30d158}.bola.meio{background:#ffd60a}.bola.mal{background:#ff453a}
+#tela{height:124px;border:1px solid #333;border-radius:16px;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:0 14px;text-align:center;font-weight:800;line-height:1.1;text-transform:uppercase}
+#tela.vazia{color:#6c6c70;font-size:15px;font-weight:500;text-transform:none}
+#barra{height:6px;border-radius:3px;background:#2c2c2e;margin-top:12px;overflow:hidden}
+#barra i{display:block;height:100%;width:0;background:#0a84ff}
+#info{min-height:22px;margin-top:8px;font-size:14px;color:#c7c7cc}
+#erro{color:#ff6b6b;font-size:14px;margin-top:6px}#erro:empty{display:none}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:15px}
+.ch{width:51px;height:31px;border-radius:16px;background:#39393d;position:relative;flex:none;margin:0;transition:background .2s}
+.ch::after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:left .2s}
+.ch.on{background:#30d158}.ch.on::after{left:22px}
+.seg{display:flex;gap:6px}.seg button{height:40px;margin:0;background:#3a3a3c;border-radius:10px;font-size:14px}.seg button.on{background:#0a84ff}
+#reg{white-space:pre-wrap;word-break:break-word;font:11px/1.45 ui-monospace,Menlo,monospace;color:#c7c7cc;max-height:260px;overflow:auto;margin-top:10px}
+.some{display:none}
+</style>
+</head>
+<body>
+<h1>Caixinha<span>versão 1.0</span></h1>
+
+<div class="cx" id="cxChave">
+  <h2>Chave da pulseira</h2>
+  <input id="chave" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Cole a chave aqui">
+  <small id="conta">São 32 letras e números. Fica guardada só neste iPhone.</small>
+  <button class="azul" id="bChave">Guardar e conectar</button>
+</div>
+
+<div class="cx">
+  <h2>Na pulseira agora</h2>
+  <div id="tela" class="vazia">Nada enviado ainda</div>
+  <div id="barra"><i></i></div>
+  <div id="info"></div>
+  <div id="erro"></div>
+</div>
+
+<div class="cx">
+  <div class="lin"><span class="bola" id="bP"></span><b>Pulseira</b><em id="tP"></em></div>
+  <div class="lin"><span class="bola" id="bI"></span><b>Inject</b><em id="tI"></em></div>
+  <div class="lin"><span class="bola" id="bW"></span><b>Wiki</b><em id="tW"></em></div>
+  <button id="bRe">Reconectar a pulseira</button>
+</div>
+
+<div class="cx">
+  <h2>Testar uma palavra</h2>
+  <input id="pal" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Digite uma palavra">
+  <button class="azul" id="bMandar">Mandar para a pulseira</button>
+  <button id="bPreta">Deixar a tela preta</button>
+</div>
+
+<div class="cx">
+  <h2>Letra</h2>
+  <div class="seg" id="tam"><button data-v="pequena">Pequena</button><button data-v="media">Média</button><button data-v="grande">Grande</button></div>
+  <small>Quanto menor a letra, mais rápido chega.</small>
+  <div class="tog" style="margin-top:8px"><span>Virar de cabeça para baixo</span><div class="ch" data-k="virada"></div></div>
+  <div class="tog"><span>Envio rápido (em teste)</span><div class="ch" data-k="rapido"></div></div>
+</div>
+
+<div class="cx">
+  <h2>De onde vem a palavra</h2>
+  <div class="tog"><span>Receber do Wiki</span><div class="ch" data-k="wiki"></div></div>
+  <div style="font-size:15px;margin:8px 0 6px">Inject ID</div>
+  <input id="inj" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="O mesmo do PeekMadu">
+  <div style="font-size:15px;margin:14px 0 6px">Frases que o Inject apaga do começo</div>
+  <input id="fr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <small>Separe com vírgula.</small>
+</div>
+
+<div class="cx">
+  <h2>Se algo der errado</h2>
+  <button id="bCop" style="margin-top:0">Copiar registro</button>
+  <button id="bVer">Ver registro</button>
+  <button class="verm" id="bEsq">Trocar a chave</button>
+  <div id="reg" class="some"></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const nativo = (cmd, o) => { try { return window.webkit.messageHandlers.caixa.postMessage(Object.assign({ cmd }, o || {})); } catch (e) { return Promise.resolve(false); } };
+try { webkit.messageHandlers.segundoPlano.postMessage(true); } catch (e) {}
+const FASE = { parada: ['', 'falta a chave'], bluetooth: ['mal', 'ligue o Bluetooth'], procurando: ['meio', 'procurando…'], conectando: ['meio', 'conectando…'],
+  entrando: ['meio', 'entrando…'], pronta: ['ok', 'conectada'], chave: ['mal', 'chave errada'] };
+let aj = null, desde = 0, faseAntes = '';
+function texto(el, t) { if (el.textContent !== t) el.textContent = t; }
+function caber(p) {
+  const t = $('tela'); t.style.fontSize = '64px';
+  let n = 64; while (n > 15 && (t.scrollWidth > t.clientWidth || t.scrollHeight > t.clientHeight)) { n -= 2; t.style.fontSize = n + 'px'; }
+}
+let telaAntes = null;
+function pintar(e) {
+  $('cxChave').classList.toggle('some', !!e.temChave && e.fase !== 'chave');
+  const f = FASE[e.fase] || ['', e.fase];
+  $('bP').className = 'bola ' + f[0];
+  if (e.fase !== faseAntes) { faseAntes = e.fase; desde = Date.now(); }
+  texto($('tP'), f[1]);
+  aj = e.ajustes;
+  const temI = !!(aj.injectId || '').trim();
+  $('bI').className = 'bola ' + (temI ? (e.inject ? 'ok' : 'mal') : ''); texto($('tI'), temI ? (e.inject ? 'recebendo' : 'sem resposta') : 'falta o ID');
+  $('bW').className = 'bola ' + (aj.wiki ? (e.wiki ? 'ok' : 'mal') : ''); texto($('tW'), aj.wiki ? (e.wiki ? (e.site ? 'site aberto' : 'recebendo') : 'sem internet') : 'desligado');
+  const chave = e.naTela === null ? 'nada' : 'p' + e.naTela;
+  if (chave !== telaAntes) {
+    telaAntes = chave;
+    const t = $('tela'); t.className = e.naTela ? '' : 'vazia'; t.style.fontSize = '';
+    t.textContent = e.naTela === null ? 'Nada enviado ainda' : (e.naTela || 'Tela preta');
+    if (e.naTela) caber();
+  }
+  $('barra').firstElementChild.style.width = (e.enviando !== null ? Math.max(3, e.andamento * 100) : 0) + '%';
+  let i = '';
+  if (e.enviando !== null) i = 'Enviando ' + (e.enviando || 'a tela preta') + '… ' + Math.round(e.andamento * 100) + '%';
+  else if (e.tempo) i = 'Chegou em ' + e.tempo.toFixed(1).replace('.', ',') + ' segundos (' + e.kb + ' KB)';
+  if (e.enviando === null && e.origem && e.fase !== 'pronta') i = 'Última: ' + e.ultima + ' (' + e.origem + '). Vai quando conectar.';
+  texto($('info'), i);
+  let er = e.erro ? 'Não deu: ' + e.erro + '.' : '';
+  if (!er && (e.fase === 'conectando' || e.fase === 'procurando') && Date.now() - desde > 15000)
+    er = 'Está demorando. Desligue o Bluetooth do Android e deixe a pulseira perto do iPhone.';
+  texto($('erro'), er);
+  document.querySelectorAll('.ch').forEach(c => c.classList.toggle('on', !!aj[c.dataset.k]));
+  document.querySelectorAll('#tam button').forEach(b => b.classList.toggle('on', b.dataset.v === aj.tamanho));
+  if (document.activeElement !== $('inj')) $('inj').value = aj.injectId || '';
+  if (document.activeElement !== $('fr')) $('fr').value = (aj.apagar || []).join(', ');
+}
+async function ver() { try { const e = await nativo('estado'); if (e) pintar(e); } catch (x) {} }
+setInterval(ver, 400); ver();
+
+$('chave').oninput = () => {
+  const n = $('chave').value.replace(/\s/g, '').replace(/^0x/i, '');
+  const ruim = /[^0-9a-f]/i.test(n);
+  $('conta').textContent = ruim ? 'Tem uma letra que não existe na chave: só vale 0 a 9 e de A até F.' : n.length + ' de 32';
+};
+$('bChave').onclick = async () => {
+  const r = await nativo('chave', { t: $('chave').value });
+  if (r === true) { $('chave').value = ''; $('chave').blur(); $('conta').textContent = 'Guardada.'; }
+  else $('conta').textContent = r === 'cofre' ? 'O iPhone não conseguiu guardar a chave. Tente de novo.' : 'A chave precisa ter 32 letras e números. Confira se faltou alguma.';
+  ver();
+};
+const mandar = async () => { const t = $('pal').value.trim(); if (!t) return; $('pal').blur(); await nativo('mandar', { t }); $('pal').value = ''; ver(); };
+$('bMandar').onclick = mandar;
+$('pal').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); mandar(); } };
+$('bPreta').onclick = () => nativo('preta').then(ver);
+$('bRe').onclick = () => nativo('recomecar').then(ver);
+document.querySelectorAll('.ch').forEach(c => c.onclick = () => { if (aj) nativo('ajustar', { [c.dataset.k]: !aj[c.dataset.k] }).then(ver); });
+document.querySelectorAll('#tam button').forEach(b => b.onclick = () => nativo('ajustar', { tamanho: b.dataset.v }).then(ver));
+$('inj').onchange = () => nativo('ajustar', { injectId: $('inj').value.trim() }).then(ver);
+$('fr').onchange = () => nativo('ajustar', { apagar: $('fr').value.split(',').map(s => s.trim()).filter(Boolean) }).then(ver);
+$('bCop').onclick = async () => { await nativo('registro', { copiar: true }); $('bCop').textContent = 'Copiado'; setTimeout(() => $('bCop').textContent = 'Copiar registro', 1500); };
+$('bVer').onclick = async () => { const a = $('reg').classList.toggle('some'); $('bVer').textContent = a ? 'Ver registro' : 'Esconder registro'; if (!a) $('reg').textContent = (await nativo('registro')) || 'Vazio'; };
+$('bEsq').onclick = () => { if (confirm('Apagar a chave deste iPhone? Você vai precisar colar de novo.')) nativo('esquecer').then(ver); };
+</script>
+</body>
+</html>
