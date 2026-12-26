@@ -276,8 +276,11 @@ final class Conversa {
     private var vigia = 0
     private var morta = false
 
-    init(segredo: Bytes) {
+    var receita: Receita
+
+    init(segredo: Bytes, receita: Receita = Receita()) {
         self.segredo = segredo
+        self.receita = receita
         ler.chegou = { [weak self] in self?.tratar($0) }
         comando.chegou = { [weak self] in self?.tratar($0) }
     }
@@ -306,7 +309,11 @@ final class Conversa {
         let ouve = Cifra(chave: kd, nonce: Bytes(k[32..<36])), manda = Cifra(chave: ke, nonce: Bytes(k[36..<40]))
         minha = manda
         for c in canais { c.ouve = ouve }
-        let aparelho = PB.n(1, 0) + PB.f(2, 33) + PB.t(3, "iPhone") + PB.n(4, 224) + PB.t(5, "PT")
+        var aparelho = PB.n(1, receita.perfil == "ios" ? 1 : 0)
+        aparelho += PB.f(2, receita.perfil == "samsung" ? 31 : receita.perfil == "ios" ? 17 : 33)
+        aparelho += PB.t(3, receita.perfil == "samsung" ? "SM-G973F" : "iPhone")
+        aparelho += PB.n(4, 224)
+        aparelho += PB.t(5, "PT")
         let passo = PB.b(1, Conta.hmac(ke, meu + dela)) + PB.b(2, manda.cifrar(aparelho, 0))
         registro("a chave confere, terminando de entrar")
         comando.mandar(PB.n(1, 1) + PB.n(2, 27) + PB.b(3, PB.b(32, passo)))
@@ -321,16 +328,38 @@ final class Conversa {
             if sub == 27, let m = minha, !aberta {
                 vigia += 1; aberta = true
                 for x in canais { x.manda = m; x.zerar(indice: 1) }
-                registro("entrou na pulseira")
-                aoAbrir()
+                registro("entrou na pulseira (\(receita.nome))")
+                guard receita.abertura else { return aoAbrir() }
+                abrirComoGadgetbridge()
+                depois(1.5) { [weak self] in if let s = self, s.aberta { s.aoAbrir() } }
             }
             return
         }
         let k = "\(tipo).\(sub)"
+        if tipo != 4 && tipo != 22, espera[k] == nil {
+            let st = c.num(100) ?? 0
+            registro("pulseira: \(k)" + (st == 0 ? "" : " código \(st)"))
+        }
         if tipo == 4 || tipo == 22 {
             registro("pulseira: \(k) " + (sub == 0 && tipo == 4 ? "lista" : d.prefix(24).map { String(format: "%02x", $0) }.joined()))
         }
         if let (_, f) = espera.removeValue(forKey: k) { f(c) }
+    }
+
+    /// acerta a hora e faz as mesmas perguntas que o Gadgetbridge faz logo ao conectar (não muda nenhum ajuste da pulseira)
+    private func abrirComoGadgetbridge() {
+        let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day, .hour, .minute, .second], from: Date())
+        let fuso = TimeZone.current.secondsFromGMT() / 900
+        let data = PB.n(1, c.year ?? 2026) + PB.n(2, c.month ?? 1) + PB.n(3, c.day ?? 1)
+        let hora = PB.n(1, c.hour ?? 0) + PB.n(2, c.minute ?? 0) + PB.n(3, c.second ?? 0)
+        let zona = PB.n(1, fuso >= 0 ? fuso * 2 : -fuso * 2 - 1) + PB.n(2, 0) + PB.t(3, TimeZone.current.identifier)
+        var relogio = PB.b(1, data)
+        relogio += PB.b(2, hora)
+        relogio += PB.b(3, zona)
+        relogio += PB.n(4, 0)
+        comando.mandar(PB.n(1, 2) + PB.n(2, 3) + PB.b(4, PB.b(4, relogio)))
+        let perguntas: [(Int, [Int])] = [(8, [8, 10, 12, 14, 21, 42, 35]), (7, [6, 9]), (17, [0, 14, 10, 8]), (10, [5]), (2, [78, 9, 29, 7, 51, 53, 39])]
+        for (t, l) in perguntas { for x in l { comando.mandar(PB.n(1, t) + PB.n(2, x)) } }
     }
 
     // ---- pedido com resposta e prazo ----
@@ -338,7 +367,9 @@ final class Conversa {
         senha += 1
         let s = senha, k = "\(tipo).\(sub)"
         espera[k] = (s, f)
-        comando.mandar(PB.n(1, tipo) + PB.n(2, sub) + corpo)
+        let msg = PB.n(1, tipo) + PB.n(2, sub) + corpo
+        if tipo == 22 || (tipo == 4 && sub == 4) { registro("app: \(k) " + msg.map { String(format: "%02x", $0) }.joined()) }
+        comando.mandar(msg)
         depois(prazo) { [weak self] in
             guard let self = self, let (t, g) = self.espera[k], t == s else { return }
             self.espera[k] = nil
@@ -370,11 +401,11 @@ final class Conversa {
     /// Põe a palavra no lugar (A ou B) que NÃO está na tela e vira para ele. O preto (P) fica sempre guardado: voltar para ele é só virar.
     /// Se a pulseira recusar por falta de espaço: 1) apaga o que não está em uso; 2) mostra o preto (ou o relógio) e apaga a palavra antiga;
     /// 3) mostra o relógio de fábrica e apaga tudo que é nosso.
-    func mostrar(_ fabrica: @escaping (String) -> Bytes, preta: Bool = false, fim: @escaping (Falha?) -> Void) {
+    func mostrar(_ fabrica: @escaping (String) -> Bytes, preta: Bool = false, teste: Bool = false, fim: @escaping (Falha?) -> Void) {
         guard aberta else { return fim(Falha(texto: "a pulseira não está conectada", caiu: true)) }
-        tentar(0, preta, fabrica, fim)
+        tentar(0, preta, teste, fabrica, fim)
     }
-    private func tentar(_ etapa: Int, _ preta: Bool, _ fabrica: @escaping (String) -> Bytes, _ fim: @escaping (Falha?) -> Void) {
+    private func tentar(_ etapa: Int, _ preta: Bool, _ teste: Bool, _ fabrica: @escaping (String) -> Bytes, _ fim: @escaping (Falha?) -> Void) {
         lista { [weak self] l in
             guard let self = self else { return }
             guard let l = l else { return fim(Falha(texto: "a pulseira não respondeu", caiu: true)) }
@@ -382,17 +413,20 @@ final class Conversa {
             let ativo = l.first { $0.ativo }, fabricaReserva = Conversa.reserva(l), preto = l.first { $0.id == Conversa.P }
             if preta, preto != nil { return self.virar(Conversa.P, 1, fim) }
             let seguir: (Rosto?) -> Void = { naTela in
-                let alvo = preta ? Conversa.P : naTela?.id == Conversa.A ? Conversa.B : Conversa.A
+                let alvo = self.receita.paris ? "167219901" : preta ? Conversa.P : naTela?.id == Conversa.A ? Conversa.B : Conversa.A
                 let aindaTem = etapa == 0 && l.contains { $0.id == alvo }
                 let por = {
                     self.instalar(alvo, fabrica(alvo), primeira: !aindaTem) { f in
-                        guard let f = f, f.cheia, etapa < 3 else { return fim(f) }
+                        guard let f = f, f.cheia, !teste, etapa < 3 else { return fim(f) }
                         self.registro("sem espaço? abrindo lugar (\(etapa + 1))")
-                        self.tentar(etapa + 1, preta, fabrica, fim)
+                        self.tentar(etapa + 1, preta, teste, fabrica, fim)
                     }
                 }
                 guard aindaTem else { return por() }
-                self.apagar(alvo) { $0 ? por() : fim(Falha(texto: "a pulseira não respondeu ao apagar", caiu: true)) }
+                let tirar = { self.apagar(alvo) { $0 ? por() : fim(Falha(texto: "a pulseira não respondeu ao apagar", caiu: true)) } }
+                if naTela?.id == alvo, let r = fabricaReserva {      // o que está na tela não pode ser apagado: mostra o relógio antes
+                    self.virar(r.id, 1) { f in if let f = f { fim(f) } else { tirar() } }
+                } else { tirar() }
             }
             switch etapa {
             case 0:                       // aproveita para tirar os testes antigos que ficaram guardados
@@ -421,11 +455,15 @@ final class Conversa {
         }
     }
     private func instalar(_ id: String, _ d: Bytes, primeira: Bool, _ fim: @escaping (Falha?) -> Void) {
+        if receita.direto { return subir(id, d, fim) }
         pedir(4, 4, PB.b(6, PB.b(6, PB.t(1, id) + PB.n(2, d.count)))) { [weak self] r in
             guard let self = self else { return }
             guard let r = r else { return fim(Falha(texto: "a pulseira não respondeu ao pedido de envio", caiu: true)) }
             let st = r.dentro(6)?.num(5) ?? 0
-            if st == 0 { return self.subir(id, d, fim) }
+            if st == 0 {
+                guard self.receita.pausa > 0 else { return self.subir(id, d, fim) }
+                return self.depois(self.receita.pausa) { [weak self] in if let s = self, s.aberta { s.subir(id, d, fim) } }
+            }
             if st == 2 && primeira {
                 return self.apagar(id) { _ in self.instalar(id, d, primeira: false, fim) }
             }
@@ -434,7 +472,11 @@ final class Conversa {
     }
     private func subir(_ id: String, _ d: Bytes, _ fim: @escaping (Falha?) -> Void) {
         let md5 = Conta.md5(d)
-        pedir(22, 0, PB.b(24, PB.b(1, PB.n(1, 16) + PB.b(2, md5) + PB.n(3, d.count)))) { [weak self] r in
+        var pedido = PB.n(1, 16)
+        pedido += PB.b(2, md5)
+        pedido += PB.n(3, d.count)
+        if receita.extra { pedido += PB.n(4, 0) }
+        pedir(22, 0, PB.b(24, PB.b(1, pedido))) { [weak self] r in
             guard let self = self else { return }
             guard let r = r else { return fim(Falha(texto: "a pulseira não respondeu ao começo do envio", caiu: true)) }
             guard let a = r.dentro(24)?.dentro(2) else {

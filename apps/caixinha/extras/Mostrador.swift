@@ -62,6 +62,13 @@ enum Mostrador {
         } }
         return Tons(w: w, h: h, p: o)
     }
+    /// a palavra já no lugar, numa imagem do tamanho da tela
+    static func telaInteira(_ t: Tons) -> Tons {
+        var o = [UInt8](repeating: 0, count: W * H)
+        let x = (W - t.w) / 4 * 2, y = (H - t.h) / 4 * 2
+        for b in 0..<t.h { for a in 0..<t.w { o[(y + b) * W + x + a] = t.p[b * t.w + a] } }
+        return Tons(w: W, h: H, p: o)
+    }
     /// a tela inteira reduzida (a miniatura que aparece na escolha de mostradores)
     static func miniatura(_ t: Tons, _ x0: Int, _ y0: Int, _ w: Int, _ h: Int) -> Tons {
         var o = [UInt8](repeating: 0, count: w * h)

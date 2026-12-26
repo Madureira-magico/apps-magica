@@ -28,7 +28,7 @@ final class PonteExtra: NSObject, ExtraDoApp, WKScriptMessageHandlerWithReply {
     func ligar(_ webView: WKWebView, tela: UIViewController) {
         if let g = UserDefaults.standard.dictionary(forKey: "ajustes") { aj.merge(g) { $1 } }
         pulseira.aoRegistrar = { [weak self] in self?.anotar($0) }
-        pulseira.fabrica = { [weak self] palavra, lugar in self?.fabricar(palavra, lugar) ?? [] }
+        pulseira.fabrica = { [weak self] palavra, lugar, r in self?.fabricar(palavra, lugar, r) ?? [] }
         Task { @MainActor in
             let f = Fontes()
             f.aoChegar = { [weak self] t, de in self?.chegou(t, de) }
@@ -39,11 +39,15 @@ final class PonteExtra: NSObject, ExtraDoApp, WKScriptMessageHandlerWithReply {
         if let k = Cofre.ler() { pulseira.ligar(k) }
     }
 
-    private func fabricar(_ palavra: String, _ lugar: String) -> Bytes {
+    private func fabricar(_ palavra: String, _ lugar: String, _ r: Receita) -> Bytes {
+        if r.paris {
+            guard let u = Bundle.main.url(forResource: "PARIS", withExtension: "bin", subdirectory: "www"), let d = try? Data(contentsOf: u) else { return [] }
+            return Bytes(d)
+        }
         numero += 1                                 // cada arquivo sai diferente do anterior, mesmo com a mesma palavra
         UserDefaults.standard.set(numero, forKey: "numero")
         let t = Mostrador.deitar(Mostrador.escrever(palavra, tamanho: aj["tamanho"] as? String ?? "media"), virada: aj["virada"] as? Bool ?? false)
-        return Mostrador.arquivo(t, id: lugar, titulo: "Caixinha \(numero)", rapido: aj["rapido"] as? Bool ?? false)
+        return Mostrador.arquivo(r.cheia ? Mostrador.telaInteira(t) : t, id: lugar, titulo: "Caixinha \(numero)", rapido: aj["rapido"] as? Bool ?? false)
     }
     private func chegou(_ t: String, _ de: String) {
         ultima = t; origem = de
@@ -71,7 +75,7 @@ final class PonteExtra: NSObject, ExtraDoApp, WKScriptMessageHandlerWithReply {
             fontes?.batendo = pulseira.pronta
             return ["fase": pulseira.fase, "naTela": (pulseira.naTela as Any?) ?? NSNull(), "enviando": (pulseira.enviando as Any?) ?? NSNull(),
                     "andamento": pulseira.andamento, "tempo": pulseira.tempo, "kb": pulseira.tamanho, "erro": pulseira.erro,
-                    "temChave": Cofre.tem, "ultima": ultima, "origem": origem, "ajustes": aj,
+                    "temChave": Cofre.tem, "recado": pulseira.recado, "teste": pulseira.teste.map { [$0.0, $0.1] as Any } ?? NSNull(), "ultima": ultima, "origem": origem, "ajustes": aj,
                     "wiki": fontes?.wikiOk ?? false, "inject": fontes?.injectOk ?? false,
                     "site": Date().timeIntervalSince(fontes?.siteAberto ?? .distantPast) < 20] as [String: Any]
         case "chave":
@@ -81,6 +85,7 @@ final class PonteExtra: NSObject, ExtraDoApp, WKScriptMessageHandlerWithReply {
             return true
         case "esquecer": Cofre.apagar(); pulseira.esquecer()
         case "recomecar": pulseira.recomecar()
+        case "testar": pulseira.testar()
         case "mandar":
             let t = (d["t"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             guard !t.isEmpty else { return false }

@@ -39,7 +39,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 </style>
 </head>
 <body>
-<h1>Caixinha<span>versão 1.1</span></h1>
+<h1>Caixinha<span>versão 1.2</span></h1>
 
 <div class="cx" id="cxChave">
   <h2>Chave da pulseira</h2>
@@ -68,6 +68,8 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
   <input id="pal" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Digite uma palavra">
   <button class="azul" id="bMandar">Mandar para a pulseira</button>
   <button id="bPreta">Deixar a tela preta</button>
+  <button id="bTestar">Testar as formas de envio</button>
+  <small id="tTeste">Se a palavra não chegar, este botão tenta de vários jeitos sozinho. Leva de 1 a 2 minutos.</small>
 </div>
 
 <div class="cx">
@@ -132,6 +134,9 @@ function pintar(e) {
   else if (e.tempo) i = 'Chegou em ' + e.tempo.toFixed(1).replace('.', ',') + ' segundos' + (e.kb ? ' (' + e.kb + ' KB)' : '');
   if (e.enviando === null && e.origem && e.fase !== 'pronta') i = 'Última: ' + e.ultima + ' (' + e.origem + '). Vai quando conectar.';
   texto($('info'), i);
+  const emTeste = !!e.teste;
+  $('bTestar').disabled = emTeste; texto($('bTestar'), emTeste ? 'Testando ' + Math.max(1, e.teste[0]) + ' de ' + e.teste[1] + '…' : 'Testar as formas de envio');
+  if (emTeste) texto($('tTeste'), 'Deixe o app aberto e a pulseira perto.'); else if (e.recado) texto($('tTeste'), e.recado);
   let er = e.erro ? 'Não deu: ' + e.erro + '.' : '';
   if (!er && (e.fase === 'conectando' || e.fase === 'procurando') && Date.now() - desde > 15000)
     er = 'Está demorando. Desligue o Bluetooth do Android e deixe a pulseira perto do iPhone.';
@@ -159,6 +164,7 @@ const mandar = async () => { const t = $('pal').value.trim(); if (!t) return; $(
 $('bMandar').onclick = mandar;
 $('pal').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); mandar(); } };
 $('bPreta').onclick = () => nativo('preta').then(ver);
+$('bTestar').onclick = () => nativo('testar').then(ver);
 $('bRe').onclick = () => nativo('recomecar').then(ver);
 document.querySelectorAll('.ch').forEach(c => c.onclick = () => { if (aj) nativo('ajustar', { [c.dataset.k]: !aj[c.dataset.k] }).then(ver); });
 document.querySelectorAll('#tam button').forEach(b => b.onclick = () => nativo('ajustar', { tamanho: b.dataset.v }).then(ver));
