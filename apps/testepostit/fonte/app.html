@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Teste Post-It</title>
+<style>
+:root{--st:env(safe-area-inset-top,47px);--sb:env(safe-area-inset-bottom,34px);--azul:#0a84ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#1c1c1e;color:#fff;
+  font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:calc(var(--st) + 6px) 16px calc(var(--sb) + 10px)}
+#topo{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#topo h1{margin:0;font:700 22px -apple-system,system-ui}
+#topo h1 small{font:500 13px -apple-system,system-ui;color:rgba(255,255,255,.5);margin-left:6px}
+button{font:600 16px -apple-system,system-ui;border:0;border-radius:12px;padding:10px 16px;color:#fff;background:#3a3a3c}
+button.azul{background:var(--azul)}
+button:active{opacity:.6}
+#est{margin-top:8px;font:400 14px -apple-system,system-ui;color:rgba(255,255,255,.65);display:flex;justify-content:space-between;gap:8px}
+#est span:last-child{text-align:right}
+#quadro{position:relative;margin-top:12px;flex:0 0 34%;border-radius:18px;background:#000;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%}
+#barra{position:absolute;left:0;bottom:0;height:4px;width:0;background:var(--azul);transition:none}
+#res{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:0;padding:8px 0}
+#resTxt{font:700 46px -apple-system,system-ui;line-height:1.12;word-break:break-word;max-width:100%}
+#resTxt.vazio{font:500 20px -apple-system,system-ui;color:rgba(255,255,255,.45)}
+#resInfo{margin-top:10px;font:400 14px -apple-system,system-ui;color:rgba(255,255,255,.5)}
+#baixo{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#espera{display:flex;align-items:center;gap:8px;font:500 15px -apple-system,system-ui;color:rgba(255,255,255,.75)}
+#espera button{width:40px;height:40px;padding:0;font-size:22px;border-radius:20px}
+#espera b{min-width:34px;text-align:center;font:700 17px -apple-system,system-ui;color:#fff}
+#limpar{flex:0 0 auto;padding:12px 22px}
+#toast{position:fixed;left:50%;bottom:calc(var(--sb) + 80px);transform:translateX(-50%);background:rgba(60,60,64,.95);padding:10px 16px;border-radius:12px;font:500 15px -apple-system,system-ui;display:none;z-index:9}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topo"><h1>Teste Post-It<small>1.0</small></h1><button class="azul" id="conectar">Conectar</button></div>
+  <div id="est"><span id="estPi">não conectado</span><span id="estG">Google: …</span></div>
+  <div id="quadro"><canvas id="cv"></canvas><div id="barra"></div></div>
+  <div id="res"><div id="resTxt" class="vazio">Escreva no Post-It</div><div id="resInfo"></div></div>
+  <div id="baixo">
+    <div id="espera">Ler depois de <button id="menos">−</button><b id="seg">5 s</b><button id="mais">+</button></div>
+    <button id="limpar">Limpar</button>
+  </div>
+</div>
+<div id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
