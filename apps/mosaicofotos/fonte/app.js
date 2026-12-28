@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   MOSAIC 1.1 (cópia do Mozaic Plus 2.5 + sorteio entre todas as fotos de cor parecida; brancas variam mais) — Fototeca falsa em que as fotos formam o rosto do famoso
+   MOSAIC 1.2 (cópia do Mozaic Plus 2.5 + sorteio entre todas as fotos de cor parecida; brancas variam mais) — Fototeca falsa em que as fotos formam o rosto do famoso
    ===================================================================== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const DPR = Math.min(3, window.devicePixelRatio || 1);
@@ -226,7 +226,7 @@ if (atual) atual.pronto = false;
 
 function estado(t, cls) { const e = $('#aEstado'); if (e) { e.textContent = t; e.className = 'r ' + (cls || ''); } }
 function mostrarAtual() {
-  const e = $('#aAtual'); if (e) e.textContent = atual ? atual.nome + (atual.tipo === 'texto' ? ' (nome escrito)' : '') : '—';
+  const e = $('#aAtual'); if (e) e.textContent = atual ? (atual.foto ? 'Foto personalizada' : atual.nome + (atual.tipo === 'texto' ? ' (nome escrito)' : '')) : '—';
   if (typeof desenharInicio === 'function' && $('#cvIni')) desenharInicio();
   $('#ponto').classList.toggle('on', !!(cfg.aviso && atual && atual.pronto && mos));
 }
@@ -572,7 +572,7 @@ async function prepararMosaico() {
   const rg = Math.ceil(H / t);
   let alvo = [], A4 = null;   // A4: a foto do famoso com o dobro de detalhe (4 pedaços por quadradinho)
   if (atual.tipo === 'rosto' && atual.arq) {
-    try { A4 = await nat.call('grade', { nome: atual.arq, cols: n * 2, rows: rg * 2, enq: cfg.enq, real: 'real.jpg' }); } catch (_) { A4 = null; }
+    try { A4 = await nat.call('grade', { nome: atual.arq, cols: n * 2, rows: rg * 2, enq: atual.foto ? 'foto' : cfg.enq, real: 'real.jpg' }); } catch (_) { A4 = null; }
     if (A4 && A4.length >= n * rg * 12) {
       const n2 = n * 2; alvo = new Array(n * rg * 3);
       for (let y = 0; y < rg; y++) for (let x = 0; x < n; x++) for (let ch = 0; ch < 3; ch++) {
@@ -1093,9 +1093,10 @@ function espiar(on) {
   // o nome cabe no espaço entre o ícone e a borda (a letra diminui o necessário)
   const aba = $('#aba'), larg = aba.clientWidth, livre = Math.max(60, larg - 64 - 16);
   const g = document.createElement('canvas').getContext('2d'); g.font = '600 17px -apple-system, system-ui';
-  const w = g.measureText(atual.nome).width, f = Math.max(11, Math.min(17, 17 * livre / Math.max(1, w)));
+  const nomeV = atual.nome || 'Fototeca';   // foto personalizada não tem nome
+  const w = g.measureText(nomeV).width, f = Math.max(11, Math.min(17, 17 * livre / Math.max(1, w)));
   Object.assign(r.style, { fontSize: f + 'px', position: 'absolute', left: '64px', right: '16px', textAlign: 'center', maxWidth: 'none' });
-  r.textContent = atual.nome;
+  r.textContent = nomeV;
   // laranja: ainda trabalhando (montando ou procurando a foto); azul: pronto com foto; cinza: terminou sem foto
   r.style.color = (buscando || !atual.pronto) ? '#ff9f0a' : atual.tipo === 'rosto' ? '' : '#8e8e93';
 }
@@ -1708,7 +1709,7 @@ function pontos(n, foto) {
    ===================================================================== */
 /* tela de início = print da tela de verdade. Posições medidas no print (frações da tela), na ordem do Mozaic */
 const PI = {
-  ajustes: { x: 0.1546, y: 0.1390 }, notas: { x: 0.3843, y: 0.1390 }, fotos: { x: 0.3843, y: 0.2535 },
+  ajustes: { x: 0.1546, y: 0.1390 }, notas: { x: 0.3843, y: 0.1390 }, fotos: { x: 0.3843, y: 0.2535 }, camera: { x: 0.8454, y: 0.7115 },
   insta: { x: 0.6157, y: 0.5978, meio: 0.0794 },                     // centro do ícone e meia largura (fração da largura)
   nome: { x0: 0.5068, x1: 0.7264, y0: 0.6405, y1: 0.6669, cx: 0.6153, topo: 0.6471, larg: 0.1588 },
   bolinha: { x: 0.6900, y: 0.5637, d: 0.0642 },
@@ -1750,7 +1751,7 @@ async function desenharInicio() {
   const f = 10 * (n.larg * cw) / base;
   g.font = '500 ' + f + 'px -apple-system, system-ui';
   const naoLeu = typeof PIT !== 'undefined' && PIT.falhou;
-  let txt = naoLeu ? 'Atualizando…' : atual ? atual.nome : 'Instagram'; const max = (naoLeu ? 0.235 : 0.205) * cw;
+  let txt = naoLeu ? 'Atualizando…' : (atual && atual.nome) ? atual.nome : 'Instagram'; const max = (naoLeu ? 0.235 : 0.205) * cw;
   if (g.measureText(txt).width > max) { while (txt.length > 1 && g.measureText(txt + '…').width > max) txt = txt.slice(0, -1); txt = txt.trimEnd() + '…'; }
   g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
   g.fillText(txt, n.cx * cw, n.topo * ch + 0.705 * f);
@@ -1794,7 +1795,56 @@ $('#inicio').addEventListener('click', e => {
   if (perto(PI.ajustes)) abrirAjustes();
   else if (perto(PI.notas)) abrirDoIcone('notas', PI.notas);
   else if (perto(PI.fotos)) abrirDoIcone('fototeca', PI.fotos);
+  else if (perto(PI.camera) && !camSegurou) fotoPersonal('camera');
 });
+/* ===== foto personalizada: toque no ícone Câmera = câmera do iPhone; segurando = Fototeca do iPhone =====
+   o mosaico usa a FOTO INTEIRA (só um leve zoom para preencher a tela); a foto da câmera fica só dentro do app e some depois de 1 dia */
+let camSegurou = false, camT = 0;
+(function () {
+  const el = $('#inicio'); let x0 = 0, y0 = 0;
+  el.addEventListener('touchstart', e => {
+    camSegurou = false; clearTimeout(camT);
+    if (e.touches.length !== 1 || $('#iniPags').style.transform.includes('-')) return;
+    const p = e.touches[0], q = noPalco(p); x0 = p.clientX; y0 = p.clientY;
+    if (Math.abs(q.x - PI.camera.x) < 0.085 && Math.abs(q.y - PI.camera.y) < 0.045) camT = setTimeout(() => { camSegurou = true; fotoPersonal('galeria'); }, 480);
+  }, { passive: true });
+  el.addEventListener('touchmove', e => { const p = e.touches[0]; if (Math.hypot(p.clientX - x0, p.clientY - y0) > 10) clearTimeout(camT); }, { passive: true });
+  const fim = () => { clearTimeout(camT); setTimeout(() => { camSegurou = false; }, 400); };
+  el.addEventListener('touchend', fim, { passive: true }); el.addEventListener('touchcancel', fim, { passive: true });
+})();
+let fotoAberta = false;
+async function fotoPersonal(modo) {
+  if (fotoAberta || !nat.tem) return; fotoAberta = true;
+  const nome = 'pessoal/' + Date.now() + '.jpg';
+  let r = null;
+  try { r = await nat.call(modo === 'camera' ? 'fotografar' : 'escolher', { nome, rosto: false }); } catch (_) { r = null; } finally { fotoAberta = false; }
+  if (!r || !r.ok) return;   // desistiu: nada muda
+  cfg.pessoais = (cfg.pessoais || []).concat({ arq: nome, t: Date.now() }); salvar();
+  definirFoto(nome);
+}
+async function definirFoto(arq) {
+  const meu = ++preparo; buscando = true;
+  if (jaRevelou) { bebeTravado = false; jaRevelou = false; }
+  atual = { nome: '', tipo: 'rosto', arq, foto: true, pronto: false, origem: 'foto' };   // sem nome (no Instagram continua "Instagram") e sem trocar o bebê
+  pontos(1, false); if (typeof PIT !== 'undefined') PIT.falhou = false;
+  mostrarAtual(); estado('preparando a foto…');
+  vibrar('media');   // pegou a foto (uma batidinha, igual a "ouvi o nome")
+  await prepararMosaico();
+  if (meu !== preparo) return;
+  buscando = false;
+  guarda.set('atual', atual);
+  pontos(3, true); mostrarAtual(); estado('pronto ✓ (foto)', 'ok');
+  if (cfg.vibrar) { vibrar('leve'); setTimeout(() => vibrar('leve'), 200); }
+}
+/* fotos personalizadas com mais de 1 dia são apagadas (confere ao abrir o app e ao voltar para ele) */
+function limparPessoais() {
+  const agora = Date.now(), lista = cfg.pessoais || [], fica = [];
+  for (const p of lista) {
+    const emUso = atual && atual.foto && atual.arq === p.arq;
+    if (agora - p.t > 24 * 3600 * 1000 && !emUso) nat.call('apagar', { nome: p.arq }).catch(() => {}); else fica.push(p);
+  }
+  if (fica.length !== lista.length) { cfg.pessoais = fica; salvar(); }
+}
 /* posição do ícone na tela (centro e tamanho), para o app crescer dele e voltar para ele */
 function iconeNaTela(p) { return { x: pal.x + p.x * pal.w, y: pal.y + p.y * pal.h, s: 0.1588 * pal.w }; }
 const espera = ms => new Promise(r => setTimeout(r, ms));
@@ -1878,7 +1928,7 @@ function menuInicio() {
   const pronto = !!(atual && atual.pronto && mos), sl = cfg.slots.filter(Boolean).length;
   const l = (t, v, c) => '<div class="pl"><span>' + t + '</span><em class="' + (c || '') + '">' + v + '</em></div>';
   $('#aPainel').innerHTML = '<div class="tt">' + (pronto ? 'Pronto para apresentar' : 'Mosaico') + '</div>'
-    + l('Famoso', atual ? esc(atual.nome) : '—')
+    + l('Famoso', atual ? esc(atual.foto ? 'Foto personalizada' : atual.nome) : '—')
     + l('Mosaico', pronto ? 'Pronto ✓' : atual ? 'Montando…' : '—', pronto ? 'v' : atual ? 'a' : '')
     + l('Fotos da galeria', base.length ? base.length.toLocaleString('pt-BR') + ' ✓' : 'Sem acesso', base.length ? 'v' : 'a')
     + l('Primeira tela', sl + ' de 17 fotos', sl ? 'v' : 'a')
@@ -2262,7 +2312,7 @@ document.addEventListener('visibilitychange', () => {
   }
   saiuEm = 0; acordarVidros();
   iniciarInject(); if (nat.tem) carregarFotos();
-  postitVoltou();
+  postitVoltou(); limparPessoais();
 });
 
 /* =====================================================================
@@ -2403,6 +2453,11 @@ function piSinais() { const e = $('#aPiOps'); if (e) e.textContent = Object.keys
 /* =====================================================================
    ESCRITA DO POST-IT: limpeza (proporção, letras grudadas, círculo e riscos), linhas e leitura
    ===================================================================== */
+if (cfg.piLeitor == null) cfg.piLeitor = 'ambos';   // Post-It: 'apple' (imagem), 'google' (traços, ML Kit) ou 'ambos'
+if (cfg.piFora == null) cfg.piFora = true;          // aceitar nome que não está na lista (vai para a busca, como no microfone)
+let tintaEstado = 'indisponivel';
+function tintaPreparar() { nat.call('tintaPreparar').then(e => { tintaEstado = e || 'indisponivel'; mostrarTinta(); }).catch(() => {}); }
+function mostrarTinta() { const el = $('#aPiGEst'); if (el) el.textContent = { pronto: 'Google pronto', baixando: 'baixando o Google…', 'sem modelo': 'Google: precisa de internet 1 vez', indisponivel: 'só Apple nesta versão' }[tintaEstado] || tintaEstado; }
 if (cfg.piProp == null) cfg.piProp = 1.7;   // o Post-It mede a largura numa escala menor que a altura: estica para ficar igual ao papel
 const bboxT = t => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; t.forEach(p => { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }); return { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 }; };
 const comprT = t => { let L = 0; for (let i = 1; i < t.length; i++) L += Math.hypot(t[i].x - t[i - 1].x, t[i].y - t[i - 1].y); return L; };
@@ -2591,7 +2646,29 @@ async function lerPostit(mostrar) {
   const L = E.linhas.map(() => []), junto = [];
   const juntar = (lista, textos, base) => textos.forEach(c => { const s = soLetras(c.texto); if (s.length >= 2) lista.push({ s, r: c.r + base, t: c.texto }); });
   let ultimo = { f: null };
-  for (let e = 0; e < etapas.length; e++) {
+  // 1º o leitor do Google, pelos TRAÇOS (rápido; se já achar o famoso com certeza, nem chama o da Apple)
+  let gTop = null;
+  if (cfg.piLeitor !== 'apple') {
+    try { if (tintaEstado !== 'pronto') tintaEstado = await nat.call('tintaEstado') || tintaEstado; } catch (_) {}
+    if (tintaEstado === 'pronto') {
+      const pts = l => l.map(t => t.map(p => [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10]));
+      const grupos = E.linhas.map(pts); if (nl > 1) grupos.push(pts(E.todos));
+      let g = null; try { g = await nat.call('lerTinta', { grupos }); } catch (_) { g = null; }
+      if (Array.isArray(g)) {
+        const tx = c => (c || []).map((t, k) => ({ texto: String(t), r: k }));
+        g.forEach((c, k) => { tx(c).forEach(x => { if (!todos.includes(x.texto)) todos.push(x.texto); }); });
+        E.linhas.forEach((_, i) => juntar(L[i], tx(g[i]), 0));
+        if (nl > 1) juntar(junto, tx(g[nl]), 0); else if (nl === 1) juntar(junto, tx(g[0]), 0);
+        const inteiro = nl > 1 ? g[nl] : g[0];
+        gTop = inteiro && inteiro[0] ? String(inteiro[0]) : (g.every(c => c && c[0]) ? g.map(c => c[0]).join(' ') : null);
+        if (mostrar) mostrar(todos);
+        ultimo = escolherFamoso(L, junto);
+        if (ultimo.f) return { nome: ultimo.f.n, cands: todos, nota: ultimo.n1, folga: ultimo.n2 - ultimo.n1, lido: (gTop || '?') + ' (Google)' };
+      }
+    }
+  }
+  const soGoogle = cfg.piLeitor === 'google' && gTop != null;
+  for (let e = 0; e < (soGoogle ? 0 : etapas.length); e++) {
     const angs = etapas[e], imgs = [], quem = [];
     for (const a of angs) {
       E.linhas.forEach((l, i) => { imgs.push(imagemTracos(l, a, E.ref)); quem.push({ a, i }); });
@@ -2609,9 +2686,14 @@ async function lerPostit(mostrar) {
       else juntar(L[q.a === 180 ? nl - 1 - q.i : q.i], textos, base);   // de cabeça para baixo: a linha de cima vira a de baixo
     }));
     if (mostrar) mostrar(todos);
-    if (nl === 1) L[0].forEach(c => junto.push(c));
+    if (nl === 1) L[0].forEach(c => { if (!junto.includes(c)) junto.push(c); });
     ultimo = escolherFamoso(L, junto);
     if (ultimo.f) return { nome: ultimo.f.n, cands: todos, nota: ultimo.n1, folga: ultimo.n2 - ultimo.n1, lido: L.map(l => (l.slice().sort((a, b) => a.r - b.r)[0] || {}).t || '?').join(' / ') };
+  }
+  // fora da lista: o que o Google leu vira o nome (vai para a busca, como no microfone) — só se nenhum famoso chegou perto
+  if (cfg.piFora && gTop && (ultimo.n1 == null || ultimo.n1 > 0.45)) {
+    const limpo = gTop.replace(/[^A-Za-zÀ-ÿ' -]/g, ' ').replace(/\s+/g, ' ').trim(), pal = limpo.split(' ').filter(Boolean);
+    if (limpo.replace(/ /g, '').length >= 3 && pal.length >= 1 && pal.length <= 4) return { nome: maiusculas(limpo), fora: true, cands: todos, nota: ultimo.n1, lido: gTop + ' (Google, fora da lista)' };
   }
   return { nome: null, cands: todos, nota: ultimo.n1, folga: ultimo.n2 != null ? ultimo.n2 - ultimo.n1 : null, quase: ultimo.notas && ultimo.notas[0] ? ultimo.notas[0][1].n : '' };
 }
@@ -2625,7 +2707,7 @@ async function postitVolume() {   // volume + na tela de início
   } finally { pit.lendo = false; }
 }
 function postitRevelou() { if (telaAtual !== 'fototeca' || animando) return; if (piTracos().length) { pit.tracos = []; pit.cur = null; } PIT.falhou = false; }   // rosto inteiro: a próxima escrita começa do zero
-function postitIniciar() { desenharDock(); setTimeout(piAuto, 800); }
+function postitIniciar() { desenharDock(); setTimeout(piAuto, 800); setTimeout(tintaPreparar, 1500); }
 function postitVoltou() { if (!pit.ligado) piAuto(); else piAbrir(); }
 
 /* janela no topo, igual à ilha dinâmica crescendo, com a escrita */
@@ -2702,12 +2784,15 @@ function piTeste() {
   const n = $('#aPiN'); if (n) n.textContent = E.linhas.length + (E.linhas.length === 1 ? ' linha' : ' linhas') + (E.deco.length ? ' · ' + E.deco.length + ' desenho ignorado' : '');
 }
 function encherPostit() {
+  $('#aPiLeitor').value = cfg.piLeitor; $('#aPiFora').checked = !!cfg.piFora; mostrarTinta();
   $('#aPiProp').value = String(cfg.piProp); $('#aPi').checked = cfg.pi !== false; $('#aPiOp').value = cfg.piOpLimpa == null ? '' : String(cfg.piOpLimpa);
   piEstado(pit.ligado ? 'conectado ✓ ' + (pit.dev && pit.dev.name || '') : (guarda.get('padName', '') ? 'desconectado' : 'não conectado'));
   piSinais(); setTimeout(piTeste, 50);
 }
 $('#aPi').addEventListener('change', e => { cfg.pi = e.target.checked; salvar(); if (cfg.pi) piAuto(); });
 $('#aPiCon').addEventListener('click', piConectar);
+$('#aPiLeitor').addEventListener('change', e => { cfg.piLeitor = e.target.value; salvar(); tintaPreparar(); });
+$('#aPiFora').addEventListener('change', e => { cfg.piFora = e.target.checked; salvar(); });
 $('#aPiProp').addEventListener('change', e => { const v = parseFloat(String(e.target.value).replace(',', '.')); if (v >= 0.5 && v <= 3) { cfg.piProp = v; salvar(); piTeste(); } else e.target.value = String(cfg.piProp); });
 $('#aPiLimpa').addEventListener('click', () => { piLimpar(); $('#aPiRes').textContent = '—'; $('#aPiCands').textContent = ''; });
 $('#aPiOp').addEventListener('change', e => { const v = e.target.value.trim(); cfg.piOpLimpa = v === '' ? null : +v; salvar(); });
@@ -2744,7 +2829,7 @@ function iniciar() {
   mostrar(cfg.abrir === 'inicio' && temInicio() ? 'inicio' : 'fototeca');
   mostrarAtual(); acordarVidros();
   carregarFotos().then(async () => { if (atual) { await prepararMosaico(); if (atual) pontos(3, atual.tipo === 'rosto'); } });
-  iniciarInject(); postitIniciar();
+  iniciarInject(); postitIniciar(); setTimeout(limparPessoais, 2000);
   setTimeout(() => { iniciado = true; }, 1500);   // abrir o app é você, não o público
 }
 iniciar();

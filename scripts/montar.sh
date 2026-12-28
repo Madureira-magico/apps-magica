@@ -109,11 +109,12 @@ J
         PROVISIONING_PROFILE_SPECIFIER: \"Apps Magica AdHoc\""
     EXPORT_WATCH="<key>$BUNDLE.watchkitapp</key><string>Apps Magica AdHoc</string>"
   fi
+  if [ -f "apps/$ID/Podfile" ]; then IOS_MIN="15.5"; else IOS_MIN="15.0"; fi
   cat > "$T/project.yml" <<Y
 name: App
 options:
   deploymentTarget:
-    iOS: "15.0"
+    iOS: "$IOS_MIN"
 targets:
   App:
     type: application
@@ -181,11 +182,23 @@ P
   # o -destination já basta e cada alvo compila para a sua plataforma
   if [ "$RELOGIO" = "1" ]; then SDKARG=""; else SDKARG="-sdk iphoneos"; fi
   # um app que não compila não derruba os outros: fica de fora desta montagem (com aviso)
-  if ! ( cd "$T" && xcodegen generate \
-    && xcodebuild -project App.xcodeproj -scheme App -configuration Release $SDKARG \
-         -destination 'generic/platform=iOS' -archivePath "$T/App.xcarchive" archive \
-    && xcodebuild -exportArchive -archivePath "$T/App.xcarchive" \
-         -exportOptionsPlist "$T/ExportOptions.plist" -exportPath "$T/saida" ); then
+  # app com bibliotecas de fora (Podfile, ex.: ML Kit do Google no Mosaic): instala e monta pelo workspace.
+  # se as bibliotecas falharem, monta de novo SEM elas (o app continua igual, só sem esse extra) — nunca some da página
+  montar_um() {   # $1 = com (usa Podfile) ou sem
+    if [ "$1" = "com" ]; then cp "apps/$ID/Podfile" "$T/Podfile"; PROJ="-workspace App.xcworkspace"; PODS="pod install"
+    else rm -rf "$T/Podfile" "$T/Pods" "$T/Podfile.lock" "$T/App.xcworkspace"; PROJ="-project App.xcodeproj"; PODS="true"; fi
+    ( cd "$T" && rm -rf App.xcarchive saida && xcodegen generate && $PODS \
+      && xcodebuild $PROJ -scheme App -configuration Release $SDKARG \
+           -destination 'generic/platform=iOS' -archivePath "$T/App.xcarchive" archive \
+      && xcodebuild -exportArchive -archivePath "$T/App.xcarchive" \
+           -exportOptionsPlist "$T/ExportOptions.plist" -exportPath "$T/saida" )
+  }
+  if [ -f "apps/$ID/Podfile" ]; then
+    if ! montar_um com; then
+      echo "::warning::$NOME: as bibliotecas extras (Podfile) falharam; montando sem elas"
+      if ! montar_um sem; then echo "::warning::$NOME não compilou nesta montagem; os outros apps seguem normais"; echo "::endgroup::"; continue; fi
+    fi
+  elif ! montar_um sem; then
     echo "::warning::$NOME não compilou nesta montagem; os outros apps seguem normais"
     echo "::endgroup::"
     continue

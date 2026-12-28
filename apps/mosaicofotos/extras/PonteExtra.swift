@@ -39,6 +39,8 @@ final class PonteExtra: NSObject, ExtraDoApp, WKScriptMessageHandlerWithReply, W
 
     private var escolhaResposta: Resposta?
     private var escolhaNome = ""
+    fileprivate var camFotoResposta: Resposta?
+    fileprivate var camFotoNome = ""
     private var escolhaRosto = false
     private var escolhaVarias = 0, escolhaPasta = ""
 
@@ -204,6 +206,8 @@ final class PonteExtra: NSObject, ExtraDoApp, WKScriptMessageHandlerWithReply, W
             }
         case "escolher":
             escolher(nome: txt("nome"), rosto: (m["rosto"] as? Bool) ?? false, responder)
+        case "fotografar":   // foto personalizada: câmera do iPhone (toque no ícone Câmera da tela de início)
+            fotografar(nome: txt("nome"), responder)
         case "escolherVarias":
             escolherVarias(pasta: txt("pasta"), max: max(1, Int(num("max", 63))), responder)
         case "apagar":
@@ -242,6 +246,16 @@ final class PonteExtra: NSObject, ExtraDoApp, WKScriptMessageHandlerWithReply, W
             PonteExtra.barraNotasLigada = (m["barra"] as? Bool) ?? false
             PonteExtra.tecladoSozinho = (m["sozinho"] as? Bool) ?? false
             responder(true, nil)
+        case "tintaPreparar":   // leitor do Google: baixa o modelo de português uma vez (se a biblioteca entrou na montagem)
+            TintaGoogle.shared.preparar()
+            responder(TintaGoogle.shared.estado, nil)
+        case "tintaEstado":
+            responder(TintaGoogle.shared.estado, nil)
+        case "lerTinta":   // Post-It: lê os TRAÇOS (não a imagem) com o leitor do Google; grupos = linhas e o nome inteiro
+            let grupos: [[[[Double]]]] = ((m["grupos"] as? [Any]) ?? []).map { g in
+                ((g as? [Any]) ?? []).map { t in ((t as? [Any]) ?? []).map { p in ((p as? [Any]) ?? []).compactMap { ($0 as? NSNumber)?.doubleValue } } }
+            }
+            TintaGoogle.shared.ler(grupos) { r in responder(r, nil) }
         case "lerImagens":   // Post-It: lê a escrita (desenhada pela página em várias inclinações) com o mesmo leitor da câmera
             let imgs = (m["imgs"] as? [String]) ?? []
             let palavras = (m["palavras"] as? [String]) ?? []
@@ -597,12 +611,12 @@ final class PonteExtra: NSObject, ExtraDoApp, WKScriptMessageHandlerWithReply, W
 
     /// Corta a foto no formato pedido (prop = largura / altura).
     /// fator > 0: em volta do rosto, com altura = fator x altura do rosto. fator = 0: a foto inteira (centrada no rosto).
-    private func cortarRosto(_ original: UIImage, prop: CGFloat, fator: CGFloat) -> (UIImage, Bool) {
+    private func cortarRosto(_ original: UIImage, prop: CGFloat, fator: CGFloat, centro: Bool = false) -> (UIImage, Bool) {
         let im = normalizar(original, maior: 2000)
         guard let cg = im.cgImage else { return (im, false) }
         let W = CGFloat(cg.width), H = CGFloat(cg.height)
         let p = max(0.2, min(1.5, prop))
-        let rosto = acharRosto(cg)
+        let rosto = centro ? nil : acharRosto(cg)   // foto personalizada: a foto inteira, pelo centro (casal sai inteiro)
 
         var cw: CGFloat, ch: CGFloat, cx: CGFloat, cy: CGFloat
         if let b = rosto, fator > 0 {
@@ -653,8 +667,8 @@ final class PonteExtra: NSObject, ExtraDoApp, WKScriptMessageHandlerWithReply, W
     private func grade(_ nome: String, cols: Int, rows: Int, enq: String, real: String) -> [Int] {
         guard cols > 0, rows > 0, cols * rows < 60000,
               let im = UIImage(contentsOfFile: arq(nome).path) else { return [] }
-        let fator: CGFloat = enq == "inteira" ? 0 : (enq == "cabelo" ? 2.3 : 1.6)
-        let (corte, _) = cortarRosto(im, prop: CGFloat(cols) / CGFloat(rows), fator: fator)
+        let fator: CGFloat = (enq == "inteira" || enq == "foto") ? 0 : (enq == "cabelo" ? 2.3 : 1.6)
+        let (corte, _) = cortarRosto(im, prop: CGFloat(cols) / CGFloat(rows), fator: fator, centro: enq == "foto")
         if !real.isEmpty, let j = corte.jpegData(compressionQuality: 0.88) { _ = gravar(j, arq(real)) }
         guard let cg = corte.cgImage else { return [] }
         let p = pixels(cg, cols, rows)
@@ -1252,5 +1266,41 @@ extension PonteExtra {
         let emPe = H >= W * 1.1 ? 1.0 : 0.9
         let menor = min(W, H), tamFoto = menor >= 800 ? 1.0 : (menor >= 500 ? 0.9 : 0.75)
         return (0.4 * frente + 0.35 * tamanho + 0.15 * luz + 0.1) * resol * outros * emPe * tamFoto
+    }
+}
+
+
+// MARK: foto personalizada — câmera do iPhone
+extension PonteExtra: UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+    func fotografar(nome: String, _ r: @escaping Resposta) {
+        DispatchQueue.main.async {
+            guard let t = self.tela, !nome.isEmpty, UIImagePickerController.isSourceTypeAvailable(.camera) else { return r(false, "sem câmera") }
+            self.camFotoResposta?(false, nil)
+            self.camFotoResposta = r
+            self.camFotoNome = nome
+            let p = UIImagePickerController()
+            p.sourceType = .camera
+            p.cameraCaptureMode = .photo
+            p.allowsEditing = false
+            p.delegate = self
+            p.modalPresentationStyle = .fullScreen
+            t.present(p, animated: true)
+        }
+    }
+    func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+        picker.dismiss(animated: true)
+        guard let r = camFotoResposta else { return }
+        camFotoResposta = nil
+        guard let im = info[.originalImage] as? UIImage else { return r(false, nil) }
+        let nome = camFotoNome
+        fila.async {
+            let pronta = self.normalizar(im, maior: 2400)
+            guard let jpg = pronta.jpegData(compressionQuality: 0.9), self.gravar(jpg, self.arq(nome)) else { return r(false, nil) }
+            r(["ok": true], nil)
+        }
+    }
+    func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
+        picker.dismiss(animated: true)
+        camFotoResposta?(false, nil); camFotoResposta = nil
     }
 }
