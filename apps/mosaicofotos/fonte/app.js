@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   MOSAIC 1.3 (cópia do Mozaic Plus 2.5 + sorteio entre todas as fotos de cor parecida; brancas variam mais) — Fototeca falsa em que as fotos formam o rosto do famoso
+   MOSAIC 1.4 = igual à 1.2 (cópia do Mozaic Plus 2.5 + sorteio entre todas as fotos de cor parecida; brancas variam mais) — Fototeca falsa em que as fotos formam o rosto do famoso
    ===================================================================== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const DPR = Math.min(3, window.devicePixelRatio || 1);
@@ -237,7 +237,7 @@ async function vendoLetras() {
   if (telaAtual !== 'fototeca' || !nativo || !atual || atual.tipo !== 'texto') return false;
   try { const e = await nat.call('galeriaEstado'); return !!(e && e.mos && e.zoom > 4.5); } catch (_) { return false; }
 }
-async function definirNome(txt, origem, alts) {
+async function definirNome(txt, origem) {
   txt = String(txt || '').replace(/\s+/g, ' ').trim();
   if (txt.length < 2 || txt.length > 60) return;
   const meu = ++preparo; buscando = true;
@@ -264,20 +264,6 @@ async function definirNome(txt, origem, alts) {
     const temIA = !fam && cfg.ia !== false && !!cfg.wk;
     fam = await baixarFamoso(fam || { n: nome, w: '', a: [], b: -1, f: '', r: null }, !fam, temIA);
     if (meu !== preparo) return;
-    if (!fam && !f && Array.isArray(alts)) {   // Post-It: o 1º palpite do Google não achou foto: tenta os outros (só vale página com o nome IGUAL ao palpite)
-      for (const alt of alts) {
-        estado('procurando foto… (' + alt + ')');
-        const g = acharFamoso(alt) || null;
-        const achou = g && g.f ? g : await baixarFamoso(g || { n: alt, w: '', a: [], b: -1, f: '', r: null }, !g, true);
-        if (meu !== preparo) return;
-        if (achou) {
-          fam = achou; definirNome.palpite = alt;
-          if (cfg.guardarNovos !== false && famosos.includes(achou) && !(achou.a || []).some(x => semAcento(x) === semAcento(nome)) && semAcento(achou.n) !== semAcento(nome)) { achou.a = (achou.a || []).concat(nome.toLowerCase()); salvarFam(); }   // a leitura errada vira apelido
-          if (!(await vendoLetras())) { escolherBebe(achou, achou.n); atual = { nome: achou.n, tipo: 'texto', pronto: false, origem }; }
-          break;
-        }
-      }
-    }
     if (!fam && temIA) {                // 3) nem lista nem Wikipédia: a IA corrige o nome
       estado('corrigindo o nome…');
       const resp = await perguntarIA(limpo);
@@ -297,7 +283,7 @@ async function definirNome(txt, origem, alts) {
           for (const u of fotosIA.slice(0, 3)) {
             try { const r = await nat.call('baixarRosto', { url: u, nome: nomeArq }); novo.f = nomeArq; novo.r = !!(r && r.rosto); if (r && Array.isArray(r.pele)) novo.p = r.pele; if (novo.r) break; } catch (_) {}
           }
-          if (novo.f) { if (cfg.guardarNovos !== false) { famosos.push(novo); salvarFam(); } g = novo; }
+          if (novo.f) { famosos.push(novo); salvarFam(); g = novo; }
           if (meu !== preparo) return;
         }
         if (g) {                         // aprende: da próxima vez já sai da lista
@@ -428,10 +414,6 @@ async function baixarFamoso(f, novo, estrito, pular, manter) {
     if (!url) continue;
     if (estrito && busca && !tituloBate(infoWiki.t, busca)) continue;
     if (infoWiki.q) f.q = infoWiki.q;
-    if (novo && estrito && busca && infoWiki.t && lang === 'pt') {   // nome novo: fica com o jeito certo da Wikipédia ("Mauricio Matter" → "Maurício Mattar"); o que foi escrito vira apelido
-      const certo = infoWiki.t.replace(/\s*\(.*\)$/, '').trim();
-      if (certo && semAcento(certo) !== semAcento(f.n) && certo.length <= 50) { f.a = (f.a || []).concat(f.n.toLowerCase()); f.n = certo; }
-    }
     const nome = 'famosos/' + slug(f.n) + '.jpg';
     const melhor = await guardarMelhorFoto(f, url, lang, infoWiki.t, manter || nome, pular, manter);   // a mais de frente entre as fotos da página
     if (melhor && melhor.manteve) { feito = { arq: manter, rosto: melhor.rosto, manteve: true }; break; }
@@ -451,7 +433,7 @@ async function baixarFamoso(f, novo, estrito, pular, manter) {
   if (!feito) { baixarFamoso.manteve = false; f.r = false; salvarFam(); return null; }
   baixarFamoso.manteve = !!feito.manteve;
   f.f = feito.arq; f.r = feito.rosto;
-  if (novo && !famosos.includes(f) && cfg.guardarNovos !== false && !famosos.some(x => semAcento(x.n) === semAcento(f.n))) famosos.push(f);   // nome aprovado (achou foto): entra na lista
+  if (novo && !famosos.includes(f)) famosos.push(f);
   salvarFam(); desenharListaFam();
   return f;
 }
@@ -2665,7 +2647,7 @@ async function lerPostit(mostrar) {
   const juntar = (lista, textos, base) => textos.forEach(c => { const s = soLetras(c.texto); if (s.length >= 2) lista.push({ s, r: c.r + base, t: c.texto }); });
   let ultimo = { f: null };
   // 1º o leitor do Google, pelos TRAÇOS (rápido; se já achar o famoso com certeza, nem chama o da Apple)
-  let gTop = null, gPalpites = [];
+  let gTop = null;
   if (cfg.piLeitor !== 'apple') {
     try { if (tintaEstado !== 'pronto') tintaEstado = await nat.call('tintaEstado') || tintaEstado; } catch (_) {}
     if (tintaEstado === 'pronto') {
@@ -2678,12 +2660,7 @@ async function lerPostit(mostrar) {
         E.linhas.forEach((_, i) => juntar(L[i], tx(g[i]), 0));
         if (nl > 1) juntar(junto, tx(g[nl]), 0); else if (nl === 1) juntar(junto, tx(g[0]), 0);
         const inteiro = nl > 1 ? g[nl] : g[0];
-        // palpites do nome inteiro: em 2+ linhas, junta linha por linha (o leitor do Google é feito para UMA linha; lendo tudo junto ele se confunde)
-        const porLinha = nl > 1 && g.slice(0, nl).every(c => c && c[0]);
-        let combos = [{ t: [], r: 0 }];
-        if (porLinha) for (let i = 0; i < nl; i++) { const n = []; for (const c of combos) g[i].slice(0, 4).forEach((x, k) => n.push({ t: c.t.concat(String(x)), r: c.r + k })); combos = n.sort((a, b) => a.r - b.r).slice(0, 12); }
-        gPalpites = (porLinha ? combos.map(c => c.t.join(' ')) : []).concat((inteiro || []).map(String));
-        gTop = gPalpites[0] || null;
+        gTop = inteiro && inteiro[0] ? String(inteiro[0]) : (g.every(c => c && c[0]) ? g.map(c => c[0]).join(' ') : null);
         if (mostrar) mostrar(todos);
         ultimo = escolherFamoso(L, junto);
         if (ultimo.f) return { nome: ultimo.f.n, cands: todos, nota: ultimo.n1, folga: ultimo.n2 - ultimo.n1, lido: (gTop || '?') + ' (Google)' };
@@ -2714,30 +2691,18 @@ async function lerPostit(mostrar) {
     if (ultimo.f) return { nome: ultimo.f.n, cands: todos, nota: ultimo.n1, folga: ultimo.n2 - ultimo.n1, lido: L.map(l => (l.slice().sort((a, b) => a.r - b.r)[0] || {}).t || '?').join(' / ') };
   }
   // fora da lista: o que o Google leu vira o nome (vai para a busca, como no microfone) — só se nenhum famoso chegou perto
-  // só trava se algum famoso da lista estiver BEM perto (perto de ser aceito): aí mostra "Atualizando…" para conferir
-  if (cfg.piFora && gTop && (ultimo.n1 == null || ultimo.n1 > PI_TRAVA)) {
-    const alts = palpitesFora(gPalpites);
-    if (alts.length) return { nome: alts[0], alts: alts.slice(1), fora: true, cands: todos, nota: ultimo.n1, lido: alts[0] + ' (Google, fora da lista)' + (alts.length > 1 ? ' — se não achar foto, tenta: ' + alts.slice(1).join(' · ') : '') };
+  if (cfg.piFora && gTop && (ultimo.n1 == null || ultimo.n1 > 0.45)) {
+    const limpo = gTop.replace(/[^A-Za-zÀ-ÿ' -]/g, ' ').replace(/\s+/g, ' ').trim(), pal = limpo.split(' ').filter(Boolean);
+    if (limpo.replace(/ /g, '').length >= 3 && pal.length >= 1 && pal.length <= 4) return { nome: maiusculas(limpo), fora: true, cands: todos, nota: ultimo.n1, lido: gTop + ' (Google, fora da lista)' };
   }
   return { nome: null, cands: todos, nota: ultimo.n1, folga: ultimo.n2 != null ? ultimo.n2 - ultimo.n1 : null, quase: ultimo.notas && ultimo.notas[0] ? ultimo.notas[0][1].n : '' };
-}
-const PI_TRAVA = 0.36;   // nota do famoso mais perto que ainda impede o nome de fora (aceita famoso com até 0.34)
-/* os 3 primeiros palpites do Google que parecem nome (letras, 1 a 4 palavras), sem repetir */
-function palpitesFora(lista) {
-  const out = [], vistos = new Set();
-  for (const x of lista || []) {
-    const limpo = String(x).replace(/[^A-Za-zÀ-ÿ' -]/g, ' ').replace(/\s+/g, ' ').trim(), pal = limpo.split(' ').filter(Boolean), k = semAcento(limpo);
-    if (limpo.replace(/ /g, '').length < 3 || pal.length < 1 || pal.length > 4 || vistos.has(k)) continue;
-    vistos.add(k); out.push(maiusculas(limpo)); if (out.length >= 3) break;
-  }
-  return out;
 }
 async function postitVolume() {   // volume + na tela de início
   if (pit.lendo || !piTracos().some(t => t.length)) return;   // nada escrito: não faz nada
   pit.lendo = true; piFimTraco(); pit.lido = true; pit.novo = null;
   try {
     const r = await lerPostit();
-    if (r.nome) { PIT.falhou = false; if (atual && semAcento(atual.nome) === semAcento(r.nome) && atual.pronto) desenharInicio(); else definirNome(r.nome, 'postit', r.alts); }
+    if (r.nome) { PIT.falhou = false; if (atual && semAcento(atual.nome) === semAcento(r.nome) && atual.pronto) desenharInicio(); else definirNome(r.nome, 'postit'); }
     else { PIT.falhou = true; desenharInicio(); }
   } finally { pit.lendo = false; }
 }
@@ -2819,7 +2784,7 @@ function piTeste() {
   const n = $('#aPiN'); if (n) n.textContent = E.linhas.length + (E.linhas.length === 1 ? ' linha' : ' linhas') + (E.deco.length ? ' · ' + E.deco.length + ' desenho ignorado' : '');
 }
 function encherPostit() {
-  $('#aPiLeitor').value = cfg.piLeitor; $('#aPiFora').checked = !!cfg.piFora; $('#aGuardarNovos').checked = cfg.guardarNovos !== false; mostrarTinta();
+  $('#aPiLeitor').value = cfg.piLeitor; $('#aPiFora').checked = !!cfg.piFora; mostrarTinta();
   $('#aPiProp').value = String(cfg.piProp); $('#aPi').checked = cfg.pi !== false; $('#aPiOp').value = cfg.piOpLimpa == null ? '' : String(cfg.piOpLimpa);
   piEstado(pit.ligado ? 'conectado ✓ ' + (pit.dev && pit.dev.name || '') : (guarda.get('padName', '') ? 'desconectado' : 'não conectado'));
   piSinais(); setTimeout(piTeste, 50);
@@ -2828,7 +2793,6 @@ $('#aPi').addEventListener('change', e => { cfg.pi = e.target.checked; salvar();
 $('#aPiCon').addEventListener('click', piConectar);
 $('#aPiLeitor').addEventListener('change', e => { cfg.piLeitor = e.target.value; salvar(); tintaPreparar(); });
 $('#aPiFora').addEventListener('change', e => { cfg.piFora = e.target.checked; salvar(); });
-$('#aGuardarNovos').addEventListener('change', e => { cfg.guardarNovos = e.target.checked; salvar(); });
 $('#aPiProp').addEventListener('change', e => { const v = parseFloat(String(e.target.value).replace(',', '.')); if (v >= 0.5 && v <= 3) { cfg.piProp = v; salvar(); piTeste(); } else e.target.value = String(cfg.piProp); });
 $('#aPiLimpa').addEventListener('click', () => { piLimpar(); $('#aPiRes').textContent = '—'; $('#aPiCands').textContent = ''; });
 $('#aPiOp').addEventListener('change', e => { const v = e.target.value.trim(); cfg.piOpLimpa = v === '' ? null : +v; salvar(); });
