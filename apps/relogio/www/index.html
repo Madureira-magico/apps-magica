@@ -20,7 +20,7 @@
   .pair { display: flex; flex-direction: column; align-items: center; gap: 3px; }
   .pair .dots { display: flex; gap: 8px; }
   .plbl { font-size: 11px; color: #888780; }
-  .pair.hide, .sep.hide { display: none; }
+  .pair.hide, .sep.hide, .row.hide { display: none; }
   .status .sep { margin-top: 6px; }
   .dot { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: none; padding: 0; }
   .dot svg { width: 22px; height: 22px; }
@@ -148,6 +148,8 @@
   .row span { display: flex; align-items: center; gap: 10px; }
   .row svg { width: 20px; height: 20px; color: #5DCAA5; }
   .row .v { color: #5DCAA5; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .row .mm { gap: 12px; } .row .mm i { font-style: normal; width: 34px; height: 34px; border-radius: 17px; border: 1.5px solid #5DCAA5; color: #5DCAA5; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; }
+  .row .mm i:active { background: #3a3d43; } .row .mm b { min-width: 34px; text-align: center; }
   .wide { border: 1.5px solid #5DCAA5; border-radius: 12px; height: 46px; background: #33363c; color: #fff; font-size: 15px; width: 100%; max-width: 380px; margin: 0 auto;
     display: flex; align-items: center; justify-content: center; gap: 6px; }
   .wide.go { background: #1D9E75; }
@@ -272,7 +274,7 @@
     </button>
   </div>
   <div id="diag" class="hide" style="font-size:11px;color:#EF9F27;text-align:center;min-height:14px;word-break:break-word;-webkit-user-select:text;user-select:text"></div>
-  <div class="ver">v2.5.3</div>
+  <div class="ver">v2.6</div>
 </div>
 
 <!-- Tela de configurações -->
@@ -289,6 +291,9 @@
     <button class="row" id="padRow"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-4-4L4 16v4"/><path d="M13.5 6.5l4 4"/></svg>Usar Post-It</span><i class="sw" id="padSw"></i></button>
     <button class="row" id="padDevRow"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8l10 8-5 4V4l5 4-10 8"/></svg>Aparelho</span><b class="v" id="vPadDev">conectar</b></button>
     <button class="row" id="rhRow"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Modo ensaio</span><i class="sw" id="rhSw"></i></button>
+    <button class="row" id="leitorRow"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5h16v2M9 19h6M12 5v14"/></svg>Leitor</span><b class="v" id="vLeitor">minha letra</b></button>
+    <button class="row" id="envioRow"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>Enviar ao relógio</span><b class="v" id="vEnvio">dois traços</b></button>
+    <div class="row" id="esperaRow"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg>Esperar</span><span class="mm"><i id="espMenos">−</i><b class="v" id="vEspera">5 s</b><i id="espMais">+</i></span></div>
     <div class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Geral</div>
     <button class="row" id="rxRow"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 19v-3M9.5 19v-6M14 19v-9M18.5 19V7"/></svg>Receber pela internet</span><i class="sw" id="rxSw"></i></button>
     <button class="row" id="linkRow"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Link do assistente</span><b class="v">copiar</b></button>
@@ -1613,9 +1618,11 @@ function PadInk(onResult, opts = {}) {
     const hs = list.map(s => R.bbox(s).h).filter(h => h > 800).sort((a, b) => a - b);
     return hs.length ? hs[Math.floor(hs.length * 0.75)] : 6000;
   }
+  const sozinho = () => opts.modo && opts.modo() === 'auto';
   function finish() {
     if (!cur) return;
     const s = cur; cur = null;
+    if (sozinho()) { pending = null; strokes.push(s); if (opts.onStroke) opts.onStroke(strokes, null); return; }   // envio sozinho: só junta os traços (lê quando a caneta para)
     const hadPending = pending; pending = null;
     // logo depois de enviar: um traço reto e comprido é o 2º traço do sinal (ex.: "="), não é o começo da próxima hora
     if (!strokes.length && lastAt - lastFire < 2500) { const i = R.strokeInfo(s); if (i.straight > 0.8 && i.tilt > 12 && i.chord > 2500) return; }
@@ -1647,6 +1654,10 @@ function PadInk(onResult, opts = {}) {
   }
   function fire(list, ang) {
     strokes = []; lastFire = lastAt;
+    if (opts.leitor && opts.leitor() === 'google') {   // leitor do Google (pelos traços); se falhar, usa o da minha letra
+      LeitorGoogle.ler(list).then(r => onResult(r || R.readStrokes(list, ang), list));
+      return;
+    }
     const r = R.readStrokes(list, ang);
     onResult(r, list);
   }
@@ -1657,7 +1668,7 @@ function PadInk(onResult, opts = {}) {
       const pk = R.parsePacket(bytes);
       if (!pk) return null;
       if (cur && now - lastAt > STROKE_GAP) finish();
-      if (!cur && strokes.length && now - lastAt > IDLE) { strokes = []; if (opts.onIdleClear) opts.onIdleClear(); } // parado sem traço: começa do zero
+      if (!cur && strokes.length && !sozinho() && now - lastAt > IDLE) { strokes = []; if (opts.onIdleClear) opts.onIdleClear(); } // parado sem traço: começa do zero
       for (const p of pk.points) {
         if (p.down) { if (!cur) cur = []; cur.push({ x: p.x, y: p.y }); lastAt = now; }
         else if (cur) finish();
@@ -1668,12 +1679,73 @@ function PadInk(onResult, opts = {}) {
     tick(now = Date.now()) {
       if (cur && now - lastAt > STROKE_GAP) finish();
       if (pending && !cur && now - pending.at > 1000) { const p = pending; pending = null; fire(p.list, p.ang); }
+      if (sozinho()) { if (!cur && strokes.length && now - lastAt > opts.espera() * 1000) fire(strokes, null); return; }   // a caneta parou: lê e manda sozinho
       if (!cur && strokes.length && now - lastAt > IDLE) { strokes = []; if (opts.onIdleClear) opts.onIdleClear(); }
     },
     clear() { strokes = []; cur = null; pending = null; },
     get strokes() { return cur ? strokes.concat([cur]) : strokes; }
   };
 }
+
+// ===== Leitor do Google (ML Kit, pelos traços) — o mesmo do app Teste Post-It =====
+const LeitorGoogle = (() => {
+  const tem = () => !!(window.webkit && webkit.messageHandlers && webkit.messageHandlers.tp);
+  const call = (cmd, args) => tem() ? webkit.messageHandlers.tp.postMessage(Object.assign({ cmd }, args || {})) : Promise.reject(new Error('fora do app'));
+  let estado = 'indisponivel';
+  const PROP = 1.7;   // o Post-It mede a largura numa escala menor que a altura
+  const bbox = t => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; t.forEach(p => { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }); return { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0, cy: (y0 + y1) / 2 }; };
+  const mediana = a => { if (!a.length) return 0; const b = a.slice().sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; };
+  function preparar(tracos) {
+    let tr = tracos.filter(t => t.length).map(t => t.map(p => ({ x: p.x * PROP, y: p.y })));
+    if (!tr.length) return [];
+    const passos = []; tr.forEach(t => { for (let i = 1; i < t.length; i++) { const d = Math.hypot(t[i].x - t[i - 1].x, t[i].y - t[i - 1].y); if (d > 0) passos.push(d); } });
+    const passo = mediana(passos) || 1, alt = mediana(tr.map(t => bbox(t).h).filter(h => h > 0)) || 1000;
+    const pulo = Math.max(passo * 12, alt * 1.5), saida = [];
+    tr.forEach(t => { let cur = [t[0]]; for (let i = 1; i < t.length; i++) { if (Math.hypot(t[i].x - t[i - 1].x, t[i].y - t[i - 1].y) > pulo) { saida.push(cur); cur = [t[i]]; } else cur.push(t[i]); } saida.push(cur); });
+    return saida;
+  }
+  function linhas(tr) {   // o Google lê uma linha por vez; pontinhos e ":" vão para a linha mais perto
+    if (!tr.length) return [];
+    const info = tr.map((t, i) => ({ t, i, b: bbox(t) }));
+    const altM = mediana(info.map(o => o.b.h).filter(h => h > 0)) || 1;
+    const grandes = info.filter(o => o.b.h >= altM * 0.45).sort((a, b) => a.b.cy - b.b.cy), pequenos = info.filter(o => o.b.h < altM * 0.45);
+    const L = [];
+    for (const o of grandes) {
+      const l = L.find(l => { const sob = Math.min(l.y1, o.b.y1) - Math.max(l.y0, o.b.y0); return sob > Math.min(o.b.h, l.y1 - l.y0) * 0.3; });
+      if (l) { l.m.push(o); l.y0 = Math.min(l.y0, o.b.y0); l.y1 = Math.max(l.y1, o.b.y1); } else L.push({ m: [o], y0: o.b.y0, y1: o.b.y1 });
+    }
+    if (!L.length) L.push({ m: [], y0: info[0].b.y0, y1: info[0].b.y1 });
+    for (const o of pequenos) {
+      let melhor = L[0], dist = Infinity;
+      for (const l of L) { const c = (l.y0 + l.y1) / 2, d = o.b.cy < l.y0 ? (l.y0 - o.b.cy) * 0.6 : Math.abs(o.b.cy - c); if (d < dist) { dist = d; melhor = l; } }
+      melhor.m.push(o);
+    }
+    return L.filter(l => l.m.length).sort((a, b) => a.y0 - b.y0).map(l => l.m.sort((a, b) => a.i - b.i).map(o => o.t));
+  }
+  /* texto do Google -> só números e ":" (o "h", ponto, vírgula e espaço viram ":"; letras parecidas com número viram número) */
+  function soHora(t) {
+    const troca = { O: '0', o: '0', Q: '0', D: '0', l: '1', I: '1', i: '1', '|': '1', '!': '1', Z: '2', z: '2', S: '5', s: '5', B: '8', b: '6', G: '6', g: '9', q: '9' };
+    const x = String(t || '').replace(/[hH.,;·\-\s]+/g, ':');
+    if (!/[0-9]/.test(x) || x.split('').some(c => !/[0-9:]/.test(c) && !troca[c])) return '';   // palavra (ex.: "Rondônia") não vira hora
+    return x.split('').map(c => /[0-9:]/.test(c) ? c : troca[c]).join('').replace(/:+/g, ':');
+  }
+  async function verEstado() { try { estado = await call('tintaEstado') || estado; } catch (e) {} return estado; }
+  async function baixar() { try { estado = await call('tintaPreparar') || estado; } catch (e) {} return estado; }
+  /* devolve { lines, time } como o leitor da minha letra; null se o Google não estiver pronto (aí usa o da minha letra) */
+  async function ler(tracos) {
+    const ls = linhas(preparar(tracos));
+    if (!ls.length) return { lines: [], time: null };
+    if (estado !== 'pronto') await verEstado();
+    if (estado !== 'pronto') return null;
+    const pts = l => l.map(t => t.map(p => [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10]));
+    let g = null; try { g = await call('lerTinta', { grupos: ls.map(pts) }); } catch (e) { g = null; }
+    if (!Array.isArray(g)) { await verEstado(); return null; }
+    const textos = g.map(c => (c && c[0]) ? String(c[0]).trim() : '').filter(Boolean);
+    const time = PadReader.toTime(textos.map(soHora));
+    return { lines: textos.map(t => t + ' (Google)'), time };
+  }
+  return { ler, soHora, verEstado, baixar, get estado() { return estado; } };
+})();
 
 // ===== Post-It (Iarvel PAD) =====
 // Abrir: 58 57 tipo 51 00 00 00 00 (sem assinatura). Pontos chegam na 58570003. Bateria = 4º byte de cada pacote.
@@ -1811,7 +1883,10 @@ function onPadNotify(ev) {
 
 // ----- leitura -----
 PadReader.setTemplates(PAD_TEMPLATES);
-const ink = PadInk(onPadResult, { onIdleClear: () => { logLine('Limpeza: 8 s sem traço'); if (padRh) { $('rhRead').textContent = 'Limpei (8 s sem traço de enviar)'; $('rhTime').textContent = '--:--'; drawStrokes([]); rhShown = true; } } });
+let padLeitor = store.get('padLeitor') === 'google' ? 'google' : 'letra';
+let padEnvio = store.get('padEnvio') === 'auto' ? 'auto' : 'tracos';
+let padEspera = Math.min(10, Math.max(2, +store.get('padEspera') || 5));
+const ink = PadInk(onPadResult, { leitor: () => padLeitor, modo: () => padEnvio, espera: () => padEspera, onIdleClear: () => { logLine('Limpeza: 8 s sem traço'); if (padRh) { $('rhRead').textContent = 'Limpei (8 s sem traço de enviar)'; $('rhTime').textContent = '--:--'; drawStrokes([]); rhShown = true; } } });
 setInterval(() => ink.tick(), 150);
 let padSending = false, padPending = null;
 
@@ -1925,6 +2000,24 @@ function setPadOn(on) {
 function setRh(on) { padRh = on; store.set('ensaio', on); $('rhSw').classList.toggle('on', on); if (!on) $('rh').classList.remove('show'); }
 $('padRow').addEventListener('click', () => setPadOn(!padOn));
 $('rhRow').addEventListener('click', () => setRh(!padRh));
+function mostrarLeitor() {
+  const g = { pronto: 'Google ✓', baixando: 'Google (baixando…)', 'sem modelo': 'Google (precisa de internet 1 vez)', indisponivel: 'Google (indisponível)' }[LeitorGoogle.estado] || 'Google';
+  $('vLeitor').textContent = padLeitor === 'google' ? g : 'minha letra';
+}
+async function prepararGoogle() {
+  if (padLeitor !== 'google') return;
+  await LeitorGoogle.baixar(); mostrarLeitor();
+  for (let i = 0; i < 60 && padLeitor === 'google' && LeitorGoogle.estado === 'baixando'; i++) { await sleep(2000); await LeitorGoogle.verEstado(); mostrarLeitor(); }
+}
+function setLeitor(v) { padLeitor = v; store.set('padLeitor', v); ink.clear(); mostrarLeitor(); prepararGoogle(); }
+function setEnvio(v) { padEnvio = v; store.set('padEnvio', v); ink.clear(); $('vEnvio').textContent = v === 'auto' ? 'sozinho' : 'dois traços'; $('esperaRow').classList.toggle('hide', v !== 'auto'); }
+function setEspera(v) { padEspera = Math.min(10, Math.max(2, v)); store.set('padEspera', padEspera); $('vEspera').textContent = padEspera + ' s'; }
+$('leitorRow').addEventListener('click', () => setLeitor(padLeitor === 'google' ? 'letra' : 'google'));
+$('envioRow').addEventListener('click', () => setEnvio(padEnvio === 'auto' ? 'tracos' : 'auto'));
+$('espMenos').addEventListener('click', () => setEspera(padEspera - 1));
+$('espMais').addEventListener('click', () => setEspera(padEspera + 1));
+setLeitor(padLeitor); setEnvio(padEnvio); setEspera(padEspera);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && padLeitor === 'google' && LeitorGoogle.estado !== 'pronto') prepararGoogle(); });
 $('padDevRow').addEventListener('click', () => { if (!padOn) setPadOn(true); connectPad(); });
 $('padDot').addEventListener('click', () => { if (padWrite) return; padToken++; padDevice = null; connectPad(); });
 
