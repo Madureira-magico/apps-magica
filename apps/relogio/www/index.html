@@ -274,7 +274,7 @@
     </button>
   </div>
   <div id="diag" class="hide" style="font-size:11px;color:#EF9F27;text-align:center;min-height:14px;word-break:break-word;-webkit-user-select:text;user-select:text"></div>
-  <div class="ver">v2.6</div>
+  <div class="ver">v2.7</div>
 </div>
 
 <!-- Tela de configurações -->
@@ -1725,15 +1725,61 @@ const LeitorGoogle = (() => {
   /* texto do Google -> só números e ":" (o "h", ponto, vírgula e espaço viram ":"; letras parecidas com número viram número) */
   function soHora(t) {
     const troca = { O: '0', o: '0', Q: '0', D: '0', l: '1', I: '1', i: '1', '|': '1', '!': '1', Z: '2', z: '2', S: '5', s: '5', B: '8', b: '6', G: '6', g: '9', q: '9' };
-    const x = String(t || '').replace(/[hH.,;·\-\s]+/g, ':');
+    const x = String(t || '').replace(/[_()\[\]{}\/\\'"`°*~^+=<>]/g, '').replace(/[hH.,;·\-\s]+/g, ':').replace(/^:+|:+$/g, '');   // sinais soltos (sublinhado, parêntese) saem
     if (!/[0-9]/.test(x) || x.split('').some(c => !/[0-9:]/.test(c) && !troca[c])) return '';   // palavra (ex.: "Rondônia") não vira hora
     return x.split('').map(c => /[0-9:]/.test(c) ? c : troca[c]).join('').replace(/:+/g, ':');
+  }
+  /* tira o que não é número: círculo/quadrado/retângulo em volta (de um traço ou com a caneta levantando nos lados)
+     e risco comprido deitado (sublinhado). Um traço só sai se for bem maior que os números. */
+  function semMoldura(tr) {
+    if (tr.length < 2) return tr;
+    const info = tr.map(t => {
+      const b = bbox(t); let len = 0; for (let i = 1; i < t.length; i++) len += Math.hypot(t[i].x - t[i - 1].x, t[i].y - t[i - 1].y);
+      const a = t[0], z = t[t.length - 1], corda = Math.hypot(z.x - a.x, z.y - a.y), ang = Math.atan2(z.y - a.y, z.x - a.x);
+      const reto = len > 0 && corda / len > 0.88, tam = Math.max(b.w, b.h);
+      return { t, b, len, corda, tam, cx: (b.x0 + b.x1) / 2, cy: b.cy, reto, deitado: reto && Math.abs(Math.sin(ang)) < 0.42, empe: reto && Math.abs(Math.cos(ang)) < 0.42, fechado: corda < 0.3 * tam && len > 2.2 * tam };
+    });
+    const dentro = (o, k) => k !== o && k.cx > o.b.x0 && k.cx < o.b.x1 && k.cy > o.b.y0 && k.cy < o.b.y1;
+    const nDentro = o => info.filter(k => dentro(o, k)).length;
+    const tamM = mediana(info.map(o => o.tam));
+    // altura dos números: sem pontinhos, sem riscos deitados e sem o que tem coisa dentro
+    const base = info.filter(o => o.tam >= 0.35 * tamM && !o.deitado && !(nDentro(o) && (o.fechado || nDentro(o) >= 2)));
+    const curvos = base.filter(o => !o.empe);   // os riscos em pé (1, lados do retângulo) só entram se não houver outros números
+    const H = mediana((curvos.length >= 2 ? curvos : base.length ? base : info).map(o => o.b.h)) || 1;
+    const sai = new Set();
+    info.forEach(o => {
+      const n = nDentro(o);
+      if (o.tam >= 1.5 * H && n >= 1 && (o.fechado || n >= 2)) sai.add(o);       // em volta (círculo, quadrado, retângulo de um traço)
+    });
+    info.forEach(o => {   // risco deitado comprido (sublinhado, lado do retângulo): mais comprido que um número e quase da largura da hora
+      if (sai.has(o) || !o.deitado || o.corda < 1.2 * H) return;
+      const resto = info.filter(k => k !== o && !sai.has(k) && !k.deitado);
+      if (!resto.length) return;
+      const x0 = Math.min(...resto.map(k => k.b.x0)), x1 = Math.max(...resto.map(k => k.b.x1));
+      if (o.corda >= 2.2 * H || o.b.w >= 0.75 * (x1 - x0)) sai.add(o);
+    });
+    // lado em pé do retângulo: bem mais alto que os números, por fora da hora, e com outro lado do retângulo junto
+    // (um "1" escrito grande, sozinho, fica)
+    const altos = info.filter(o => !sai.has(o) && o.empe && o.b.h >= 1.5 * H);
+    const lados = [];
+    altos.forEach(o => {
+      const resto = info.filter(k => k !== o && !sai.has(k) && !altos.includes(k));
+      if (!resto.length) return;
+      const esq = resto.every(k => k.cx > o.cx), dir = resto.every(k => k.cx < o.cx);
+      if (!esq && !dir) return;
+      const par = altos.some(k => k !== o && (esq ? resto.every(r => r.cx < k.cx) : resto.every(r => r.cx > k.cx)));
+      const encosta = [...sai].some(k => k.deitado && Math.min(Math.abs(k.b.x0 - o.cx), Math.abs(k.b.x1 - o.cx)) < 0.4 * H);
+      if (par || encosta) lados.push(o);
+    });
+    lados.forEach(o => sai.add(o));
+    const fica = info.filter(o => !sai.has(o)).map(o => o.t);
+    return fica.length ? fica : tr;
   }
   async function verEstado() { try { estado = await call('tintaEstado') || estado; } catch (e) {} return estado; }
   async function baixar() { try { estado = await call('tintaPreparar') || estado; } catch (e) {} return estado; }
   /* devolve { lines, time } como o leitor da minha letra; null se o Google não estiver pronto (aí usa o da minha letra) */
   async function ler(tracos) {
-    const ls = linhas(preparar(tracos));
+    const ls = linhas(semMoldura(preparar(tracos)));
     if (!ls.length) return { lines: [], time: null };
     if (estado !== 'pronto') await verEstado();
     if (estado !== 'pronto') return null;
@@ -1744,7 +1790,7 @@ const LeitorGoogle = (() => {
     const time = PadReader.toTime(textos.map(soHora));
     return { lines: textos.map(t => t + ' (Google)'), time };
   }
-  return { ler, soHora, verEstado, baixar, get estado() { return estado; } };
+  return { ler, soHora, semMoldura, preparar, verEstado, baixar, get estado() { return estado; } };
 })();
 
 // ===== Post-It (Iarvel PAD) =====
